@@ -1,0 +1,3364 @@
+{
+  "employees": [
+    {
+      "id": 1,
+      "employee_id": "TN-0002",
+      "name": "A Nikhil Naresh",
+      "email": "a.naresh@steadyrabbit.in",
+      "password": null,
+      "is_password_set": 0,
+      "department": "Engineering & Product",
+      "designation": "Ad Monetization Manager",
+      "date_of_joining": "02 Jan, 2024",
+      "location": "Ghaziabad",
+      "dob": "24 Jun",
+      "extension_no": "2402",
+      "starred": false
+    },
+    {
+      "id": 2,
+      "employee_id": "SR-0005",
+      "name": "Aastha Dhanai",
+      "email": "aastha.dhanai@steadyrabbit.in",
+      "password": null,
+      "is_password_set": 0,
+      "department": "Engineering & Product",
+      "designation": "Marketing Associate",
+      "date_of_joining": "15 Jan, 2024",
+      "location": "Noida",
+      "dob": "14 Mar",
+      "extension_no": "2405",
+      "starred": false
+    },
+    {
+      "id": 3,
+      "employee_id": "SR-0017C",
+      "name": "Adil Hussain",
+      "email": "adil.hussain@steadyrabbit.in",
+      "password": null,
+      "is_password_set": 0,
+      "department": "Engineering & Product",
+      "designation": "Software Associate",
+      "date_of_joining": "01 Feb, 2024",
+      "location": "Delhi",
+      "dob": "19 Aug",
+      "extension_no": "2417",
+      "starred": false
+    },
+    {
+      "id": 4,
+      "employee_id": "SR-0006",
+      "name": "Afsheen Zahra Abidi",
+      "email": "afsheen.abidi@steadyrabbit.in",
+      "password": null,
+      "is_password_set": 0,
+      "department": "Engineering & Product",
+      "designation": "Marketing Executive",
+      "date_of_joining": "15 Jan, 2024",
+      "location": "Lucknow",
+      "dob": "05 Sep",
+      "extension_no": "2406",
+      "starred": false
+    },
+    {
+      "id": 5,
+      "employee_id": "TN-0034",
+      "name": "Akhilesh Darjee",
+      "email": "akhilesh.darjee@steadyrabbit.in",
+      "password": null,
+      "is_password_set": 0,
+      "department": "Engineering & Product",
+      "designation": "Tech Lead",
+      "date_of_joining": "10 Feb, 2024",
+      "location": "Jaipur",
+      "dob": "11 Dec",
+      "extension_no": "2434",
+      "starred": false
+    },
+    {
+      "id": 6,
+      "employee_id": "SR-0074C",
+      "name": "Akula Sai Srujana",
+      "email": "akula.srujana@steadyrabbit.in",
+      "password": null,
+      "is_password_set": 0,
+      "department": "Engineering & Product",
+      "designation": "Data Engineer",
+      "date_of_joining": "01 Mar, 2024",
+      "location": "Hyderabad",
+      "dob": "22 Jul",
+      "extension_no": "2474",
+      "starred": false
+    },
+    {
+      "id": 7,
+      "employee_id": "SR-0076C",
+      "name": "Baskar Sundaram",
+      "email": "baskar.sundaram@steadyrabbit.in",
+      "password": null,
+      "is_password_set": 0,
+      "department": "Engineering & Product",
+      "designation": "Quality Engineer",
+      "date_of_joining": "01 Mar, 2024",
+      "location": "Chennai",
+      "dob": "18 Nov",
+      "extension_no": "2476",
+      "starred": false
+    },
+    {
+      "id": 8,
+      "employee_id": "SR-0035C",
+      "name": "Bhanu Pratap Sharma",
+      "email": "bhanu.sharma@steadyrabbit.in",
+      "password": null,
+      "is_password_set": 0,
+      "department": "Engineering & Product",
+      "designation": "Software Associate",
+      "date_of_joining": "15 Feb, 2024",
+      "location": "Noida",
+      "dob": "03 Feb",
+      "extension_no": "2435",
+      "starred": false
+    },
+    {
+      "id": 9,
+      "employee_id": "SR-0049C",
+      "name": "Gothula Murali",
+      "email": "gothula.murali@steadyrabbit.in",
+      "password": null,
+      "is_password_set": 0,
+      "department": "Engineering & Product",
+      "designation": "Software Associate",
+      "date_of_joining": "20 Feb, 2024",
+      "location": "Bengaluru",
+      "dob": "28 Oct",
+      "extension_no": "2449",
+      "starred": false
+    },
+    {
+      "id": 10,
+      "employee_id": "SR-0014",
+      "name": "Himani Dhembre",
+      "email": "himani.dhembre@steadyrabbit.in",
+      "password": null,
+      "is_password_set": 0,
+      "department": "Engineering & Product",
+      "designation": "Software Associate",
+      "date_of_joining": "01 Jan, 2024",
+      "location": "Pune",
+      "dob": "12 May",
+      "extension_no": "2414",
+      "starred": false
+    },
+    {
+      "id": 11,
+      "employee_id": "TN-0007",
+      "name": "Jaya Ahuja",
+      "email": "jaya.ahuja@steadyrabbit.in",
+      "password": null,
+      "is_password_set": 0,
+      "department": "Engineering & Product",
+      "designation": "Engagement Manager",
+      "date_of_joining": "05 Jan, 2024",
+      "location": "Delhi",
+      "dob": "30 Apr",
+      "extension_no": "2407",
+      "starred": false
+    },
+    {
+      "id": 12,
+      "employee_id": "SR-0032C",
+      "name": "Jayesh Lande",
+      "email": "jayesh.lande@steadyrabbit.in",
+      "password": null,
+      "is_password_set": 0,
+      "department": "Engineering & Product",
+      "designation": "Software Associate",
+      "date_of_joining": "15 Feb, 2024",
+      "location": "Mumbai",
+      "dob": "16 Jun",
+      "extension_no": "2432",
+      "starred": false
+    },
+    {
+      "id": 13,
+      "employee_id": "SR-0002",
+      "name": "Kishan Movaliya",
+      "email": "kishan.movaliya@steadyrabbit.in",
+      "password": null,
+      "is_password_set": 0,
+      "department": "Engineering & Product",
+      "designation": "Software Associate",
+      "date_of_joining": "01 Jan, 2024",
+      "location": "Surat",
+      "dob": "08 Jan",
+      "extension_no": "2402",
+      "starred": false
+    },
+    {
+      "id": 14,
+      "employee_id": "SR-0052C",
+      "name": "Kolluru Sai Manoj Skandha",
+      "email": "kolluru.skandha@steadyrabbit.in",
+      "password": null,
+      "is_password_set": 0,
+      "department": "Engineering & Product",
+      "designation": "Software Associate",
+      "date_of_joining": "25 Feb, 2024",
+      "location": "Vijayawada",
+      "dob": "17 Sep",
+      "extension_no": "2452",
+      "starred": false
+    },
+    {
+      "id": 15,
+      "employee_id": "SR-0045C",
+      "name": "Krishna Kambampati",
+      "email": "krishna.kambampati@steadyrabbit.in",
+      "password": null,
+      "is_password_set": 0,
+      "department": "Engineering & Product",
+      "designation": "Software Associate",
+      "date_of_joining": "20 Feb, 2024",
+      "location": "Hyderabad",
+      "dob": "09 Oct",
+      "extension_no": "2445",
+      "starred": false
+    },
+    {
+      "id": 16,
+      "employee_id": "SR-0065",
+      "name": "Lucky Soni",
+      "email": "lucky.soni@steadyrabbit.in",
+      "password": null,
+      "is_password_set": 0,
+      "department": "Engineering & Product",
+      "designation": "Software Associate",
+      "date_of_joining": "01 Mar, 2024",
+      "location": "Delhi",
+      "dob": "21 Dec",
+      "extension_no": "2465",
+      "starred": false
+    },
+    {
+      "id": 17,
+      "employee_id": "SR-0008",
+      "name": "Manali Arya",
+      "email": "manali.arya@steadyrabbit.in",
+      "password": null,
+      "is_password_set": 0,
+      "department": "Marketing",
+      "designation": "Marketing Manager",
+      "date_of_joining": "08 Jan, 2024",
+      "location": "Gurgaon",
+      "dob": "15 Aug",
+      "extension_no": "2408",
+      "starred": false
+    },
+    {
+      "id": 18,
+      "employee_id": "SR-0060",
+      "name": "Manav Oza",
+      "email": "manav.oza@steadyrabbit.in",
+      "password": null,
+      "is_password_set": 0,
+      "department": "Engineering & Product",
+      "designation": "Software Associate",
+      "date_of_joining": "01 Mar, 2024",
+      "location": "Ahmedabad",
+      "dob": "04 Apr",
+      "extension_no": "2460",
+      "starred": false
+    },
+    {
+      "id": 19,
+      "employee_id": "TN-0024",
+      "name": "Manoj Kumar Himanshu",
+      "email": "manoj.himanshu@steadyrabbit.in",
+      "password": null,
+      "is_password_set": 0,
+      "department": "Engineering & Product",
+      "designation": "Software Associate",
+      "date_of_joining": "12 Feb, 2024",
+      "location": "Patna",
+      "dob": "26 Oct",
+      "extension_no": "2424",
+      "starred": false
+    },
+    {
+      "id": 20,
+      "employee_id": "SR-0132",
+      "name": "Mudit Aggarwal",
+      "email": "mudit.aggarwal@steadyrabbit.in",
+      "password": null,
+      "is_password_set": 0,
+      "department": "Leadership",
+      "designation": "COO",
+      "date_of_joining": "15 Apr, 2024",
+      "location": "Noida",
+      "dob": "13 Jan",
+      "extension_no": "2532",
+      "starred": false
+    },
+    {
+      "id": 21,
+      "employee_id": "TN-0011",
+      "name": "Navya Rastogi",
+      "email": "navya.rastogi@steadyrabbit.in",
+      "password": null,
+      "is_password_set": 0,
+      "department": "Human Resources",
+      "designation": "HR Head",
+      "date_of_joining": "10 Jan, 2024",
+      "location": "Lucknow",
+      "dob": "29 Nov",
+      "extension_no": "2411",
+      "starred": false
+    },
+    {
+      "id": 22,
+      "employee_id": "SR-0031",
+      "name": "Nitin Singla",
+      "email": "nitin.singla@steadyrabbit.in",
+      "password": null,
+      "is_password_set": 0,
+      "department": "Engineering & Product",
+      "designation": "Software Associate",
+      "date_of_joining": "15 Feb, 2024",
+      "location": "Chandigarh",
+      "dob": "07 Mar",
+      "extension_no": "2431",
+      "starred": false
+    },
+    {
+      "id": 23,
+      "employee_id": "SR-0075",
+      "name": "Pala V V Satyanarayana Murthy Reddy",
+      "email": "pala.reddy@steadyrabbit.in",
+      "password": null,
+      "is_password_set": 0,
+      "department": "Engineering & Product",
+      "designation": "Data Engineer",
+      "date_of_joining": "01 Mar, 2024",
+      "location": "Visakhapatnam",
+      "dob": "19 Jun",
+      "extension_no": "2475",
+      "starred": false
+    },
+    {
+      "id": 24,
+      "employee_id": "SR-0059",
+      "name": "Palak Chhabra",
+      "email": "palak.chhabra@steadyrabbit.in",
+      "password": null,
+      "is_password_set": 0,
+      "department": "Engineering & Product",
+      "designation": "Software Associate",
+      "date_of_joining": "01 Mar, 2024",
+      "location": "Delhi",
+      "dob": "23 May",
+      "extension_no": "2459",
+      "starred": false
+    },
+    {
+      "id": 25,
+      "employee_id": "SR-0009",
+      "name": "Prachi Sharma",
+      "email": "prachi.sharma@steadyrabbit.in",
+      "password": null,
+      "is_password_set": 0,
+      "department": "Engineering & Product",
+      "designation": "Marketing Associate",
+      "date_of_joining": "10 Jan, 2024",
+      "location": "Noida",
+      "dob": "11 Jul",
+      "extension_no": "2409",
+      "starred": false
+    },
+    {
+      "id": 26,
+      "employee_id": "SR-0032",
+      "name": "Sachin Bansal",
+      "email": "sachin.bansal@steadyrabbit.in",
+      "password": null,
+      "is_password_set": 0,
+      "department": "Leadership",
+      "designation": "CEO",
+      "date_of_joining": "01 Dec, 2023",
+      "location": "Delhi",
+      "dob": "02 Aug",
+      "extension_no": "2432",
+      "starred": false
+    },
+    {
+      "id": 27,
+      "employee_id": "SR-0055",
+      "name": "Sahil Teotia",
+      "email": "sahil.teotia@steadyrabbit.in",
+      "password": null,
+      "is_password_set": 0,
+      "department": "Engineering & Product",
+      "designation": "Software Associate",
+      "date_of_joining": "28 Feb, 2024",
+      "location": "Meerut",
+      "dob": "14 Sep",
+      "extension_no": "2455",
+      "starred": false
+    },
+    {
+      "id": 28,
+      "employee_id": "SR-0023C",
+      "name": "Sai Prathap reddy",
+      "email": "sai.reddy@steadyrabbit.in",
+      "password": null,
+      "is_password_set": 0,
+      "department": "Engineering & Product",
+      "designation": "Software Associate",
+      "date_of_joining": "10 Feb, 2024",
+      "location": "Hyderabad",
+      "dob": "06 Dec",
+      "extension_no": "2423",
+      "starred": false
+    },
+    {
+      "id": 29,
+      "employee_id": "SR-0063",
+      "name": "Saif Ur Rehman Khan",
+      "email": "saif.khan@steadyrabbit.in",
+      "password": null,
+      "is_password_set": 0,
+      "department": "Engineering & Product",
+      "designation": "Software Associate",
+      "date_of_joining": "01 Mar, 2024",
+      "location": "Bhopal",
+      "dob": "27 Feb",
+      "extension_no": "2463",
+      "starred": false
+    },
+    {
+      "id": 30,
+      "employee_id": "SR-0044",
+      "name": "Sangi Vishnu Priya",
+      "email": "sangi.priya@steadyrabbit.in",
+      "password": null,
+      "is_password_set": 0,
+      "department": "Engineering & Product",
+      "designation": "Software Associate",
+      "date_of_joining": "20 Feb, 2024",
+      "location": "Hyderabad",
+      "dob": "18 Jan",
+      "extension_no": "2444",
+      "starred": false
+    },
+    {
+      "id": 31,
+      "employee_id": "SR-0004",
+      "name": "Saran Dasgupta",
+      "email": "saran.dasgupta@steadyrabbit.in",
+      "password": null,
+      "is_password_set": 0,
+      "department": "Marketing",
+      "designation": "Sr. Marketing Executive",
+      "date_of_joining": "01 Jan, 2024",
+      "location": "Kolkata",
+      "dob": "25 Nov",
+      "extension_no": "2404",
+      "starred": false
+    },
+    {
+      "id": 32,
+      "employee_id": "SR-0066",
+      "name": "Saransh Agarwal",
+      "email": "saransh.agarwal@steadyrabbit.in",
+      "password": null,
+      "is_password_set": 0,
+      "department": "Engineering & Product",
+      "designation": "Software Associate",
+      "date_of_joining": "05 Mar, 2024",
+      "location": "Noida",
+      "dob": "30 Oct",
+      "extension_no": "2466",
+      "starred": false
+    },
+    {
+      "id": 33,
+      "employee_id": "SR-0048",
+      "name": "Shaik Hafeez",
+      "email": "shaik.hafeez@steadyrabbit.in",
+      "password": null,
+      "is_password_set": 0,
+      "department": "Engineering & Product",
+      "designation": "Software Associate",
+      "date_of_joining": "20 Feb, 2024",
+      "location": "Bengaluru",
+      "dob": "12 Jun",
+      "extension_no": "2448",
+      "starred": false
+    },
+    {
+      "id": 34,
+      "employee_id": "SR-0007",
+      "name": "Shinjini Bandyopadhyay",
+      "email": "shinjini.bandyopadhyay@steadyrabbit.in",
+      "password": null,
+      "is_password_set": 0,
+      "department": "Engineering & Product",
+      "designation": "Content Strategist",
+      "date_of_joining": "05 Jan, 2024",
+      "location": "Kolkata",
+      "dob": "08 Aug",
+      "extension_no": "2407",
+      "starred": false
+    },
+    {
+      "id": 35,
+      "employee_id": "SR-0030",
+      "name": "Shiv Kumar",
+      "email": "shiv.kumar@steadyrabbit.in",
+      "password": null,
+      "is_password_set": 0,
+      "department": "Finance",
+      "designation": "Accounts Head",
+      "date_of_joining": "12 Feb, 2024",
+      "location": "Delhi",
+      "dob": "16 Apr",
+      "extension_no": "2430",
+      "starred": false
+    },
+    {
+      "id": 36,
+      "employee_id": "TN-0035",
+      "name": "Shivrag Shukla",
+      "email": "shivrag.shukla@steadyrabbit.in",
+      "password": null,
+      "is_password_set": 0,
+      "department": "Engineering & Product",
+      "designation": "Software Associate",
+      "date_of_joining": "15 Feb, 2024",
+      "location": "Kanpur",
+      "dob": "01 Jul",
+      "extension_no": "2435",
+      "starred": false
+    },
+    {
+      "id": 37,
+      "employee_id": "SR-0042",
+      "name": "Siddhi Agarwal",
+      "email": "siddhi.agarwal@steadyrabbit.in",
+      "password": null,
+      "is_password_set": 0,
+      "department": "Engineering & Product",
+      "designation": "Software Associate",
+      "date_of_joining": "18 Feb, 2024",
+      "location": "Noida",
+      "dob": "20 May",
+      "extension_no": "2442",
+      "starred": false
+    },
+    {
+      "id": 38,
+      "employee_id": "NM-0001",
+      "name": "Sonal Gupta",
+      "email": "sonal.gupta@steadyrabbit.in",
+      "password": null,
+      "is_password_set": 0,
+      "department": "Leadership",
+      "designation": "CTO",
+      "date_of_joining": "01 Jan, 2024",
+      "location": "Delhi",
+      "dob": "04 Sep",
+      "extension_no": "2401",
+      "starred": false
+    },
+    {
+      "id": 39,
+      "employee_id": "SR-0024C",
+      "name": "Spoorthi K R",
+      "email": "spoorthi.r@steadyrabbit.in",
+      "password": null,
+      "is_password_set": 0,
+      "department": "Engineering & Product",
+      "designation": "Software Associate",
+      "date_of_joining": "10 Feb, 2024",
+      "location": "Bengaluru",
+      "dob": "19 Jan",
+      "extension_no": "2424",
+      "starred": false
+    },
+    {
+      "id": 40,
+      "employee_id": "SR-0021C",
+      "name": "Subhi Kumari",
+      "email": "subhi.kumari@steadyrabbit.in",
+      "password": null,
+      "is_password_set": 0,
+      "department": "Engineering & Product",
+      "designation": "Software Associate",
+      "date_of_joining": "08 Feb, 2024",
+      "location": "Patna",
+      "dob": "28 Feb",
+      "extension_no": "2421",
+      "starred": false
+    },
+    {
+      "id": 41,
+      "employee_id": "SR-0057",
+      "name": "Vaibhav Sankrit",
+      "email": "vaibhav.sankrit@steadyrabbit.in",
+      "password": null,
+      "is_password_set": 0,
+      "department": "Engineering & Product",
+      "designation": "Software Associate",
+      "date_of_joining": "01 Mar, 2024",
+      "location": "Delhi",
+      "dob": "15 Mar",
+      "extension_no": "2457",
+      "starred": false
+    },
+    {
+      "id": 42,
+      "employee_id": "SR-0019",
+      "name": "Varun Siddinaboyiina",
+      "email": "varun.siddinaboyiina@steadyrabbit.in",
+      "password": null,
+      "is_password_set": 0,
+      "department": "Engineering & Product",
+      "designation": "Software Associate",
+      "date_of_joining": "01 Feb, 2024",
+      "location": "Hyderabad",
+      "dob": "22 Oct",
+      "extension_no": "2419",
+      "starred": false
+    },
+    {
+      "id": 43,
+      "employee_id": "SR-0047",
+      "name": "Vasundhra Panwar",
+      "email": "vasundhra.panwar@steadyrabbit.in",
+      "password": "$2a$10$E7axCqF7jGIIBBs/SARSKONMDVkfhAVYb5idyNs669WLZOOsod/mS",
+      "is_password_set": 1,
+      "department": "Engineering & Product",
+      "designation": "Technical Lead",
+      "date_of_joining": "2026-01-12",
+      "location": "Lucknow",
+      "dob": "19 Mar",
+      "extension_no": "9223",
+      "starred": false,
+      "profile_completed": true
+    },
+    {
+      "id": 44,
+      "employee_id": "TN-0032",
+      "name": "Vijay Reddy Gaddam",
+      "email": "vijay.gaddam@steadyrabbit.in",
+      "password": null,
+      "is_password_set": 0,
+      "department": "Engineering & Product",
+      "designation": "Devops Engineer",
+      "date_of_joining": "15 Feb, 2024",
+      "location": "Hyderabad",
+      "dob": "09 May",
+      "extension_no": "2432",
+      "starred": false
+    },
+    {
+      "id": 45,
+      "employee_id": "SR-0051C",
+      "name": "Yagnesh Majeti",
+      "email": "yagnesh.majeti@steadyrabbit.in",
+      "password": null,
+      "is_password_set": 0,
+      "department": "Engineering & Product",
+      "designation": "Software Associate",
+      "date_of_joining": "22 Feb, 2024",
+      "location": "Bengaluru",
+      "dob": "31 Aug",
+      "extension_no": "2451",
+      "starred": false
+    },
+    {
+      "id": 46,
+      "employee_id": "SR-0020",
+      "name": "Zakiya Khan",
+      "email": "zakiya.khan@steadyrabbit.in",
+      "password": null,
+      "is_password_set": 0,
+      "department": "Engineering & Product",
+      "designation": "Software Associate",
+      "date_of_joining": "05 Feb, 2024",
+      "location": "Mumbai",
+      "dob": "13 Dec",
+      "extension_no": "2420",
+      "starred": false
+    }
+  ],
+  "leave_types": [
+    {
+      "id": 1,
+      "name": "Casual Leave",
+      "code": "CL",
+      "default_balance": 12
+    },
+    {
+      "id": 2,
+      "name": "Sick Leave",
+      "code": "SL",
+      "default_balance": 6
+    },
+    {
+      "id": 3,
+      "name": "Earned Leave",
+      "code": "EL",
+      "default_balance": 15
+    },
+    {
+      "id": 4,
+      "name": "Compensatory Off",
+      "code": "CO",
+      "default_balance": 0
+    },
+    {
+      "id": 5,
+      "name": "Restricted Holiday",
+      "code": "RH",
+      "default_balance": 2
+    },
+    {
+      "id": 6,
+      "name": "Leave Without Pay",
+      "code": "LWP",
+      "default_balance": 0
+    }
+  ],
+  "leave_balances": [
+    {
+      "id": 1,
+      "employee_id": "TN-0002",
+      "leave_type_id": 1,
+      "total": 12,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 2,
+      "employee_id": "TN-0002",
+      "leave_type_id": 2,
+      "total": 6,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 3,
+      "employee_id": "TN-0002",
+      "leave_type_id": 3,
+      "total": 15,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 4,
+      "employee_id": "TN-0002",
+      "leave_type_id": 4,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 5,
+      "employee_id": "TN-0002",
+      "leave_type_id": 5,
+      "total": 2,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 6,
+      "employee_id": "TN-0002",
+      "leave_type_id": 6,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 7,
+      "employee_id": "SR-0005",
+      "leave_type_id": 1,
+      "total": 12,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 8,
+      "employee_id": "SR-0005",
+      "leave_type_id": 2,
+      "total": 6,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 9,
+      "employee_id": "SR-0005",
+      "leave_type_id": 3,
+      "total": 15,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 10,
+      "employee_id": "SR-0005",
+      "leave_type_id": 4,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 11,
+      "employee_id": "SR-0005",
+      "leave_type_id": 5,
+      "total": 2,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 12,
+      "employee_id": "SR-0005",
+      "leave_type_id": 6,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 13,
+      "employee_id": "SR-0017C",
+      "leave_type_id": 1,
+      "total": 12,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 14,
+      "employee_id": "SR-0017C",
+      "leave_type_id": 2,
+      "total": 6,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 15,
+      "employee_id": "SR-0017C",
+      "leave_type_id": 3,
+      "total": 15,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 16,
+      "employee_id": "SR-0017C",
+      "leave_type_id": 4,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 17,
+      "employee_id": "SR-0017C",
+      "leave_type_id": 5,
+      "total": 2,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 18,
+      "employee_id": "SR-0017C",
+      "leave_type_id": 6,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 19,
+      "employee_id": "SR-0006",
+      "leave_type_id": 1,
+      "total": 12,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 20,
+      "employee_id": "SR-0006",
+      "leave_type_id": 2,
+      "total": 6,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 21,
+      "employee_id": "SR-0006",
+      "leave_type_id": 3,
+      "total": 15,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 22,
+      "employee_id": "SR-0006",
+      "leave_type_id": 4,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 23,
+      "employee_id": "SR-0006",
+      "leave_type_id": 5,
+      "total": 2,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 24,
+      "employee_id": "SR-0006",
+      "leave_type_id": 6,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 25,
+      "employee_id": "TN-0034",
+      "leave_type_id": 1,
+      "total": 12,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 26,
+      "employee_id": "TN-0034",
+      "leave_type_id": 2,
+      "total": 6,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 27,
+      "employee_id": "TN-0034",
+      "leave_type_id": 3,
+      "total": 15,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 28,
+      "employee_id": "TN-0034",
+      "leave_type_id": 4,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 29,
+      "employee_id": "TN-0034",
+      "leave_type_id": 5,
+      "total": 2,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 30,
+      "employee_id": "TN-0034",
+      "leave_type_id": 6,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 31,
+      "employee_id": "SR-0074C",
+      "leave_type_id": 1,
+      "total": 12,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 32,
+      "employee_id": "SR-0074C",
+      "leave_type_id": 2,
+      "total": 6,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 33,
+      "employee_id": "SR-0074C",
+      "leave_type_id": 3,
+      "total": 15,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 34,
+      "employee_id": "SR-0074C",
+      "leave_type_id": 4,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 35,
+      "employee_id": "SR-0074C",
+      "leave_type_id": 5,
+      "total": 2,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 36,
+      "employee_id": "SR-0074C",
+      "leave_type_id": 6,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 37,
+      "employee_id": "SR-0076C",
+      "leave_type_id": 1,
+      "total": 12,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 38,
+      "employee_id": "SR-0076C",
+      "leave_type_id": 2,
+      "total": 6,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 39,
+      "employee_id": "SR-0076C",
+      "leave_type_id": 3,
+      "total": 15,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 40,
+      "employee_id": "SR-0076C",
+      "leave_type_id": 4,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 41,
+      "employee_id": "SR-0076C",
+      "leave_type_id": 5,
+      "total": 2,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 42,
+      "employee_id": "SR-0076C",
+      "leave_type_id": 6,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 43,
+      "employee_id": "SR-0035C",
+      "leave_type_id": 1,
+      "total": 12,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 44,
+      "employee_id": "SR-0035C",
+      "leave_type_id": 2,
+      "total": 6,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 45,
+      "employee_id": "SR-0035C",
+      "leave_type_id": 3,
+      "total": 15,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 46,
+      "employee_id": "SR-0035C",
+      "leave_type_id": 4,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 47,
+      "employee_id": "SR-0035C",
+      "leave_type_id": 5,
+      "total": 2,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 48,
+      "employee_id": "SR-0035C",
+      "leave_type_id": 6,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 49,
+      "employee_id": "SR-0049C",
+      "leave_type_id": 1,
+      "total": 12,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 50,
+      "employee_id": "SR-0049C",
+      "leave_type_id": 2,
+      "total": 6,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 51,
+      "employee_id": "SR-0049C",
+      "leave_type_id": 3,
+      "total": 15,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 52,
+      "employee_id": "SR-0049C",
+      "leave_type_id": 4,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 53,
+      "employee_id": "SR-0049C",
+      "leave_type_id": 5,
+      "total": 2,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 54,
+      "employee_id": "SR-0049C",
+      "leave_type_id": 6,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 55,
+      "employee_id": "SR-0014",
+      "leave_type_id": 1,
+      "total": 12,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 56,
+      "employee_id": "SR-0014",
+      "leave_type_id": 2,
+      "total": 6,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 57,
+      "employee_id": "SR-0014",
+      "leave_type_id": 3,
+      "total": 15,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 58,
+      "employee_id": "SR-0014",
+      "leave_type_id": 4,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 59,
+      "employee_id": "SR-0014",
+      "leave_type_id": 5,
+      "total": 2,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 60,
+      "employee_id": "SR-0014",
+      "leave_type_id": 6,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 61,
+      "employee_id": "TN-0007",
+      "leave_type_id": 1,
+      "total": 12,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 62,
+      "employee_id": "TN-0007",
+      "leave_type_id": 2,
+      "total": 6,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 63,
+      "employee_id": "TN-0007",
+      "leave_type_id": 3,
+      "total": 15,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 64,
+      "employee_id": "TN-0007",
+      "leave_type_id": 4,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 65,
+      "employee_id": "TN-0007",
+      "leave_type_id": 5,
+      "total": 2,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 66,
+      "employee_id": "TN-0007",
+      "leave_type_id": 6,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 67,
+      "employee_id": "SR-0032C",
+      "leave_type_id": 1,
+      "total": 12,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 68,
+      "employee_id": "SR-0032C",
+      "leave_type_id": 2,
+      "total": 6,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 69,
+      "employee_id": "SR-0032C",
+      "leave_type_id": 3,
+      "total": 15,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 70,
+      "employee_id": "SR-0032C",
+      "leave_type_id": 4,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 71,
+      "employee_id": "SR-0032C",
+      "leave_type_id": 5,
+      "total": 2,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 72,
+      "employee_id": "SR-0032C",
+      "leave_type_id": 6,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 73,
+      "employee_id": "SR-0002",
+      "leave_type_id": 1,
+      "total": 12,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 74,
+      "employee_id": "SR-0002",
+      "leave_type_id": 2,
+      "total": 6,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 75,
+      "employee_id": "SR-0002",
+      "leave_type_id": 3,
+      "total": 15,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 76,
+      "employee_id": "SR-0002",
+      "leave_type_id": 4,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 77,
+      "employee_id": "SR-0002",
+      "leave_type_id": 5,
+      "total": 2,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 78,
+      "employee_id": "SR-0002",
+      "leave_type_id": 6,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 79,
+      "employee_id": "SR-0052C",
+      "leave_type_id": 1,
+      "total": 12,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 80,
+      "employee_id": "SR-0052C",
+      "leave_type_id": 2,
+      "total": 6,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 81,
+      "employee_id": "SR-0052C",
+      "leave_type_id": 3,
+      "total": 15,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 82,
+      "employee_id": "SR-0052C",
+      "leave_type_id": 4,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 83,
+      "employee_id": "SR-0052C",
+      "leave_type_id": 5,
+      "total": 2,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 84,
+      "employee_id": "SR-0052C",
+      "leave_type_id": 6,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 85,
+      "employee_id": "SR-0045C",
+      "leave_type_id": 1,
+      "total": 12,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 86,
+      "employee_id": "SR-0045C",
+      "leave_type_id": 2,
+      "total": 6,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 87,
+      "employee_id": "SR-0045C",
+      "leave_type_id": 3,
+      "total": 15,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 88,
+      "employee_id": "SR-0045C",
+      "leave_type_id": 4,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 89,
+      "employee_id": "SR-0045C",
+      "leave_type_id": 5,
+      "total": 2,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 90,
+      "employee_id": "SR-0045C",
+      "leave_type_id": 6,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 91,
+      "employee_id": "SR-0065",
+      "leave_type_id": 1,
+      "total": 12,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 92,
+      "employee_id": "SR-0065",
+      "leave_type_id": 2,
+      "total": 6,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 93,
+      "employee_id": "SR-0065",
+      "leave_type_id": 3,
+      "total": 15,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 94,
+      "employee_id": "SR-0065",
+      "leave_type_id": 4,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 95,
+      "employee_id": "SR-0065",
+      "leave_type_id": 5,
+      "total": 2,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 96,
+      "employee_id": "SR-0065",
+      "leave_type_id": 6,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 97,
+      "employee_id": "SR-0008",
+      "leave_type_id": 1,
+      "total": 12,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 98,
+      "employee_id": "SR-0008",
+      "leave_type_id": 2,
+      "total": 6,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 99,
+      "employee_id": "SR-0008",
+      "leave_type_id": 3,
+      "total": 15,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 100,
+      "employee_id": "SR-0008",
+      "leave_type_id": 4,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 101,
+      "employee_id": "SR-0008",
+      "leave_type_id": 5,
+      "total": 2,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 102,
+      "employee_id": "SR-0008",
+      "leave_type_id": 6,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 103,
+      "employee_id": "SR-0060",
+      "leave_type_id": 1,
+      "total": 12,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 104,
+      "employee_id": "SR-0060",
+      "leave_type_id": 2,
+      "total": 6,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 105,
+      "employee_id": "SR-0060",
+      "leave_type_id": 3,
+      "total": 15,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 106,
+      "employee_id": "SR-0060",
+      "leave_type_id": 4,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 107,
+      "employee_id": "SR-0060",
+      "leave_type_id": 5,
+      "total": 2,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 108,
+      "employee_id": "SR-0060",
+      "leave_type_id": 6,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 109,
+      "employee_id": "TN-0024",
+      "leave_type_id": 1,
+      "total": 12,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 110,
+      "employee_id": "TN-0024",
+      "leave_type_id": 2,
+      "total": 6,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 111,
+      "employee_id": "TN-0024",
+      "leave_type_id": 3,
+      "total": 15,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 112,
+      "employee_id": "TN-0024",
+      "leave_type_id": 4,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 113,
+      "employee_id": "TN-0024",
+      "leave_type_id": 5,
+      "total": 2,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 114,
+      "employee_id": "TN-0024",
+      "leave_type_id": 6,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 115,
+      "employee_id": "SR-0132",
+      "leave_type_id": 1,
+      "total": 12,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 116,
+      "employee_id": "SR-0132",
+      "leave_type_id": 2,
+      "total": 6,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 117,
+      "employee_id": "SR-0132",
+      "leave_type_id": 3,
+      "total": 15,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 118,
+      "employee_id": "SR-0132",
+      "leave_type_id": 4,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 119,
+      "employee_id": "SR-0132",
+      "leave_type_id": 5,
+      "total": 2,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 120,
+      "employee_id": "SR-0132",
+      "leave_type_id": 6,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 121,
+      "employee_id": "TN-0011",
+      "leave_type_id": 1,
+      "total": 12,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 122,
+      "employee_id": "TN-0011",
+      "leave_type_id": 2,
+      "total": 6,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 123,
+      "employee_id": "TN-0011",
+      "leave_type_id": 3,
+      "total": 15,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 124,
+      "employee_id": "TN-0011",
+      "leave_type_id": 4,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 125,
+      "employee_id": "TN-0011",
+      "leave_type_id": 5,
+      "total": 2,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 126,
+      "employee_id": "TN-0011",
+      "leave_type_id": 6,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 127,
+      "employee_id": "SR-0031",
+      "leave_type_id": 1,
+      "total": 12,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 128,
+      "employee_id": "SR-0031",
+      "leave_type_id": 2,
+      "total": 6,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 129,
+      "employee_id": "SR-0031",
+      "leave_type_id": 3,
+      "total": 15,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 130,
+      "employee_id": "SR-0031",
+      "leave_type_id": 4,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 131,
+      "employee_id": "SR-0031",
+      "leave_type_id": 5,
+      "total": 2,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 132,
+      "employee_id": "SR-0031",
+      "leave_type_id": 6,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 133,
+      "employee_id": "SR-0075",
+      "leave_type_id": 1,
+      "total": 12,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 134,
+      "employee_id": "SR-0075",
+      "leave_type_id": 2,
+      "total": 6,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 135,
+      "employee_id": "SR-0075",
+      "leave_type_id": 3,
+      "total": 15,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 136,
+      "employee_id": "SR-0075",
+      "leave_type_id": 4,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 137,
+      "employee_id": "SR-0075",
+      "leave_type_id": 5,
+      "total": 2,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 138,
+      "employee_id": "SR-0075",
+      "leave_type_id": 6,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 139,
+      "employee_id": "SR-0059",
+      "leave_type_id": 1,
+      "total": 12,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 140,
+      "employee_id": "SR-0059",
+      "leave_type_id": 2,
+      "total": 6,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 141,
+      "employee_id": "SR-0059",
+      "leave_type_id": 3,
+      "total": 15,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 142,
+      "employee_id": "SR-0059",
+      "leave_type_id": 4,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 143,
+      "employee_id": "SR-0059",
+      "leave_type_id": 5,
+      "total": 2,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 144,
+      "employee_id": "SR-0059",
+      "leave_type_id": 6,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 145,
+      "employee_id": "SR-0009",
+      "leave_type_id": 1,
+      "total": 12,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 146,
+      "employee_id": "SR-0009",
+      "leave_type_id": 2,
+      "total": 6,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 147,
+      "employee_id": "SR-0009",
+      "leave_type_id": 3,
+      "total": 15,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 148,
+      "employee_id": "SR-0009",
+      "leave_type_id": 4,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 149,
+      "employee_id": "SR-0009",
+      "leave_type_id": 5,
+      "total": 2,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 150,
+      "employee_id": "SR-0009",
+      "leave_type_id": 6,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 151,
+      "employee_id": "SR-0032",
+      "leave_type_id": 1,
+      "total": 12,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 152,
+      "employee_id": "SR-0032",
+      "leave_type_id": 2,
+      "total": 6,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 153,
+      "employee_id": "SR-0032",
+      "leave_type_id": 3,
+      "total": 15,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 154,
+      "employee_id": "SR-0032",
+      "leave_type_id": 4,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 155,
+      "employee_id": "SR-0032",
+      "leave_type_id": 5,
+      "total": 2,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 156,
+      "employee_id": "SR-0032",
+      "leave_type_id": 6,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 157,
+      "employee_id": "SR-0055",
+      "leave_type_id": 1,
+      "total": 12,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 158,
+      "employee_id": "SR-0055",
+      "leave_type_id": 2,
+      "total": 6,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 159,
+      "employee_id": "SR-0055",
+      "leave_type_id": 3,
+      "total": 15,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 160,
+      "employee_id": "SR-0055",
+      "leave_type_id": 4,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 161,
+      "employee_id": "SR-0055",
+      "leave_type_id": 5,
+      "total": 2,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 162,
+      "employee_id": "SR-0055",
+      "leave_type_id": 6,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 163,
+      "employee_id": "SR-0023C",
+      "leave_type_id": 1,
+      "total": 12,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 164,
+      "employee_id": "SR-0023C",
+      "leave_type_id": 2,
+      "total": 6,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 165,
+      "employee_id": "SR-0023C",
+      "leave_type_id": 3,
+      "total": 15,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 166,
+      "employee_id": "SR-0023C",
+      "leave_type_id": 4,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 167,
+      "employee_id": "SR-0023C",
+      "leave_type_id": 5,
+      "total": 2,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 168,
+      "employee_id": "SR-0023C",
+      "leave_type_id": 6,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 169,
+      "employee_id": "SR-0063",
+      "leave_type_id": 1,
+      "total": 12,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 170,
+      "employee_id": "SR-0063",
+      "leave_type_id": 2,
+      "total": 6,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 171,
+      "employee_id": "SR-0063",
+      "leave_type_id": 3,
+      "total": 15,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 172,
+      "employee_id": "SR-0063",
+      "leave_type_id": 4,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 173,
+      "employee_id": "SR-0063",
+      "leave_type_id": 5,
+      "total": 2,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 174,
+      "employee_id": "SR-0063",
+      "leave_type_id": 6,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 175,
+      "employee_id": "SR-0044",
+      "leave_type_id": 1,
+      "total": 12,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 176,
+      "employee_id": "SR-0044",
+      "leave_type_id": 2,
+      "total": 6,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 177,
+      "employee_id": "SR-0044",
+      "leave_type_id": 3,
+      "total": 15,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 178,
+      "employee_id": "SR-0044",
+      "leave_type_id": 4,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 179,
+      "employee_id": "SR-0044",
+      "leave_type_id": 5,
+      "total": 2,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 180,
+      "employee_id": "SR-0044",
+      "leave_type_id": 6,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 181,
+      "employee_id": "SR-0004",
+      "leave_type_id": 1,
+      "total": 12,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 182,
+      "employee_id": "SR-0004",
+      "leave_type_id": 2,
+      "total": 6,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 183,
+      "employee_id": "SR-0004",
+      "leave_type_id": 3,
+      "total": 15,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 184,
+      "employee_id": "SR-0004",
+      "leave_type_id": 4,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 185,
+      "employee_id": "SR-0004",
+      "leave_type_id": 5,
+      "total": 2,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 186,
+      "employee_id": "SR-0004",
+      "leave_type_id": 6,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 187,
+      "employee_id": "SR-0066",
+      "leave_type_id": 1,
+      "total": 12,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 188,
+      "employee_id": "SR-0066",
+      "leave_type_id": 2,
+      "total": 6,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 189,
+      "employee_id": "SR-0066",
+      "leave_type_id": 3,
+      "total": 15,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 190,
+      "employee_id": "SR-0066",
+      "leave_type_id": 4,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 191,
+      "employee_id": "SR-0066",
+      "leave_type_id": 5,
+      "total": 2,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 192,
+      "employee_id": "SR-0066",
+      "leave_type_id": 6,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 193,
+      "employee_id": "SR-0048",
+      "leave_type_id": 1,
+      "total": 12,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 194,
+      "employee_id": "SR-0048",
+      "leave_type_id": 2,
+      "total": 6,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 195,
+      "employee_id": "SR-0048",
+      "leave_type_id": 3,
+      "total": 15,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 196,
+      "employee_id": "SR-0048",
+      "leave_type_id": 4,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 197,
+      "employee_id": "SR-0048",
+      "leave_type_id": 5,
+      "total": 2,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 198,
+      "employee_id": "SR-0048",
+      "leave_type_id": 6,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 199,
+      "employee_id": "SR-0007",
+      "leave_type_id": 1,
+      "total": 12,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 200,
+      "employee_id": "SR-0007",
+      "leave_type_id": 2,
+      "total": 6,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 201,
+      "employee_id": "SR-0007",
+      "leave_type_id": 3,
+      "total": 15,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 202,
+      "employee_id": "SR-0007",
+      "leave_type_id": 4,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 203,
+      "employee_id": "SR-0007",
+      "leave_type_id": 5,
+      "total": 2,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 204,
+      "employee_id": "SR-0007",
+      "leave_type_id": 6,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 205,
+      "employee_id": "SR-0030",
+      "leave_type_id": 1,
+      "total": 12,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 206,
+      "employee_id": "SR-0030",
+      "leave_type_id": 2,
+      "total": 6,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 207,
+      "employee_id": "SR-0030",
+      "leave_type_id": 3,
+      "total": 15,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 208,
+      "employee_id": "SR-0030",
+      "leave_type_id": 4,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 209,
+      "employee_id": "SR-0030",
+      "leave_type_id": 5,
+      "total": 2,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 210,
+      "employee_id": "SR-0030",
+      "leave_type_id": 6,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 211,
+      "employee_id": "TN-0035",
+      "leave_type_id": 1,
+      "total": 12,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 212,
+      "employee_id": "TN-0035",
+      "leave_type_id": 2,
+      "total": 6,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 213,
+      "employee_id": "TN-0035",
+      "leave_type_id": 3,
+      "total": 15,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 214,
+      "employee_id": "TN-0035",
+      "leave_type_id": 4,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 215,
+      "employee_id": "TN-0035",
+      "leave_type_id": 5,
+      "total": 2,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 216,
+      "employee_id": "TN-0035",
+      "leave_type_id": 6,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 217,
+      "employee_id": "SR-0042",
+      "leave_type_id": 1,
+      "total": 12,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 218,
+      "employee_id": "SR-0042",
+      "leave_type_id": 2,
+      "total": 6,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 219,
+      "employee_id": "SR-0042",
+      "leave_type_id": 3,
+      "total": 15,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 220,
+      "employee_id": "SR-0042",
+      "leave_type_id": 4,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 221,
+      "employee_id": "SR-0042",
+      "leave_type_id": 5,
+      "total": 2,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 222,
+      "employee_id": "SR-0042",
+      "leave_type_id": 6,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 223,
+      "employee_id": "NM-0001",
+      "leave_type_id": 1,
+      "total": 12,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 224,
+      "employee_id": "NM-0001",
+      "leave_type_id": 2,
+      "total": 6,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 225,
+      "employee_id": "NM-0001",
+      "leave_type_id": 3,
+      "total": 15,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 226,
+      "employee_id": "NM-0001",
+      "leave_type_id": 4,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 227,
+      "employee_id": "NM-0001",
+      "leave_type_id": 5,
+      "total": 2,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 228,
+      "employee_id": "NM-0001",
+      "leave_type_id": 6,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 229,
+      "employee_id": "SR-0024C",
+      "leave_type_id": 1,
+      "total": 12,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 230,
+      "employee_id": "SR-0024C",
+      "leave_type_id": 2,
+      "total": 6,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 231,
+      "employee_id": "SR-0024C",
+      "leave_type_id": 3,
+      "total": 15,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 232,
+      "employee_id": "SR-0024C",
+      "leave_type_id": 4,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 233,
+      "employee_id": "SR-0024C",
+      "leave_type_id": 5,
+      "total": 2,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 234,
+      "employee_id": "SR-0024C",
+      "leave_type_id": 6,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 235,
+      "employee_id": "SR-0021C",
+      "leave_type_id": 1,
+      "total": 12,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 236,
+      "employee_id": "SR-0021C",
+      "leave_type_id": 2,
+      "total": 6,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 237,
+      "employee_id": "SR-0021C",
+      "leave_type_id": 3,
+      "total": 15,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 238,
+      "employee_id": "SR-0021C",
+      "leave_type_id": 4,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 239,
+      "employee_id": "SR-0021C",
+      "leave_type_id": 5,
+      "total": 2,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 240,
+      "employee_id": "SR-0021C",
+      "leave_type_id": 6,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 241,
+      "employee_id": "SR-0057",
+      "leave_type_id": 1,
+      "total": 12,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 242,
+      "employee_id": "SR-0057",
+      "leave_type_id": 2,
+      "total": 6,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 243,
+      "employee_id": "SR-0057",
+      "leave_type_id": 3,
+      "total": 15,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 244,
+      "employee_id": "SR-0057",
+      "leave_type_id": 4,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 245,
+      "employee_id": "SR-0057",
+      "leave_type_id": 5,
+      "total": 2,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 246,
+      "employee_id": "SR-0057",
+      "leave_type_id": 6,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 247,
+      "employee_id": "SR-0019",
+      "leave_type_id": 1,
+      "total": 12,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 248,
+      "employee_id": "SR-0019",
+      "leave_type_id": 2,
+      "total": 6,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 249,
+      "employee_id": "SR-0019",
+      "leave_type_id": 3,
+      "total": 15,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 250,
+      "employee_id": "SR-0019",
+      "leave_type_id": 4,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 251,
+      "employee_id": "SR-0019",
+      "leave_type_id": 5,
+      "total": 2,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 252,
+      "employee_id": "SR-0019",
+      "leave_type_id": 6,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 253,
+      "employee_id": "SR-0047",
+      "leave_type_id": 1,
+      "total": 12,
+      "used": 0,
+      "pending": 2
+    },
+    {
+      "id": 254,
+      "employee_id": "SR-0047",
+      "leave_type_id": 2,
+      "total": 6,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 255,
+      "employee_id": "SR-0047",
+      "leave_type_id": 3,
+      "total": 15,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 256,
+      "employee_id": "SR-0047",
+      "leave_type_id": 4,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 257,
+      "employee_id": "SR-0047",
+      "leave_type_id": 5,
+      "total": 2,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 258,
+      "employee_id": "SR-0047",
+      "leave_type_id": 6,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 259,
+      "employee_id": "TN-0032",
+      "leave_type_id": 1,
+      "total": 12,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 260,
+      "employee_id": "TN-0032",
+      "leave_type_id": 2,
+      "total": 6,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 261,
+      "employee_id": "TN-0032",
+      "leave_type_id": 3,
+      "total": 15,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 262,
+      "employee_id": "TN-0032",
+      "leave_type_id": 4,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 263,
+      "employee_id": "TN-0032",
+      "leave_type_id": 5,
+      "total": 2,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 264,
+      "employee_id": "TN-0032",
+      "leave_type_id": 6,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 265,
+      "employee_id": "SR-0051C",
+      "leave_type_id": 1,
+      "total": 12,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 266,
+      "employee_id": "SR-0051C",
+      "leave_type_id": 2,
+      "total": 6,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 267,
+      "employee_id": "SR-0051C",
+      "leave_type_id": 3,
+      "total": 15,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 268,
+      "employee_id": "SR-0051C",
+      "leave_type_id": 4,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 269,
+      "employee_id": "SR-0051C",
+      "leave_type_id": 5,
+      "total": 2,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 270,
+      "employee_id": "SR-0051C",
+      "leave_type_id": 6,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 271,
+      "employee_id": "SR-0020",
+      "leave_type_id": 1,
+      "total": 12,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 272,
+      "employee_id": "SR-0020",
+      "leave_type_id": 2,
+      "total": 6,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 273,
+      "employee_id": "SR-0020",
+      "leave_type_id": 3,
+      "total": 15,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 274,
+      "employee_id": "SR-0020",
+      "leave_type_id": 4,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 275,
+      "employee_id": "SR-0020",
+      "leave_type_id": 5,
+      "total": 2,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 276,
+      "employee_id": "SR-0020",
+      "leave_type_id": 6,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    }
+  ],
+  "leave_requests": [
+    {
+      "id": 3,
+      "employee_id": "SR-0047",
+      "employee_name": "Vasundhra Panwar",
+      "manager_id": "TN-0011",
+      "manager_name": "Navya Rastogi",
+      "leave_type_id": 1,
+      "leave_type_name": "Casual Leave",
+      "leave_type_code": "CL",
+      "from_date": "2026-11-12",
+      "to_date": "2026-11-13",
+      "from_session": "Session 1",
+      "to_session": "Session 2",
+      "days": 2,
+      "reason": "na",
+      "contact_details": "",
+      "status": "Pending",
+      "applied_on": "2026-12-01T15:59:46.304Z"
+    },
+    {
+      "id": 1,
+      "employee_id": "TN-0002",
+      "employee_name": "A Nikhil Naresh",
+      "manager_id": "TN-0011",
+      "manager_name": "Navya Rastogi",
+      "leave_type_id": 1,
+      "leave_type_name": "Casual Leave",
+      "leave_type_code": "CL",
+      "from_date": "2026-11-26",
+      "to_date": "2026-11-27",
+      "from_session": "Session 1",
+      "to_session": "Session 2",
+      "days": 2,
+      "reason": "Family function out of station",
+      "contact_details": "+91 9876543210",
+      "status": "Pending",
+      "applied_on": "2026-11-23T05:00:00.000Z"
+    },
+    {
+      "id": 2,
+      "employee_id": "SR-0005",
+      "employee_name": "Aastha Dhanai",
+      "manager_id": "SR-0032",
+      "manager_name": "Sachin Bansal",
+      "leave_type_id": 2,
+      "leave_type_name": "Sick Leave",
+      "leave_type_code": "SL",
+      "from_date": "2026-11-25",
+      "to_date": "2026-11-25",
+      "from_session": "Session 1",
+      "to_session": "Session 2",
+      "days": 1,
+      "reason": "Medical checkup and consultation",
+      "contact_details": "aastha@steadyrabbit.in",
+      "status": "Pending",
+      "applied_on": "2026-11-23T05:30:00.000Z"
+    }
+  ],
+  "holidays": [
+    {
+      "id": 101,
+      "year": 2026,
+      "month": 1,
+      "monthName": "JAN 2026",
+      "date": "2026-01-01",
+      "name": "New Year Day",
+      "day": "Thu",
+      "type": "General Holiday"
+    },
+    {
+      "id": 102,
+      "year": 2026,
+      "month": 1,
+      "monthName": "JAN 2026",
+      "date": "2026-01-26",
+      "name": "Republic Day",
+      "day": "Mon",
+      "type": "General Holiday"
+    },
+    {
+      "id": 103,
+      "year": 2026,
+      "month": 3,
+      "monthName": "MAR 2026",
+      "date": "2026-03-04",
+      "name": "Holi",
+      "day": "Wed",
+      "type": "General Holiday"
+    },
+    {
+      "id": 104,
+      "year": 2026,
+      "month": 3,
+      "monthName": "MAR 2026",
+      "date": "2026-03-21",
+      "name": "Eid-ul Fitr",
+      "day": "Sat",
+      "type": "Restricted Holiday",
+      "canApply": true
+    },
+    {
+      "id": 105,
+      "year": 2026,
+      "month": 5,
+      "monthName": "MAY 2026",
+      "date": "2026-05-28",
+      "name": "Eid-ul Adha",
+      "day": "Thu",
+      "type": "Restricted Holiday",
+      "canApply": true
+    },
+    {
+      "id": 106,
+      "year": 2026,
+      "month": 8,
+      "monthName": "AUG 2026",
+      "date": "2026-08-15",
+      "name": "Independence Day",
+      "day": "Sat",
+      "type": "General Holiday"
+    },
+    {
+      "id": 107,
+      "year": 2026,
+      "month": 8,
+      "monthName": "AUG 2026",
+      "date": "2026-08-28",
+      "name": "Rakshabandhan",
+      "day": "Fri",
+      "type": "General Holiday"
+    },
+    {
+      "id": 108,
+      "year": 2026,
+      "month": 10,
+      "monthName": "OCT 2026",
+      "date": "2026-10-02",
+      "name": "Mahatma Gandhi Jayanti",
+      "day": "Fri",
+      "type": "General Holiday"
+    },
+    {
+      "id": 109,
+      "year": 2026,
+      "month": 10,
+      "monthName": "OCT 2026",
+      "date": "2026-10-20",
+      "name": "Dussehra",
+      "day": "Tue",
+      "type": "General Holiday"
+    },
+    {
+      "id": 110,
+      "year": 2026,
+      "month": 11,
+      "monthName": "NOV 2026",
+      "date": "2026-11-08",
+      "name": "Diwali / Deepavali",
+      "day": "Sun",
+      "type": "General Holiday"
+    },
+    {
+      "id": 111,
+      "year": 2026,
+      "month": 11,
+      "monthName": "NOV 2026",
+      "date": "2026-11-09",
+      "name": "Govardhan Puja",
+      "day": "Mon",
+      "type": "Festival"
+    },
+    {
+      "id": 112,
+      "year": 2026,
+      "month": 12,
+      "monthName": "DEC 2026",
+      "date": "2026-12-25",
+      "name": "Christmas",
+      "day": "Fri",
+      "type": "General Holiday"
+    },
+    {
+      "id": 1,
+      "year": 2027,
+      "month": 1,
+      "monthName": "JAN 2027",
+      "date": "2027-01-01",
+      "name": "New Year's Day",
+      "day": "Friday",
+      "type": "General Holiday"
+    },
+    {
+      "id": 2,
+      "year": 2027,
+      "month": 1,
+      "monthName": "JAN 2027",
+      "date": "2027-01-26",
+      "name": "Republic Day",
+      "day": "Tuesday",
+      "type": "General Holiday"
+    },
+    {
+      "id": 3,
+      "year": 2027,
+      "month": 3,
+      "monthName": "MAR 2027",
+      "date": "2027-03-22",
+      "name": "Holi",
+      "day": "Monday",
+      "type": "General Holiday"
+    },
+    {
+      "id": 4,
+      "year": 2027,
+      "month": 8,
+      "monthName": "AUG 2027",
+      "date": "2027-08-15",
+      "name": "Independence Day",
+      "day": "Sunday",
+      "type": "General Holiday"
+    },
+    {
+      "id": 5,
+      "year": 2027,
+      "month": 8,
+      "monthName": "AUG 2027",
+      "date": "2027-08-17",
+      "name": "Raksha Bandhan (Rakhi)",
+      "day": "Tuesday",
+      "type": "Restricted Holiday",
+      "canApply": true
+    },
+    {
+      "id": 6,
+      "year": 2027,
+      "month": 10,
+      "monthName": "OCT 2027",
+      "date": "2027-10-02",
+      "name": "Mahatma Gandhi Jayanti",
+      "day": "Saturday",
+      "type": "General Holiday"
+    },
+    {
+      "id": 7,
+      "year": 2027,
+      "month": 10,
+      "monthName": "OCT 2027",
+      "date": "2027-10-09",
+      "name": "Dussehra",
+      "day": "Saturday",
+      "type": "General Holiday"
+    },
+    {
+      "id": 8,
+      "year": 2027,
+      "month": 10,
+      "monthName": "OCT 2027",
+      "date": "2027-10-29",
+      "name": "Diwali/Deepavali",
+      "day": "Friday",
+      "type": "General Holiday"
+    },
+    {
+      "id": 9,
+      "year": 2027,
+      "month": 10,
+      "monthName": "OCT 2027",
+      "date": "2027-10-30",
+      "name": "Govardhan Puja",
+      "day": "Saturday",
+      "type": "Festival"
+    },
+    {
+      "id": 10,
+      "year": 2027,
+      "month": 12,
+      "monthName": "DEC 2027",
+      "date": "2027-12-25",
+      "name": "Christmas",
+      "day": "Saturday",
+      "type": "General Holiday"
+    }
+  ],
+  "attendance": [
+    {
+      "id": 1,
+      "employee_id": "SR-0047",
+      "date": "2026-11-22",
+      "sign_in": "00:53:35",
+      "sign_in_iso": "2026-11-22T19:23:35.985Z",
+      "sign_out": null,
+      "sign_out_iso": null,
+      "total_work_seconds": 1,
+      "status": "Present (Late)",
+      "requires_regularization": false,
+      "regularization_reason": "Late in after 10:00 AM",
+      "regularization_status": "Approved"
+    },
+    {
+      "id": 2,
+      "employee_id": "SR-0047",
+      "date": "2026-11-23",
+      "sign_in": "12:02:31",
+      "sign_in_iso": "2026-11-23T06:32:31.236Z",
+      "sign_out": "12:02:43",
+      "sign_out_iso": "2026-11-23T06:32:43.069Z",
+      "total_work_seconds": 11,
+      "status": "Present (Late)",
+      "requires_regularization": false,
+      "regularization_reason": "Late in after 10:00 AM; Early sign-out before 7:00 PM",
+      "regularization_status": "Pending Approval"
+    },
+    {
+      "id": 3,
+      "employee_id": "SR-0047",
+      "date": "2026-12-01",
+      "sign_in": "11:05:45",
+      "sign_in_iso": "2026-12-01T05:35:45.848Z",
+      "sign_out": "11:05:53",
+      "sign_out_iso": "2026-12-01T05:35:53.985Z",
+      "total_work_seconds": 8,
+      "status": "Present (Late)",
+      "requires_regularization": true,
+      "regularization_reason": "Late in after 10:00 AM; Early sign-out before 7:00 PM"
+    }
+  ],
+  "regularizations": [
+    {
+      "id": 6,
+      "employee_id": "SR-0047",
+      "employee_name": "Vasundhra Panwar",
+      "manager_id": "TN-0011",
+      "reviewer": "NAVYA RASTOGI",
+      "total_days": 1,
+      "permission_type": "Regularization",
+      "applied_dates": "2026-11-23 (10:00 - 19:30)",
+      "total_hours": "09:30 hrs",
+      "remarks": "Work extended beyond 7:00 PM (Shift Overtime / Releases)",
+      "status": "Pending",
+      "applied_on": "23 Nov 2026"
+    },
+    {
+      "id": 5,
+      "employee_id": "SR-0047",
+      "employee_name": "Vasundhra Panwar",
+      "manager_id": "TN-0011",
+      "reviewer": "NAVYA RASTOGI",
+      "total_days": 1,
+      "permission_type": "Regularization",
+      "applied_dates": "2026-11-23 (10:00 - 19:30)",
+      "total_hours": "09:30 hrs",
+      "remarks": "Work extended beyond 7:00 PM (Shift Overtime / Releases)",
+      "status": "Pending",
+      "applied_on": "23 Nov 2026"
+    },
+    {
+      "id": 4,
+      "employee_id": "SR-0047",
+      "reviewer": "VASUNDHRA PANWAR",
+      "total_days": 1,
+      "permission_type": "Regularization",
+      "applied_dates": "2026-11-22 (10:00 - 19:30)",
+      "total_hours": "09:30 hrs",
+      "remarks": "Work extended beyond 7:00 PM (Shift Overtime / Releases)",
+      "status": "Approved",
+      "applied_on": "23 Nov 2026",
+      "reviewed_by": "SR-0047",
+      "reviewed_on": "2026-11-23T06:28:17.285Z"
+    },
+    {
+      "id": 1,
+      "employee_id": "SR-0047",
+      "reviewer": "VASUNDHRA PANWAR",
+      "total_days": 14,
+      "permission_type": "Regularization",
+      "applied_dates": "1 Sep 2026 (10:00 - 12:00, 12:00 - 19:32), 2 Sep 2026 (10:00 - 19:32, 10:21 - 19:00), 8 Sep 2026 (09:59 - 19:00), 11 Sep 2026 (10:00 - 19:32), 14 Sep 2026 (10:00 - 19:32), 15 Sep 2026 (10:00 - 19:00), 16 Sep 2026 (10:00 - 19:01), 17 Sep 2026 (10:00 - 12:00, 12:00 - 19:00), 18 Sep 2026 (10:00 - 19:01), 22 Sep 2026 (09:59 - 19:00), 23 Sep 2026 (10:00 - 19:00), 24, 28 - 29 Sep 2026 (10:00 - 19:00)",
+      "total_hours": "136:51 hrs",
+      "remarks": "Shift extension & client deployments",
+      "status": "Approved",
+      "applied_on": "30 Sep, 2026"
+    },
+    {
+      "id": 2,
+      "employee_id": "SR-0047",
+      "reviewer": "VASUNDHRA PANWAR",
+      "total_days": 5,
+      "permission_type": "Regularization",
+      "applied_dates": "01 Oct 2026 to 05 Oct 2026 (10:00 - 19:15)",
+      "total_hours": "45:15 hrs",
+      "remarks": "Extended deployment windows",
+      "status": "Approved",
+      "applied_on": "06 Oct, 2026"
+    },
+    {
+      "id": 3,
+      "employee_id": "SR-0047",
+      "reviewer": "VASUNDHRA PANWAR",
+      "total_days": 1,
+      "permission_type": "Regularization",
+      "applied_dates": "15 Oct 2026 (10:15 - 19:30)",
+      "total_hours": "09:15 hrs",
+      "remarks": "Network maintenance late swipe",
+      "status": "Approved",
+      "applied_on": "16 Oct, 2026"
+    }
+  ],
+  "engage_wishes": [
+    {
+      "id": 1,
+      "from_employee_id": "SR-0047",
+      "from_name": "Vasundhra Panwar",
+      "from_photo": null,
+      "target_employee_id": "SR-0023C",
+      "target_name": "Sai Prathap reddy",
+      "event_type": "birthday",
+      "message": "Happy Birthday Sai Prathap reddy! Wishing you a wonderful year ahead! 🎂🎉",
+      "likes": [],
+      "created_at": "2026-12-01T16:34:54.528Z"
+    }
+  ]
+}
