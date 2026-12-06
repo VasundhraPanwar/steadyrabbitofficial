@@ -33,6 +33,7 @@ function Header() {
     if (p === '/' || p === '/dashboard') return 'Home';
     if (p.startsWith('/engage')) return 'Engage';
     if (p.startsWith('/todo')) return 'To do';
+    if (p.startsWith('/salary')) return 'Salary';
     if (p.startsWith('/leave/apply')) return 'Leave Apply';
     if (p.startsWith('/leave/balances')) return 'Leave Balances';
     if (p.startsWith('/leave/calendar')) return 'Leave Calendar';

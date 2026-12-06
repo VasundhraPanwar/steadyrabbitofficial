@@ -3,15 +3,21 @@ import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import db, { getLocalDateStr } from './db.js';
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
 const app = express();
-const PORT = 3001;
-const JWT_SECRET = 'steadyrabbit-secret-key-2024';
+const PORT = process.env.PORT || 3001;
+const JWT_SECRET = process.env.JWT_SECRET || 'steadyrabbit-secret-key-2024';
 
 app.use(cors({ origin: true, credentials: true }));
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+app.use(express.json({ limit: '25mb' }));
+app.use(express.urlencoded({ extended: true, limit: '25mb' }));
 app.use(cookieParser());
 
 // Auth middleware
@@ -81,7 +87,8 @@ app.post('/api/auth/login', (req, res) => {
       extension_no: employee.extension_no,
       date_of_joining: employee.date_of_joining,
       photo: employee.photo || null,
-      profile_completed: !!employee.profile_completed
+      profile_completed: !!employee.profile_completed,
+      isAdmin: db.isAdmin(employee.employee_id)
     } 
   });
 });
@@ -120,7 +127,8 @@ app.post('/api/auth/set-password', (req, res) => {
       extension_no: employee.extension_no,
       date_of_joining: employee.date_of_joining,
       photo: employee.photo || null,
-      profile_completed: !!employee.profile_completed
+      profile_completed: !!employee.profile_completed,
+      isAdmin: db.isAdmin(employee.employee_id)
     } 
   });
 });
@@ -162,7 +170,8 @@ app.post('/api/auth/signup', (req, res) => {
       extension_no: employee.extension_no,
       date_of_joining: employee.date_of_joining,
       photo: employee.photo || null,
-      profile_completed: !!employee.profile_completed
+      profile_completed: !!employee.profile_completed,
+      isAdmin: db.isAdmin(employee.employee_id)
     }
   });
 });
@@ -183,7 +192,8 @@ app.get('/api/auth/me', authenticate, (req, res) => {
     extension_no: employee.extension_no,
     photo: employee.photo || null,
     starred: !!employee.starred,
-    profile_completed: !!employee.profile_completed
+    profile_completed: !!employee.profile_completed,
+    isAdmin: db.isAdmin(employee.employee_id)
   });
 });
 
@@ -395,6 +405,92 @@ app.post('/api/engage/wish/:id/like', authenticate, (req, res) => {
   if (!wish) return res.status(404).json({ error: 'Post not found' });
   res.json({ success: true, wish });
 });
+
+// =============== DOCUMENT CENTER ROUTES ===============
+
+app.get('/api/documents', authenticate, (req, res) => {
+  const isAdminUser = db.isAdmin(req.user.employeeId);
+  res.json({
+    documents: db.getDocumentsForUser(req.user.employeeId, isAdminUser),
+    isAdmin: isAdminUser
+  });
+});
+
+app.post('/api/documents', authenticate, (req, res) => {
+  const { title, category, fileName, fileType, fileSize, fileData, targetEmployeeId } = req.body;
+  if (!title || !fileName || !fileData) {
+    return res.status(400).json({ error: 'Document title and file are required' });
+  }
+  const doc = db.addDocument({
+    title: title.trim(),
+    category: category || 'Documents',
+    fileName,
+    fileType,
+    fileSize,
+    fileData,
+    uploadedById: req.user.employeeId,
+    uploadedByName: req.user.name,
+    targetEmployeeId
+  });
+  res.json({ success: true, doc });
+});
+
+app.delete('/api/documents/:id', authenticate, (req, res) => {
+  const result = db.deleteDocument(req.params.id, req.user.employeeId);
+  if (result.error) return res.status(403).json({ error: result.error });
+  res.json(result);
+});
+
+// =============== SALARY DOCUMENTS ROUTES ===============
+
+app.get('/api/salary/docs', authenticate, (req, res) => {
+  const isAdminUser = db.isAdmin(req.user.employeeId);
+  const data = db.getSalaryDocs(req.user.employeeId, isAdminUser);
+  res.json({ ...data, isAdmin: isAdminUser });
+});
+
+app.post('/api/salary/upload', authenticate, (req, res) => {
+  if (!db.isAdmin(req.user.employeeId)) {
+    return res.status(403).json({ error: 'Access denied: Only Admin (Navya Rastogi) can upload salary documents.' });
+  }
+  const { targetEmployeeId, docType, monthYear, paidDays, grossPay, deduction, netPay, fileName, fileType, fileSize, fileData } = req.body;
+  if (!targetEmployeeId || !fileName || !fileData) {
+    return res.status(400).json({ error: 'Target employee and salary document file are required.' });
+  }
+  const result = db.addSalaryDoc({
+    targetEmployeeId,
+    docType,
+    monthYear,
+    paidDays,
+    grossPay,
+    deduction,
+    netPay,
+    fileName,
+    fileType,
+    fileSize,
+    fileData,
+    uploadedById: req.user.employeeId,
+    uploadedByName: req.user.name
+  });
+  if (result.error) return res.status(403).json({ error: result.error });
+  res.json(result);
+});
+
+app.delete('/api/salary/:id', authenticate, (req, res) => {
+  const result = db.deleteSalaryDoc(req.params.id, req.user.employeeId);
+  if (result.error) return res.status(403).json({ error: result.error });
+  res.json(result);
+});
+
+// Serve built frontend in production / hosting
+const distDir = path.join(__dirname, '../dist');
+if (fs.existsSync(distDir)) {
+  app.use(express.static(distDir));
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api')) return next();
+    res.sendFile(path.join(distDir, 'index.html'));
+  });
+}
 
 app.listen(PORT, () => {
   console.log(`🐇 SteadyRabbit server running on http://localhost:${PORT}`);

@@ -271,7 +271,10 @@ function generateDefaultData() {
     leave_requests: INITIAL_LEAVE_REQUESTS,
     holidays: [...INITIAL_HOLIDAYS_2026, ...INITIAL_HOLIDAYS_2027],
     attendance: pastAttendance,
-    regularizations: INITIAL_REGULARIZATIONS
+    regularizations: INITIAL_REGULARIZATIONS,
+    documents: [],
+    salary_docs: [],
+    engage_wishes: []
   };
 }
 
@@ -296,6 +299,12 @@ class DatabaseStore {
         }
         if (!this.data.engage_wishes) {
           this.data.engage_wishes = [];
+        }
+        if (!this.data.documents) {
+          this.data.documents = [];
+        }
+        if (!this.data.salary_docs) {
+          this.data.salary_docs = [];
         }
         // Ensure all employees have extra profile fields & designations
         for (const emp of this.data.employees) {
@@ -1227,6 +1236,123 @@ class DatabaseStore {
     }
     this.save();
     return wish;
+  }
+
+  // =============== DOCUMENTS & SALARY DOCS ===============
+
+  isAdmin(employeeId) {
+    return String(employeeId || '').toUpperCase() === 'TN-0011';
+  }
+
+  getDocumentsForUser(employeeId, isAdminUser) {
+    const docs = this.data.documents || [];
+    if (isAdminUser) {
+      return docs;
+    }
+    return docs.filter(
+      d => d.uploaded_by_id === employeeId ||
+           d.target_employee_id === employeeId ||
+           d.target_employee_id === 'ALL'
+    );
+  }
+
+  addDocument({ title, category, fileName, fileType, fileSize, fileData, uploadedById, uploadedByName, targetEmployeeId }) {
+    if (!this.data.documents) this.data.documents = [];
+    const newId = (this.data.documents.length > 0 ? Math.max(...this.data.documents.map(d => d.id)) : 0) + 1;
+    const isAdminUser = this.isAdmin(uploadedById);
+    const resolvedTarget = isAdminUser ? (targetEmployeeId || 'ALL') : uploadedById;
+
+    const targetEmp = resolvedTarget === 'ALL'
+      ? null
+      : this.data.employees.find(e => e.employee_id === resolvedTarget);
+
+    const doc = {
+      id: newId,
+      title,
+      category: category || 'Documents',
+      file_name: fileName,
+      file_type: fileType || 'application/octet-stream',
+      file_size: fileSize || 0,
+      file_data: fileData,
+      uploaded_by_id: uploadedById,
+      uploaded_by_name: uploadedByName,
+      target_employee_id: resolvedTarget,
+      target_employee_name: resolvedTarget === 'ALL' ? 'All Employees' : (targetEmp?.name || resolvedTarget),
+      uploaded_on: new Date().toISOString()
+    };
+
+    this.data.documents.unshift(doc);
+    this.save();
+    return doc;
+  }
+
+  deleteDocument(docId, requesterId) {
+    if (!this.data.documents) return { error: 'Not found' };
+    const idx = this.data.documents.findIndex(d => d.id === Number(docId));
+    if (idx === -1) return { error: 'Document not found' };
+
+    const doc = this.data.documents[idx];
+    if (!this.isAdmin(requesterId) && doc.uploaded_by_id !== requesterId) {
+      return { error: 'Permission denied' };
+    }
+
+    this.data.documents.splice(idx, 1);
+    this.save();
+    return { success: true };
+  }
+
+  getSalaryDocs(employeeId, isAdminUser) {
+    const docs = this.data.salary_docs || [];
+    const myDocs = docs.filter(d => d.target_employee_id === employeeId || d.target_employee_id === 'ALL');
+    return {
+      myDocs,
+      allDocs: isAdminUser ? docs : []
+    };
+  }
+
+  addSalaryDoc({ targetEmployeeId, docType, monthYear, paidDays, grossPay, deduction, netPay, fileName, fileType, fileSize, fileData, uploadedById, uploadedByName }) {
+    if (!this.isAdmin(uploadedById)) {
+      return { error: 'Only Admin (Navya Rastogi) can upload salary documents.' };
+    }
+    if (!this.data.salary_docs) this.data.salary_docs = [];
+    const newId = (this.data.salary_docs.length > 0 ? Math.max(...this.data.salary_docs.map(d => d.id)) : 0) + 1;
+    const targetEmp = this.data.employees.find(e => e.employee_id === targetEmployeeId);
+
+    const doc = {
+      id: newId,
+      target_employee_id: targetEmployeeId,
+      target_employee_name: targetEmp?.name || targetEmployeeId,
+      doc_type: docType || 'Payslip',
+      month_year: monthYear || 'Nov 2026',
+      paid_days: paidDays ? Number(paidDays) : 22,
+      gross_pay: grossPay || '',
+      deduction: deduction || '',
+      net_pay: netPay || '',
+      file_name: fileName,
+      file_type: fileType || 'application/pdf',
+      file_size: fileSize || 0,
+      file_data: fileData,
+      uploaded_by_id: uploadedById,
+      uploaded_by_name: uploadedByName,
+      uploaded_on: new Date().toISOString()
+    };
+
+    this.data.salary_docs.unshift(doc);
+    this.save();
+    return { success: true, doc };
+  }
+
+  deleteSalaryDoc(docId, requesterId) {
+    if (!this.isAdmin(requesterId)) {
+      return { error: 'Only Admin (Navya Rastogi) can delete salary documents.' };
+    }
+    if (!this.data.salary_docs) return { error: 'Not found' };
+    const idx = this.data.salary_docs.findIndex(d => d.id === Number(docId));
+    if (idx === -1) return { error: 'Salary document not found' };
+
+    this.data.salary_docs.splice(idx, 1);
+    this.save();
+    return { success: true };
   }
 }
 

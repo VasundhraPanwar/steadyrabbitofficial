@@ -14,6 +14,7 @@ import HolidayCalendar from './pages/HolidayCalendar';
 import AttendanceInfo from './pages/AttendanceInfo';
 import Regularization from './pages/Regularization';
 import DocumentCenter from './pages/DocumentCenter';
+import Salary from './pages/Salary';
 import People from './pages/People';
 import Layout from './components/Layout';
 
@@ -52,8 +53,9 @@ function App() {
             <Route path="attendance/info" element={<AttendanceInfo />} />
             <Route path="attendance/regularization" element={<Regularization />} />
 
-            {/* Document Center Route */}
+            {/* Document Center & Salary Routes */}
             <Route path="documents" element={<DocumentCenter />} />
+            <Route path="salary" element={<Salary />} />
 
             {/* People Directory Route */}
             <Route path="people" element={<People />} />

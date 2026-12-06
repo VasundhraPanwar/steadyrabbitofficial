@@ -14,6 +14,7 @@ function Dashboard() {
   const [regularizeReason, setRegularizeReason] = useState('');
   const [pendingApprovals, setPendingApprovals] = useState({ leaves: [], regularizations: [], totalCount: 0 });
   const [actionLoading, setActionLoading] = useState(null);
+  const [latestPayslip, setLatestPayslip] = useState(null);
 
   const today = new Date();
   const todayLocalStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
@@ -63,9 +64,17 @@ function Dashboard() {
     fetchAttendance();
     fetchApprovals();
 
-    fetch('/api/holidays?year=2026', { headers: { 'Authorization': `Bearer ${token}` } })
+    fetch('/api/holidays', { headers: { 'Authorization': `Bearer ${token}` } })
       .then(r => r.json())
       .then(d => setHolidays(d || []))
+      .catch(console.error);
+
+    fetch('/api/salary/docs', { headers: { 'Authorization': `Bearer ${token}` } })
+      .then(r => r.json())
+      .then(d => {
+        const myPayslips = (d?.myDocs || []).filter(doc => doc.doc_type === 'Payslip');
+        if (myPayslips.length > 0) setLatestPayslip(myPayslips[0]);
+      })
       .catch(console.error);
   }, [token]);
 
@@ -196,7 +205,23 @@ function Dashboard() {
     }
   };
 
-  const nextHoliday = holidays.length > 0 ? holidays[0] : { name: 'Republic Day', date: '2026-01-26', day: 'Mon' };
+  const upcomingHolidays = holidays
+    .filter(h => h.date >= todayLocalStr)
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const nextHoliday = upcomingHolidays.length > 0
+    ? upcomingHolidays[0]
+    : { name: 'Christmas', date: '2026-12-25', day: 'Fri' };
+
+  const handleDownloadLatestPayslip = () => {
+    if (latestPayslip?.file_data) {
+      const a = document.createElement('a');
+      a.href = latestPayslip.file_data;
+      a.download = latestPayslip.file_name || 'payslip.pdf';
+      a.click();
+    } else {
+      navigate('/salary');
+    }
+  };
 
   return (
     <div className="greyt-dashboard">
@@ -204,19 +229,6 @@ function Dashboard() {
       <div className="greyt-top-quote-bar">
         <span className="quote-body">"Change is the law of life. And those who look only to the past or present are certain to miss the future."</span>
         <span className="quote-by">- John F. Kennedy</span>
-      </div>
-
-      {/* Unite Promo Banner */}
-      <div className="greyt-unite-banner">
-        <div className="unite-left">
-          <span className="unite-brand">Unite <small>by steadyrabbit</small></span>
-          <div className="unite-graphic">📱</div>
-          <div className="unite-text">
-            <strong>Your Gateway to Possibilities</strong>
-            <p>Loans, Taxes, Salary Advances, <span className="highlight-purple">All within steadyrabbit!</span></p>
-          </div>
-        </div>
-        <button className="btn-unite-explore">Explore</button>
       </div>
 
       {/* Regularization Prompt Alert if condition met */}
@@ -363,17 +375,17 @@ function Dashboard() {
           </div>
           <div className="holiday-single-preview">
             <div className="holiday-date-day">
-              <strong>{new Date(nextHoliday.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</strong>
+              <strong>{new Date(nextHoliday.date + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</strong>
               <span>{nextHoliday.day}</span>
             </div>
             <div className="holiday-title-name">{nextHoliday.name}</div>
           </div>
-          <div className="view-calendar-link">View all {holidays.length || 10} holidays →</div>
+          <div className="view-calendar-link">View all holidays →</div>
         </div>
 
         {/* 4. Payslip Card */}
         <div className="greyt-card card-payslip">
-          <div className="card-top-title-flex">
+          <div className="card-top-title-flex" onClick={() => navigate('/salary')}>
             <span>Payslip</span>
             <span className="arrow-nav">→</span>
           </div>
@@ -385,28 +397,30 @@ function Dashboard() {
               </svg>
             </div>
             <div className="payslip-month-days">
-              <span className="ps-month">Mar 2026</span>
-              <span className="ps-paid-days">22 Paid Days</span>
+              <span className="ps-month">{latestPayslip?.month_year || 'Nov 2026'}</span>
+              <span className="ps-paid-days">{latestPayslip?.paid_days || 22} Paid Days</span>
             </div>
           </div>
 
           <div className="payslip-breakdown">
             <div className="ps-line">
               <span className="dot dot-gross"></span> Gross Pay
-              <span className="ps-val">{showSalary ? '₹ 85,000' : '•••••'}</span>
+              <span className="ps-val">{showSalary ? (latestPayslip?.gross_pay || '₹ 85,000') : '•••••'}</span>
             </div>
             <div className="ps-line">
               <span className="dot dot-ded"></span> Deduction
-              <span className="ps-val">{showSalary ? '₹ 5,200' : '•••••'}</span>
+              <span className="ps-val">{showSalary ? (latestPayslip?.deduction || '₹ 5,200') : '•••••'}</span>
             </div>
             <div className="ps-line">
               <span className="dot dot-net"></span> Net Pay
-              <span className="ps-val">{showSalary ? '₹ 79,800' : '•••••'}</span>
+              <span className="ps-val">{showSalary ? (latestPayslip?.net_pay || '₹ 79,800') : '•••••'}</span>
             </div>
           </div>
 
           <div className="payslip-footer-actions">
-            <button className="link-payslip-action" onClick={() => alert('Downloading latest Payslip (PDF)...')}>Download</button>
+            <button className="link-payslip-action" onClick={handleDownloadLatestPayslip}>
+              {latestPayslip ? 'Download' : 'View Salary'}
+            </button>
             <button className="link-payslip-action" onClick={() => setShowSalary(!showSalary)}>
               {showSalary ? 'Hide Salary' : 'Show Salary'}
             </button>
@@ -418,10 +432,10 @@ function Dashboard() {
           <div className="card-top-title">Quick Access</div>
           <div className="quick-access-layout">
             <div className="qa-links">
-              <div className="qa-item" onClick={() => navigate('/documents')}>Reimbursement Payslip</div>
-              <div className="qa-item" onClick={() => navigate('/documents')}>IT Statement</div>
-              <div className="qa-item" onClick={() => navigate('/documents')}>YTD Reports</div>
-              <div className="qa-item" onClick={() => navigate('/documents')}>Loan Statement</div>
+              <div className="qa-item" onClick={() => navigate('/salary')}>Reimbursement Payslip</div>
+              <div className="qa-item" onClick={() => navigate('/salary')}>IT Statement</div>
+              <div className="qa-item" onClick={() => navigate('/salary')}>YTD Reports</div>
+              <div className="qa-item" onClick={() => navigate('/salary')}>Loan Statement</div>
             </div>
             <div className="qa-hint">
               Use quick access to view important salary details.

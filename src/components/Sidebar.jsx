@@ -90,16 +90,25 @@ function Sidebar({ onOpenProfile }) {
           )}
         </NavLink>
 
-        <div className="sidebar-link" onClick={() => setSalaryOpen(!salaryOpen)}>
+        <div className={`sidebar-link ${location.pathname.startsWith('/salary') ? 'parent-active' : ''}`} onClick={() => setSalaryOpen(!salaryOpen)}>
           <span className="menu-icon">💳</span>
           <span className="menu-label">Salary</span>
           <span className="menu-arrow">{salaryOpen ? '▾' : '▸'}</span>
         </div>
         {salaryOpen && (
           <div className="sidebar-submenu">
-            <span className="sublink" onClick={() => alert('Viewing Payslips')}>Payslips</span>
-            <span className="sublink" onClick={() => alert('Viewing YTD Reports')}>YTD Reports</span>
-            <span className="sublink" onClick={() => alert('Viewing Loan Statement')}>Loan Statement</span>
+            <NavLink to="/salary" className={({ isActive }) => `sublink ${isActive ? 'sub-active' : ''}`}>
+              Payslips &amp; Salary Docs
+            </NavLink>
+            <NavLink to="/salary" className="sublink">
+              YTD Reports
+            </NavLink>
+            <NavLink to="/salary" className="sublink">
+              IT Statement
+            </NavLink>
+            <NavLink to="/salary" className="sublink">
+              Loan Statement
+            </NavLink>
           </div>
         )}
 
