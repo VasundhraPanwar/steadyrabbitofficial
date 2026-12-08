@@ -13,7 +13,9 @@ function Sidebar({ onOpenProfile }) {
   const [attendanceOpen, setAttendanceOpen] = useState(
     location.pathname.startsWith('/attendance')
   );
-  const [salaryOpen, setSalaryOpen] = useState(false);
+  const [salaryOpen, setSalaryOpen] = useState(
+    location.pathname.startsWith('/salary')
+  );
   const [pendingCount, setPendingCount] = useState(0);
   const [engageCount, setEngageCount] = useState(0);
 
@@ -178,6 +180,13 @@ function Sidebar({ onOpenProfile }) {
           <span className="menu-icon">🔄</span>
           <span className="menu-label">Workflow Delegates</span>
         </div>
+
+        {(user?.isAdmin || ['TN-0011', 'SR-0047'].includes(String(user?.employee_id || user?.employeeId || '').toUpperCase())) && (
+          <NavLink to="/admin" className={({ isActive }) => `sidebar-link admin-sidebar-link ${isActive ? 'active' : ''}`}>
+            <span className="menu-icon">🛡️</span>
+            <span className="menu-label">Admin Portal</span>
+          </NavLink>
+        )}
       </nav>
     </aside>
   );

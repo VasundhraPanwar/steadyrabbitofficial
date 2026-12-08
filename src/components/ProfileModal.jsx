@@ -1,24 +1,45 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 
 function ProfileModal({ isOpen, isFirstTime, onClose }) {
   const { user, token, updateUser } = useAuth();
   const empId = user?.employee_id || user?.employeeId;
 
-  const [form, setForm] = useState({
-    name: user?.name || '',
-    extension_no: user?.extension_no || '',
-    email: user?.email || '',
-    location: user?.location || '',
-    department: user?.department || '',
-    designation: user?.designation || '',
-    date_of_joining: user?.date_of_joining || '',
-    dob: user?.dob || ''
+  const buildFormState = (u) => ({
+    name: u?.name || '',
+    extension_no: u?.extension_no || '',
+    email: u?.email || '',
+    location: u?.location || '',
+    department: u?.department || '',
+    designation: u?.designation || '',
+    date_of_joining: u?.date_of_joining || '',
+    dob: u?.dob || '',
+    mobile: u?.mobile || '',
+    gender: u?.gender || '',
+    blood_group: u?.blood_group || '',
+    emergency_contact_name: u?.emergency_contact_name || '',
+    emergency_contact: u?.emergency_contact || '',
+    father_name: u?.father_name || '',
+    spouse_name: u?.spouse_name || '',
+    address: u?.address || ''
   });
+
+  const [form, setForm] = useState(buildFormState(user));
   const [photo, setPhoto] = useState(user?.photo || null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [savedOk, setSavedOk] = useState(false);
   const fileInputRef = useRef(null);
+
+  // Sync modal state whenever user or modal open state changes so previous/empty initial values never overwrite saved data
+  useEffect(() => {
+    if (user && isOpen) {
+      setForm(buildFormState(user));
+      setPhoto(user.photo || null);
+      setError('');
+      setSavedOk(false);
+    }
+  }, [user, isOpen]);
 
   if (!isOpen || !user) return null;
 
@@ -214,6 +235,88 @@ function ProfileModal({ isOpen, isFirstTime, onClose }) {
               value={form.dob}
               onChange={(e) => setForm({ ...form, dob: e.target.value })}
               placeholder="e.g. 17 Nov"
+            />
+          </div>
+
+          <div className="edit-field">
+            <label>Mobile Number</label>
+            <input
+              type="text"
+              value={form.mobile}
+              onChange={(e) => setForm({ ...form, mobile: e.target.value })}
+              placeholder="e.g. +91 9876543210"
+            />
+          </div>
+
+          <div className="edit-field">
+            <label>Gender</label>
+            <select
+              value={form.gender}
+              onChange={(e) => setForm({ ...form, gender: e.target.value })}
+              style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid #dfe1e6' }}
+            >
+              <option value="">-- Select Gender --</option>
+              <option value="Female">Female</option>
+              <option value="Male">Male</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+
+          <div className="edit-field">
+            <label>Blood Group</label>
+            <input
+              type="text"
+              value={form.blood_group}
+              onChange={(e) => setForm({ ...form, blood_group: e.target.value })}
+              placeholder="e.g. O+"
+            />
+          </div>
+
+          <div className="edit-field">
+            <label>Emergency Contact Name</label>
+            <input
+              type="text"
+              value={form.emergency_contact_name}
+              onChange={(e) => setForm({ ...form, emergency_contact_name: e.target.value })}
+              placeholder="Contact person"
+            />
+          </div>
+
+          <div className="edit-field">
+            <label>Emergency Contact Number</label>
+            <input
+              type="text"
+              value={form.emergency_contact}
+              onChange={(e) => setForm({ ...form, emergency_contact: e.target.value })}
+              placeholder="+91 ..."
+            />
+          </div>
+
+          <div className="edit-field">
+            <label>Father&apos;s Name</label>
+            <input
+              type="text"
+              value={form.father_name}
+              onChange={(e) => setForm({ ...form, father_name: e.target.value })}
+            />
+          </div>
+
+          <div className="edit-field">
+            <label>Spouse Name</label>
+            <input
+              type="text"
+              value={form.spouse_name}
+              onChange={(e) => setForm({ ...form, spouse_name: e.target.value })}
+            />
+          </div>
+
+          <div className="edit-field" style={{ gridColumn: '1 / -1' }}>
+            <label>Residential Address</label>
+            <input
+              type="text"
+              value={form.address}
+              onChange={(e) => setForm({ ...form, address: e.target.value })}
+              placeholder="Complete current residential address"
             />
           </div>
 

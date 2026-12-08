@@ -93,16 +93,16 @@ const INITIAL_HOLIDAYS_2026 = [
 ];
 
 const INITIAL_HOLIDAYS_2027 = [
-  { id: 1, year: 2027, month: 1, monthName: 'JAN 2027', date: '2027-01-01', name: "New Year's Day", day: 'Friday', type: 'General Holiday' },
-  { id: 2, year: 2027, month: 1, monthName: 'JAN 2027', date: '2027-01-26', name: 'Republic Day', day: 'Tuesday', type: 'General Holiday' },
-  { id: 3, year: 2027, month: 3, monthName: 'MAR 2027', date: '2027-03-22', name: 'Holi', day: 'Monday', type: 'General Holiday' },
-  { id: 4, year: 2027, month: 8, monthName: 'AUG 2027', date: '2027-08-15', name: 'Independence Day', day: 'Sunday', type: 'General Holiday' },
-  { id: 5, year: 2027, month: 8, monthName: 'AUG 2027', date: '2027-08-17', name: 'Raksha Bandhan (Rakhi)', day: 'Tuesday', type: 'Restricted Holiday', canApply: true },
-  { id: 6, year: 2027, month: 10, monthName: 'OCT 2027', date: '2027-10-02', name: 'Mahatma Gandhi Jayanti', day: 'Saturday', type: 'General Holiday' },
-  { id: 7, year: 2027, month: 10, monthName: 'OCT 2027', date: '2027-10-09', name: 'Dussehra', day: 'Saturday', type: 'General Holiday' },
-  { id: 8, year: 2027, month: 10, monthName: 'OCT 2027', date: '2027-10-29', name: 'Diwali/Deepavali', day: 'Friday', type: 'General Holiday' },
-  { id: 9, year: 2027, month: 10, monthName: 'OCT 2027', date: '2027-10-30', name: 'Govardhan Puja', day: 'Saturday', type: 'Festival' },
-  { id: 10, year: 2027, month: 12, monthName: 'DEC 2027', date: '2027-12-25', name: 'Christmas', day: 'Saturday', type: 'General Holiday' }
+  { id: 1, year: 2027, month: 1, monthName: 'JAN 2027', date: '2027-01-01', displayDate: '01 January 2027', name: "New Year's Day", day: 'Fri', type: 'General Holiday', toBeDeclared: false },
+  { id: 2, year: 2027, month: 1, monthName: 'JAN 2027', date: '2027-01-26', displayDate: '26 January 2027', name: 'Republic Day', day: 'Tue', type: 'General Holiday', toBeDeclared: false },
+  { id: 3, year: 2027, month: null, monthName: 'TBD', date: 'To be declared', displayDate: 'To be declared', name: 'Holi', day: 'TBD', type: 'General Holiday', toBeDeclared: true },
+  { id: 4, year: 2027, month: null, monthName: 'TBD', date: 'To be declared', displayDate: 'To be declared', name: 'Raksha Bandhan', day: 'TBD', type: 'Restricted Holiday', canApply: false, toBeDeclared: true },
+  { id: 5, year: 2027, month: 8, monthName: 'AUG 2027', date: '2027-08-15', displayDate: '15 August 2027', name: 'Independence Day', day: 'Sun', type: 'General Holiday', toBeDeclared: false },
+  { id: 6, year: 2027, month: 10, monthName: 'OCT 2027', date: '2027-10-02', displayDate: '02 October 2027', name: 'Mahatma Gandhi Jayanti', day: 'Sat', type: 'General Holiday', toBeDeclared: false },
+  { id: 7, year: 2027, month: null, monthName: 'TBD', date: 'To be declared', displayDate: 'To be declared', name: 'Dussehra', day: 'TBD', type: 'General Holiday', toBeDeclared: true },
+  { id: 8, year: 2027, month: null, monthName: 'TBD', date: 'To be declared', displayDate: 'To be declared', name: 'Diwali', day: 'TBD', type: 'General Holiday', toBeDeclared: true },
+  { id: 9, year: 2027, month: null, monthName: 'TBD', date: 'To be declared', displayDate: 'To be declared', name: 'Govardhan Puja', day: 'TBD', type: 'Festival', toBeDeclared: true },
+  { id: 10, year: 2027, month: 12, monthName: 'DEC 2027', date: '2027-12-25', displayDate: '25 December 2027', name: 'Christmas', day: 'Sat', type: 'General Holiday', toBeDeclared: false }
 ];
 
 const INITIAL_REGULARIZATIONS = [
@@ -274,7 +274,13 @@ function generateDefaultData() {
     regularizations: INITIAL_REGULARIZATIONS,
     documents: [],
     salary_docs: [],
-    engage_wishes: []
+    engage_wishes: [],
+    separations: [],
+    salary_view_logs: [],
+    payroll_profiles: {},
+    payroll_runs: {},
+    email_logs: [],
+    helpdesk_tickets: []
   };
 }
 
@@ -296,6 +302,15 @@ class DatabaseStore {
         }
         if (!this.data.holidays || this.data.holidays.length < 15) {
           this.data.holidays = [...INITIAL_HOLIDAYS_2026, ...INITIAL_HOLIDAYS_2027];
+        } else {
+          // Sync 2027 calendar so lunar holidays stay 'To be declared' unless explicitly updated by admin
+          const hasOld2027 = this.data.holidays.some(h => h.year === 2027 && h.name === 'Holi' && h.date === '2027-03-22');
+          if (hasOld2027) {
+            this.data.holidays = [
+              ...this.data.holidays.filter(h => h.year !== 2027),
+              ...INITIAL_HOLIDAYS_2027
+            ];
+          }
         }
         if (!this.data.engage_wishes) {
           this.data.engage_wishes = [];
@@ -306,12 +321,30 @@ class DatabaseStore {
         if (!this.data.salary_docs) {
           this.data.salary_docs = [];
         }
-        // Ensure all employees have extra profile fields & designations
+        if (!this.data.separations) {
+          this.data.separations = [];
+        }
+        if (!this.data.salary_view_logs) {
+          this.data.salary_view_logs = [];
+        }
+        if (!this.data.payroll_profiles) {
+          this.data.payroll_profiles = {};
+        }
+        if (!this.data.payroll_runs) {
+          this.data.payroll_runs = {};
+        }
+        if (!this.data.email_logs) {
+          this.data.email_logs = [];
+        }
+        if (!this.data.helpdesk_tickets) {
+          this.data.helpdesk_tickets = [];
+        }
+        // Populate missing default fields ONLY (never overwrite user-saved changes!)
         for (const emp of this.data.employees) {
           const match = INITIAL_EMPLOYEES.find(e => e.id === emp.employee_id);
           if (match) {
-            if (match.designation) emp.designation = match.designation;
-            if (match.department) emp.department = match.department;
+            if (!emp.designation && match.designation) emp.designation = match.designation;
+            if (!emp.department && match.department) emp.department = match.department;
             if (!emp.location) emp.location = match.location;
             if (!emp.dob) emp.dob = match.dob;
             if (!emp.extension_no) emp.extension_no = match.ext;
@@ -437,11 +470,47 @@ class DatabaseStore {
     return false;
   }
 
+  sanitizeEmployee(emp) {
+    if (!emp) return null;
+    return {
+      employeeId: emp.employee_id,
+      employee_id: emp.employee_id,
+      name: emp.name,
+      email: emp.email,
+      department: emp.department,
+      designation: emp.designation,
+      location: emp.location || 'Delhi',
+      company: emp.company || 'Steady Rabbit',
+      attendance_scheme: emp.attendance_scheme || '10:00 AM to 07:00 PM (GEN1)',
+      employment_status: emp.employment_status || 'Active',
+      dob: emp.dob || '15 Aug',
+      extension_no: emp.extension_no || '2400',
+      date_of_joining: emp.date_of_joining || '15 Jan, 2024',
+      mobile: emp.mobile || '',
+      gender: emp.gender || '',
+      blood_group: emp.blood_group || '',
+      emergency_contact: emp.emergency_contact || '',
+      emergency_contact_name: emp.emergency_contact_name || '',
+      father_name: emp.father_name || '',
+      spouse_name: emp.spouse_name || '',
+      address: emp.address || '',
+      photo: emp.photo || null,
+      starred: !!emp.starred,
+      profile_completed: !!emp.profile_completed,
+      isAdmin: this.isAdmin(emp.employee_id)
+    };
+  }
+
   updateEmployeeProfile(employee_id, updates) {
-    const emp = this.data.employees.find(e => e.employee_id === employee_id);
+    const cleanId = String(employee_id || '').trim().toUpperCase().replace(/^#/, '');
+    const emp = this.data.employees.find(e => e.employee_id.toUpperCase() === cleanId);
     if (!emp) return null;
 
-    const allowed = ['name', 'email', 'extension_no', 'location', 'department', 'designation', 'date_of_joining', 'dob'];
+    const allowed = [
+      'name', 'email', 'extension_no', 'location', 'department', 'designation',
+      'date_of_joining', 'dob', 'mobile', 'gender', 'blood_group',
+      'emergency_contact', 'emergency_contact_name', 'father_name', 'spouse_name', 'address'
+    ];
     for (const key of allowed) {
       if (updates[key] !== undefined && updates[key] !== null) {
         emp[key] = String(updates[key]).trim();
@@ -449,20 +518,7 @@ class DatabaseStore {
     }
     emp.profile_completed = true;
     this.save();
-    return {
-      employee_id: emp.employee_id,
-      name: emp.name,
-      email: emp.email,
-      department: emp.department,
-      designation: emp.designation,
-      location: emp.location,
-      dob: emp.dob,
-      extension_no: emp.extension_no,
-      date_of_joining: emp.date_of_joining,
-      photo: emp.photo || null,
-      starred: !!emp.starred,
-      profile_completed: !!emp.profile_completed
-    };
+    return this.sanitizeEmployee(emp);
   }
 
   toggleEmployeeStarred(employee_id) {
@@ -476,19 +532,7 @@ class DatabaseStore {
   }
 
   getAllEmployees() {
-    return this.data.employees.map(e => ({
-      employee_id: e.employee_id,
-      name: e.name,
-      email: e.email,
-      department: e.department,
-      designation: e.designation,
-      location: e.location || 'Delhi',
-      dob: e.dob || '15 Aug',
-      extension_no: e.extension_no || '2400',
-      date_of_joining: e.date_of_joining || '15 Jan, 2024',
-      photo: e.photo || null,
-      starred: !!e.starred
-    }));
+    return this.data.employees.map(e => this.sanitizeEmployee(e));
   }
 
   // Leave
@@ -767,7 +811,12 @@ class DatabaseStore {
         const hasException = isLateIn || !!att.requires_regularization;
         if (isLateIn) lateInCount++;
 
-        if (hasException && reg?.status !== 'Pending') {
+        const isAlreadyHandled =
+          reg?.status === 'Pending' ||
+          reg?.status === 'Rejected' ||
+          att?.regularization_status === 'Rejected';
+
+        if (hasException && !isAlreadyHandled) {
           needsRegularization = true;
           exceptionCount++;
         }
@@ -786,7 +835,11 @@ class DatabaseStore {
           statusType = 'A';
           isAbsent = true;
           absentCount++;
-          if (reg?.status !== 'Pending') {
+          const isAlreadyHandled =
+            reg?.status === 'Pending' ||
+            reg?.status === 'Rejected' ||
+            att?.regularization_status === 'Rejected';
+          if (!isAlreadyHandled) {
             needsRegularization = true;
             exceptionCount++;
           }
@@ -1012,29 +1065,185 @@ class DatabaseStore {
     reg.reviewed_by = managerId;
     reg.reviewed_on = new Date().toISOString();
 
+    if (reg.applied_dates) {
+      const dateMatch = reg.applied_dates.match(/\d{4}-\d{2}-\d{2}/);
+      if (dateMatch) {
+        const regDate = dateMatch[0];
+        const att = this.getTodayAttendance(reg.employee_id, regDate);
+        if (att) {
+          att.requires_regularization = false;
+          att.regularization_status = 'Rejected';
+        }
+      }
+    }
+
     this.save();
     return { success: true, record: reg };
   }
 
-  // Pending Approvals For Logged-In User/Manager
+  adminResolveException({ employeeId, dateStr, dates, action, remarks, adminId }) {
+    if (!this.isAdmin(adminId)) return { error: 'Admin access required.' };
+    const emp = this.data.employees.find(e => e.employee_id === employeeId);
+    if (!emp) return { error: 'Employee not found.' };
+
+    const fallbackDate = (dateStr || '').match(/\d{4}-\d{2}-\d{2}/)?.[0] || getLocalDateStr();
+    const targetDates = Array.isArray(dates) && dates.length > 0 ? dates : [fallbackDate];
+    const isApprove = action === 'approve';
+    const newStatus = isApprove ? 'Approved' : 'Rejected';
+
+    // Also resolve any existing Pending regularization for this employee covering any target date
+    let resolvedReg = (this.data.regularizations || []).find(
+      r => r.employee_id === employeeId && r.status === 'Pending' && r.applied_dates && targetDates.some(dt => r.applied_dates.includes(dt))
+    );
+    if (resolvedReg) {
+      resolvedReg.status = newStatus;
+      resolvedReg.reviewed_by = adminId;
+      resolvedReg.reviewed_on = new Date().toISOString();
+      if (!isApprove) resolvedReg.rejection_reason = remarks || 'Rejected by Admin';
+    } else {
+      const newId = (this.data.regularizations.length > 0 ? Math.max(...this.data.regularizations.map(r => r.id)) : 0) + 1;
+      const adminEmp = this.data.employees.find(e => e.employee_id === adminId);
+      resolvedReg = {
+        id: newId,
+        employee_id: employeeId,
+        employee_name: emp.name,
+        manager_id: adminId,
+        reviewer: adminEmp ? adminEmp.name.toUpperCase() : adminId,
+        total_days: targetDates.length,
+        permission_type: 'Regularization',
+        applied_dates: targetDates.length > 1
+          ? `${targetDates[0]} to ${targetDates[targetDates.length - 1]} (${targetDates.length} days)`
+          : targetDates[0],
+        total_hours: `${String(targetDates.length * 9).padStart(2, '0')}:00 hrs`,
+        remarks: remarks || (isApprove ? 'Approved by Admin' : 'Rejected by Admin'),
+        rejection_reason: isApprove ? undefined : (remarks || 'Rejected by Admin'),
+        status: newStatus,
+        applied_on: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
+        reviewed_by: adminId,
+        reviewed_on: new Date().toISOString()
+      };
+      this.data.regularizations.unshift(resolvedReg);
+    }
+
+    for (const cleanDate of targetDates) {
+      let att = this.getTodayAttendance(employeeId, cleanDate);
+      if (att) {
+        att.requires_regularization = false;
+        att.regularization_status = newStatus;
+        if (isApprove) att.status = 'Present (Regularized)';
+      } else if (isApprove) {
+        const newAttId = (this.data.attendance.length > 0 ? Math.max(...this.data.attendance.map(a => a.id)) : 0) + 1;
+        this.data.attendance.push({
+          id: newAttId,
+          employee_id: employeeId,
+          date: cleanDate,
+          sign_in: '10:00:00',
+          sign_out: '19:00:00',
+          total_work_seconds: 32400,
+          status: 'Present (Regularized)',
+          requires_regularization: false,
+          regularization_status: 'Approved',
+          regularization_reason: resolvedReg.remarks
+        });
+      } else {
+        const newAttId = (this.data.attendance.length > 0 ? Math.max(...this.data.attendance.map(a => a.id)) : 0) + 1;
+        this.data.attendance.push({
+          id: newAttId,
+          employee_id: employeeId,
+          date: cleanDate,
+          sign_in: null,
+          sign_out: null,
+          total_work_seconds: 0,
+          status: 'Absent',
+          requires_regularization: false,
+          regularization_status: 'Rejected',
+          regularization_reason: remarks || 'Rejected by Admin'
+        });
+      }
+    }
+
+    this.save();
+    return { success: true, record: resolvedReg };
+  }
+
+  getEmployeeExceptionAlerts(monthStr) {
+    const targetMonth = monthStr || getLocalDateStr().slice(0, 7);
+    const pendingRegs = (this.data.regularizations || []).filter(r => r.status === 'Pending');
+    const alerts = [];
+
+    for (const emp of this.data.employees) {
+      if (emp.employment_status === 'Separated') continue;
+      const empPendingRegs = pendingRegs.filter(r => r.employee_id === emp.employee_id);
+      if (empPendingRegs.length > 0) continue;
+
+      const summary = this.getAttendanceSummary(emp.employee_id, targetMonth);
+      const empExceptions = (summary.days || []).filter(d => d.needsRegularization);
+      if (empExceptions.length === 0) continue;
+
+      const latestEx = empExceptions[empExceptions.length - 1];
+      alerts.push({
+        id: `exc-${emp.employee_id}`,
+        isException: true,
+        type: 'exception_detected',
+        reg_id: null,
+        employee_id: emp.employee_id,
+        employee_name: emp.name,
+        department: emp.department || 'Engineering & Product',
+        designation: emp.designation || '',
+        dates: empExceptions.map(d => d.date),
+        date: `${latestEx.date} (${empExceptions.length} exception day(s) in ${targetMonth})`,
+        applied_dates: `${latestEx.date} (${empExceptions.length} exception day(s) in ${targetMonth})`,
+        total_hours: `${String(empExceptions.length * 9).padStart(2, '0')}:00 hrs`,
+        remarks: latestEx.label || 'Late-In / Absent day requiring regularization',
+        reviewer: emp.reporting_manager || 'Admin',
+        status: 'Needs Regularization',
+        applied_on: latestEx.date
+      });
+    }
+    return alerts;
+  }
+
+  // Pending & Completed Approvals For Logged-In User/Manager (Synced 1:1 with Admin Portal Regularization Notifications)
   getPendingApprovalsForUser(userId) {
     const emp = this.data.employees.find(e => e.employee_id === userId);
     const empName = emp ? emp.name.toUpperCase() : '';
+    const adminView = this.isAdmin(userId);
 
-    const pendingLeaves = this.data.leave_requests.filter(r => 
-      r.status === 'Pending' && 
-      (r.manager_id === userId || (r.manager_name && r.manager_name.toUpperCase().includes(empName)))
-    );
+    const matchesScope = (item, nameField) =>
+      adminView ||
+      item.manager_id === userId ||
+      (item[nameField] && item[nameField].toUpperCase().includes(empName));
 
-    const pendingRegs = this.data.regularizations.filter(r => 
-      r.status === 'Pending' && 
-      (r.manager_id === userId || (r.reviewer && r.reviewer.toUpperCase().includes(empName)))
-    );
+    const enrichReviewer = (item) => {
+      const revEmp = item.reviewed_by ? this.data.employees.find(e => e.employee_id === item.reviewed_by) : null;
+      return {
+        ...item,
+        reviewed_by_name: revEmp ? `${revEmp.name} (#${revEmp.employee_id})` : item.reviewed_by || ''
+      };
+    };
+
+    const pendingLeaves = this.data.leave_requests.filter(r => r.status === 'Pending' && matchesScope(r, 'manager_name'));
+    const pendingRegs = this.data.regularizations.filter(r => r.status === 'Pending' && matchesScope(r, 'reviewer'));
+
+    const doneLeaves = this.data.leave_requests
+      .filter(r => (r.status === 'Approved' || r.status === 'Rejected') && matchesScope(r, 'manager_name'))
+      .map(enrichReviewer)
+      .sort((a, b) => new Date(b.reviewed_on || 0) - new Date(a.reviewed_on || 0));
+
+    const doneRegs = this.data.regularizations
+      .filter(r => (r.status === 'Approved' || r.status === 'Rejected') && matchesScope(r, 'reviewer'))
+      .map(enrichReviewer)
+      .sort((a, b) => new Date(b.reviewed_on || 0) - new Date(a.reviewed_on || 0));
 
     return {
       leaves: pendingLeaves,
       regularizations: pendingRegs,
-      totalCount: pendingLeaves.length + pendingRegs.length
+      totalCount: pendingLeaves.length + pendingRegs.length,
+      done: {
+        leaves: doneLeaves,
+        regularizations: doneRegs,
+        totalCount: doneLeaves.length + doneRegs.length
+      }
     };
   }
 
@@ -1241,7 +1450,7 @@ class DatabaseStore {
   // =============== DOCUMENTS & SALARY DOCS ===============
 
   isAdmin(employeeId) {
-    return String(employeeId || '').toUpperCase() === 'TN-0011';
+    return ['TN-0011', 'SR-0047'].includes(String(employeeId || '').toUpperCase());
   }
 
   getDocumentsForUser(employeeId, isAdminUser) {
@@ -1353,6 +1562,921 @@ class DatabaseStore {
     this.data.salary_docs.splice(idx, 1);
     this.save();
     return { success: true };
+  }
+
+  // =============== ADMIN: ADD EMPLOYEE, SEPARATION, ACTIVITY, SALARY TRACKER ===============
+
+  adminAddEmployee(payload, adminId) {
+    if (!this.isAdmin(adminId)) {
+      return { error: 'Admin access required.' };
+    }
+
+    const empNo = (payload.employeeNo || '').trim().toUpperCase().replace(/^#/, '');
+    if (!empNo || !payload.name || !payload.company || !payload.location || !payload.attendanceScheme) {
+      return { error: 'Employee No, Name, Company, Location, and Attendance Scheme are required.' };
+    }
+
+    const exists = this.data.employees.find(e => e.employee_id.toUpperCase() === empNo);
+    if (exists) {
+      return { error: `Employee with ID #${empNo} already exists.` };
+    }
+
+    const newNumericId = (this.data.employees.length > 0 ? Math.max(...this.data.employees.map(e => e.id)) : 0) + 1;
+    const fullName = payload.name.trim();
+    const parts = fullName.toLowerCase().split(' ').filter(Boolean);
+    const defaultEmail = `${parts[0] || 'emp'}.${parts[parts.length - 1] || newNumericId}@steadyrabbit.in`;
+
+    const newEmployee = {
+      id: newNumericId,
+      employee_id: empNo,
+      name: fullName,
+      email: (payload.email || defaultEmail).trim().toLowerCase(),
+      password: null,
+      is_password_set: 0,
+      department: payload.department || 'Engineering & Product',
+      designation: payload.designation || 'Software Associate',
+      location: payload.location,
+      company: payload.company,
+      attendance_scheme: payload.attendanceScheme,
+      division: payload.division || '',
+      cost_center: payload.costCenter || '',
+      grade: payload.grade || '',
+      dob: payload.dob || '01 Jan',
+      extension_no: String(2400 + newNumericId),
+      date_of_joining: payload.dateOfJoining || getLocalDateStr(),
+      reporting_manager: payload.reportingManager || 'Navya Rastogi (#TN-0011)',
+      employment_status: payload.status || 'Active',
+      mobile: payload.mobileNumber || '',
+      gender: payload.gender || '',
+      emergency_contact_name: payload.emergencyContactName || '',
+      emergency_contact: payload.emergencyContactNumber || '',
+      father_name: payload.fatherName || '',
+      spouse_name: payload.spouseName || '',
+      address: payload.registeredOfficeAddress || '',
+      onboarding_details: {
+        basic: {
+          series: payload.series || '',
+          aadhaarNumber: payload.aadhaarNumber || '',
+          gender: payload.gender || '',
+          probationPeriod: payload.probationPeriod || '90',
+          confirmationDate: payload.confirmationDate || '',
+          mobileNumber: payload.mobileNumber || '',
+          emergencyContactName: payload.emergencyContactName || '',
+          emergencyContactNumber: payload.emergencyContactNumber || '',
+          fatherName: payload.fatherName || '',
+          spouseName: payload.spouseName || '',
+          referredBy: payload.referredBy || '',
+          allowSelfFill: !!payload.allowSelfFill
+        },
+        position: {
+          division: payload.division || '',
+          costCenter: payload.costCenter || '',
+          grade: payload.grade || '',
+          designation: payload.designation || '',
+          location: payload.location || '',
+          department: payload.department || '',
+          company: payload.company || '',
+          attendanceScheme: payload.attendanceScheme || '',
+          vendorIfscCode: payload.vendorIfscCode || '',
+          clientBank: payload.clientBank || '',
+          clientDetails: payload.clientDetails || '',
+          clientIfscCode: payload.clientIfscCode || '',
+          vendorOrClientName: payload.vendorOrClientName || '',
+          contactPersonName: payload.contactPersonName || '',
+          contactPersonDesignation: payload.contactPersonDesignation || '',
+          phoneNumber: payload.phoneNumber || '',
+          emailAddress: payload.emailAddress || '',
+          registeredOfficeAddress: payload.registeredOfficeAddress || '',
+          vendorAccountHolderName: payload.vendorAccountHolderName || '',
+          clientAccountHolderName: payload.clientAccountHolderName || '',
+          swift: payload.swift || '',
+          registrationLegalDetails: payload.registrationLegalDetails || '',
+          panNumber: payload.positionPanNumber || '',
+          gstNumber: payload.gstNumber || '',
+          tanNumber: payload.tanNumber || '',
+          msmeNumber: payload.msmeNumber || '',
+          cinNumber: payload.cinNumber || '',
+          vendorBank: payload.vendorBank || ''
+        },
+        statutory: {
+          panNumber: payload.statutoryPanNumber || '',
+          includePf: !!payload.includePf,
+          includeEsi: !!payload.includeEsi,
+          includeLwf: !!payload.includeLwf,
+          pfNumber: payload.pfNumber || '',
+          uanNumber: payload.uanNumber || '',
+          pfExcessContribution: payload.pfExcessContribution || ''
+        },
+        payment: {
+          paymentType: payload.paymentType || '',
+          bankName: payload.bankName || '',
+          accountNumber: payload.accountNumber || '',
+          ifscCode: payload.ifscCode || ''
+        }
+      },
+      photo: null,
+      starred: false,
+      profile_completed: !!payload.allowSelfFill ? false : true
+    };
+
+    this.data.employees.push(newEmployee);
+
+    let maxBalId = this.data.leave_balances.length > 0 ? Math.max(...this.data.leave_balances.map(b => b.id)) : 0;
+    for (const lt of this.data.leave_types) {
+      this.data.leave_balances.push({
+        id: ++maxBalId,
+        employee_id: newEmployee.employee_id,
+        leave_type_id: lt.id,
+        total: lt.default_balance,
+        used: 0,
+        pending: 0
+      });
+    }
+
+    this.save();
+    return { success: true, employee: newEmployee };
+  }
+
+  getSeparations() {
+    return this.data.separations || [];
+  }
+
+  saveSeparation(payload, adminId) {
+    if (!this.isAdmin(adminId)) return { error: 'Admin access required.' };
+    if (!this.data.separations) this.data.separations = [];
+
+    const emp = this.data.employees.find(e => e.employee_id === payload.employeeId);
+    if (!emp) return { error: 'Employee not found.' };
+
+    emp.employment_status = 'Separated';
+    const newId = (this.data.separations.length > 0 ? Math.max(...this.data.separations.map(s => s.id)) : 0) + 1;
+
+    const record = {
+      id: newId,
+      employee_id: emp.employee_id,
+      employee_name: emp.name,
+      department: emp.department,
+      designation: emp.designation,
+      separation_mode: payload.separationMode || 'Resignation',
+      reason: payload.reason || 'Other',
+      resignation_date: payload.resignationDate || getLocalDateStr(),
+      last_working_day: payload.lastWorkingDay || getLocalDateStr(),
+      notice_period: payload.noticePeriod || '30',
+      exit_interview_done: !!payload.exitInterviewDone,
+      remarks: payload.remarks || '',
+      processed_by: adminId,
+      created_at: new Date().toISOString()
+    };
+
+    this.data.separations.unshift(record);
+    this.save();
+    return { success: true, record };
+  }
+
+  reactivateEmployee(employeeId, adminId) {
+    if (!this.isAdmin(adminId)) return { error: 'Admin access required.' };
+    const emp = this.data.employees.find(e => e.employee_id === employeeId);
+    if (!emp) return { error: 'Employee not found.' };
+    emp.employment_status = 'Active';
+    if (this.data.separations) {
+      this.data.separations = this.data.separations.filter(s => s.employee_id !== employeeId);
+    }
+    this.save();
+    return { success: true };
+  }
+
+  getAdminEmployeeActivity(dateStr, monthStr) {
+    const targetDate = dateStr || getLocalDateStr();
+    const targetMonth = monthStr || targetDate.slice(0, 7);
+    const dayObj = new Date(`${targetDate}T00:00:00`);
+    const isWeekend = dayObj.getDay() === 0 || dayObj.getDay() === 6;
+    const holiday = (this.data.holidays || []).find(
+      h => h.date === targetDate && (h.type === 'General Holiday' || h.type === 'Festival')
+    );
+
+    const pendingRegs = (this.data.regularizations || []).filter(r => r.status === 'Pending');
+    const regularizationAlerts = [];
+
+    for (const r of pendingRegs) {
+      const emp = this.data.employees.find(e => e.employee_id === r.employee_id) || {};
+      regularizationAlerts.push({
+        type: 'pending_request',
+        reg_id: r.id,
+        employee_id: r.employee_id,
+        employee_name: emp.name || r.employee_name || r.employee_id,
+        department: emp.department || 'Engineering & Product',
+        designation: emp.designation || '',
+        date: r.applied_dates,
+        remarks: r.remarks || r.reason || 'Regularization requested',
+        reviewer: r.reviewer || 'Admin',
+        status: 'Pending Approval',
+        applied_on: r.applied_on
+      });
+    }
+
+    const activity = this.data.employees.map(emp => {
+      const att = (this.data.attendance || []).find(
+        a => a.employee_id === emp.employee_id && a.date === targetDate
+      );
+      const leave = (this.data.leave_requests || []).find(
+        l => l.employee_id === emp.employee_id && l.status !== 'Rejected' && l.from_date <= targetDate && targetDate <= l.to_date
+      );
+      const reg = (this.data.regularizations || []).find(
+        r => r.employee_id === emp.employee_id && r.applied_dates && r.applied_dates.includes(targetDate)
+      );
+
+      let activityStatus = 'Not Signed In / Absent';
+      let isLateIn = false;
+
+      if (emp.employment_status === 'Separated') {
+        activityStatus = 'Separated';
+      } else if (isWeekend) {
+        activityStatus = 'Off Day';
+      } else if (holiday) {
+        activityStatus = `Holiday (${holiday.name})`;
+      } else if (leave) {
+        activityStatus = `On Leave (${leave.status})`;
+      } else if (att && att.sign_in) {
+        const parts = att.sign_in.split(':').map(Number);
+        const mins = (parts[0] || 0) * 60 + (parts[1] || 0);
+        isLateIn = mins > 10 * 60;
+        if (att.regularization_status === 'Approved' || reg?.status === 'Approved') {
+          activityStatus = 'Present (Regularized)';
+        } else if (isLateIn) {
+          activityStatus = 'Late In';
+        } else {
+          activityStatus = att.sign_out ? 'Present (Completed)' : 'Signed In (Active)';
+        }
+      } else if (reg?.status === 'Approved') {
+        activityStatus = 'Present (Regularized)';
+      }
+
+      // Full-month attendance summary & daily matrix for targetMonth
+      const monthSummary = this.getAttendanceSummary(emp.employee_id, targetMonth);
+      const empPendingRegs = pendingRegs.filter(r => r.employee_id === emp.employee_id);
+      const empExceptions = (monthSummary.days || []).filter(d => d.needsRegularization);
+      const totalMonthSeconds = (monthSummary.days || []).reduce(
+        (sum, d) => sum + (d.record?.total_work_seconds || 0),
+        0
+      );
+
+      const parseTimeMins = (hhmmss) => {
+        if (!hhmmss) return null;
+        const p = hhmmss.split(':').map(Number);
+        return (p[0] || 0) * 60 + (p[1] || 0);
+      };
+
+      return {
+        employee_id: emp.employee_id,
+        name: emp.name,
+        photo: emp.photo || null,
+        company: emp.company || 'Steady Rabbit',
+        location: emp.location || 'Delhi',
+        department: emp.department,
+        designation: emp.designation,
+        attendance_scheme: emp.attendance_scheme || '10:00 AM to 07:00 PM (GEN1)',
+        employment_status: emp.employment_status || 'Active',
+        sign_in: att?.sign_in || null,
+        sign_out: att?.sign_out || null,
+        sign_in_mins: parseTimeMins(att?.sign_in),
+        sign_out_mins: parseTimeMins(att?.sign_out),
+        total_work_seconds: att?.total_work_seconds || 0,
+        is_late_in: isLateIn,
+        regularization_status: reg?.status || att?.regularization_status || null,
+        activity_status: activityStatus,
+        pending_reg_count: empPendingRegs.length,
+        exception_days_count: empExceptions.length,
+        requires_regularization_alert: empPendingRegs.length > 0,
+        monthly_stats: {
+          ...monthSummary.stats,
+          totalMonthSeconds,
+          regularizedCount: (monthSummary.days || []).filter(d => d.regStatus === 'Approved').length,
+          leaveCount: (monthSummary.days || []).filter(d => d.statusType === 'L').length,
+          holidayCount: (monthSummary.days || []).filter(d => d.statusType === 'H').length,
+          offCount: (monthSummary.days || []).filter(d => d.statusType === 'O').length
+        },
+        monthly_days: (monthSummary.days || []).map(d => ({
+          date: d.date,
+          dateNum: d.dateNum,
+          dayOfWeek: d.dayOfWeek,
+          statusType: d.statusType,
+          label: d.label,
+          sign_in: d.record?.sign_in || null,
+          sign_out: d.record?.sign_out || null,
+          work_seconds: d.record?.total_work_seconds || 0,
+          isLateIn: d.isLateIn,
+          needsRegularization: d.needsRegularization,
+          regStatus: d.regStatus
+        }))
+      };
+    });
+
+    return {
+      date: targetDate,
+      month: targetMonth,
+      activity,
+      regularizationAlerts
+    };
+  }
+
+  startSalaryViewLog({ targetEmployeeId, viewerId, viewerName, action, docTitle }) {
+    if (!this.data.salary_view_logs) this.data.salary_view_logs = [];
+    const targetEmp = this.data.employees.find(e => e.employee_id === targetEmployeeId);
+    const targetName =
+      targetEmployeeId === 'ALL_EMPLOYEES'
+        ? 'All Employees (Payroll Register)'
+        : (targetEmp?.name || targetEmployeeId);
+    const newId = (this.data.salary_view_logs.length > 0 ? Math.max(...this.data.salary_view_logs.map(l => l.id)) : 0) + 1;
+
+    const log = {
+      id: newId,
+      target_employee_id: targetEmployeeId,
+      target_employee_name: targetName,
+      viewer_id: viewerId,
+      viewer_name: viewerName,
+      action: action || 'Viewed Salary Data',
+      doc_title: docTitle || 'Salary Tab',
+      duration_seconds: 1,
+      viewed_at: new Date().toISOString()
+    };
+
+    this.data.salary_view_logs.unshift(log);
+    this.save();
+    return log;
+  }
+
+  updateSalaryViewLog(logId, durationSeconds) {
+    if (!this.data.salary_view_logs) return null;
+    const log = this.data.salary_view_logs.find(l => l.id === Number(logId));
+    if (!log) return null;
+    log.duration_seconds = Math.max(1, Number(durationSeconds) || 1);
+    log.last_updated = new Date().toISOString();
+    this.save();
+    return log;
+  }
+
+  getSalaryViewLogs(employeeId, isAdminUser) {
+    const logs = this.data.salary_view_logs || [];
+    return {
+      myLogs: logs.filter(l => l.target_employee_id === employeeId || l.target_employee_id === 'ALL_EMPLOYEES'),
+      allLogs: isAdminUser ? logs : []
+    };
+  }
+
+  // =============== ADMIN OVERVIEW (EMPLOYEE & LEAVE ANALYTICS) ===============
+
+  getAdminOverview(yearNum, monthNum) {
+    const now = new Date();
+    const year = Number(yearNum) || now.getFullYear();
+    const month = Number(monthNum) || (now.getMonth() + 1);
+    const ymPrefix = `${year}-${String(month).padStart(2, '0')}`;
+
+    const activeEmps = this.data.employees.filter(e => e.employment_status !== 'Separated');
+    const activatedAccounts = activeEmps.filter(e => e.is_password_set === 1).length;
+
+    // Monthly headcount curve (Jan..Dec)
+    const monthShort = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const headcountMonthly = monthShort.map((label, idx) => {
+      const mNum = idx + 1;
+      const count = this.data.employees.filter(e => {
+        const parts = this.parseDateParts(e.date_of_joining);
+        if (!parts || !parts.year) return true;
+        if (parts.year < year) return true;
+        if (parts.year === year && (parts.month || 1) <= mNum) return true;
+        return false;
+      }).length;
+      return { month: label, count };
+    });
+
+    // Engage birthdays & anniversaries for next 7 days
+    const engage = this.getEngageNotifications();
+    const allWeekEvents = [...(engage.today || []), ...(engage.upcoming || [])].filter(
+      ev => ev.daysOffset >= 0 && ev.daysOffset <= 7
+    );
+
+    const upcomingBirthdaysWeek = allWeekEvents.filter(ev => ev.type === 'birthday');
+    const upcomingAnniversariesWeek = allWeekEvents.filter(ev => ev.type === 'anniversary');
+
+    // New joiners (last 45 days or joined in current month/year)
+    const newJoiners = this.data.employees.filter(e => {
+      const parts = this.parseDateParts(e.date_of_joining);
+      if (!parts || !parts.year || !parts.month || !parts.day) return false;
+      const dojDate = new Date(parts.year, parts.month - 1, parts.day);
+      const diffDays = (now - dojDate) / (1000 * 60 * 60 * 24);
+      return diffDays >= -7 && diffDays <= 45;
+    });
+
+    const confirmationsDue = this.data.employees.filter(e => e.employment_status === 'Probation');
+
+    // Leave analytics
+    const allLeaves = (this.data.leave_requests || []).filter(l => l.status !== 'Rejected');
+    const monthLeaves = allLeaves.filter(l =>
+      (l.from_date && l.from_date.startsWith(ymPrefix)) ||
+      (l.to_date && l.to_date.startsWith(ymPrefix))
+    );
+
+    const leaveTypesMap = {};
+    for (const lt of this.data.leave_types) {
+      leaveTypesMap[lt.code] = { code: lt.code, name: lt.name, days: 0 };
+    }
+    let totalMonthLeaveDays = 0;
+    for (const l of monthLeaves) {
+      const code = l.leave_type_code || 'CL';
+      const d = Number(l.days) || 1;
+      if (!leaveTypesMap[code]) leaveTypesMap[code] = { code, name: l.leave_type_name || code, days: 0 };
+      leaveTypesMap[code].days += d;
+      totalMonthLeaveDays += d;
+    }
+
+    const yearlyLeavesByMonth = monthShort.map((label, idx) => {
+      const prefix = `${year}-${String(idx + 1).padStart(2, '0')}`;
+      const days = allLeaves
+        .filter(l => l.from_date && l.from_date.startsWith(prefix))
+        .reduce((acc, l) => acc + (Number(l.days) || 1), 0);
+      return { month: label, days };
+    });
+
+    const rhLeaves = allLeaves.filter(l => l.leave_type_code === 'RH');
+
+    return {
+      employeeOverview: {
+        totalHeadcount: activeEmps.length,
+        separatedCount: (this.data.separations || []).length,
+        activatedAccounts,
+        salaryDocsCount: (this.data.salary_docs || []).length,
+        documentsCount: (this.data.documents || []).length,
+        headcountMonthly,
+        newJoiners,
+        confirmationsDue,
+        resignedEmployees: this.data.separations || [],
+        upcomingBirthdaysWeek,
+        upcomingAnniversariesWeek
+      },
+      leaveOverview: {
+        year,
+        month,
+        totalMonthLeaveDays,
+        leaveTypesBreakdown: Object.values(leaveTypesMap),
+        yearlyLeavesByMonth,
+        rhLeaves,
+        teamOnLeave: monthLeaves.map(l => {
+          const emp = this.data.employees.find(e => e.employee_id === l.employee_id);
+          return {
+            ...l,
+            employee_name: emp?.name || l.employee_name || l.employee_id,
+            department: emp?.department || 'Engineering & Product'
+          };
+        })
+      }
+    };
+  }
+
+  // =============== HR EMAIL NOTIFICATIONS LOG ===============
+
+  logHrEmail({ eventType, employeeId, employeeName, subject, body, triggeredBy, smtpSent, smtpError }) {
+    if (!this.data.email_logs) this.data.email_logs = [];
+    const newId = (this.data.email_logs.length > 0 ? Math.max(...this.data.email_logs.map(m => m.id)) : 0) + 1;
+    const item = {
+      id: newId,
+      to: 'hr@steadyrabbit.in',
+      event_type: eventType,
+      employee_id: employeeId,
+      employee_name: employeeName,
+      subject,
+      body,
+      triggered_by: triggeredBy || 'System',
+      smtp_sent: !!smtpSent,
+      status: smtpSent ? 'Sent via SMTP' : 'Logged / Dispatched to HR Queue',
+      note: smtpError || null,
+      sent_at: new Date().toISOString()
+    };
+    this.data.email_logs.unshift(item);
+    this.save();
+    return item;
+  }
+
+  getHrEmailLogs() {
+    return this.data.email_logs || [];
+  }
+
+  // =============== PAYROLL DATA, PROCESSING & SALARY STATEMENTS ===============
+
+  _getPayrollProfile(emp) {
+    if (!this.data.payroll_profiles) this.data.payroll_profiles = {};
+    const existing = this.data.payroll_profiles[emp.employee_id];
+    if (existing) return existing;
+
+    // Deterministic clean baseline monthly structure by role/designation
+    const des = (emp.designation || '').toLowerCase();
+    let defaultCtc = 55000;
+    if (des.includes('ceo') || des.includes('coo') || des.includes('cto')) defaultCtc = 250000;
+    else if (des.includes('head') || des.includes('director') || des.includes('vp')) defaultCtc = 150000;
+    else if (des.includes('lead') || des.includes('manager') || des.includes('sr.')) defaultCtc = 95000;
+    else if (des.includes('associate') || des.includes('intern')) defaultCtc = 40000;
+
+    const basic = Math.round(defaultCtc * 0.5);
+    const hra = Math.round(defaultCtc * 0.2);
+    const special = defaultCtc - basic - hra;
+    const pf = 1800;
+    const pt = 200;
+
+    return {
+      monthly_ctc: defaultCtc,
+      basic,
+      hra,
+      special_allowance: special,
+      pf_deduction: pf,
+      tds_pt: pt,
+      bank_name: emp.onboarding_details?.payment?.bankName || 'HDFC Bank',
+      account_number: emp.onboarding_details?.payment?.accountNumber || '',
+      ifsc_code: emp.onboarding_details?.payment?.ifscCode || '',
+      last_revised_date: emp.date_of_joining || '2025-04-01'
+    };
+  }
+
+  getPayrollData() {
+    return this.data.employees.map(emp => {
+      const profile = this._getPayrollProfile(emp);
+      const gross = Number(profile.basic || 0) + Number(profile.hra || 0) + Number(profile.special_allowance || 0);
+      const deductions = Number(profile.pf_deduction || 0) + Number(profile.tds_pt || 0);
+      return {
+        employee_id: emp.employee_id,
+        name: emp.name,
+        company: emp.company || 'Steady Rabbit',
+        location: emp.location || 'Delhi',
+        department: emp.department || 'Engineering & Product',
+        designation: emp.designation || 'Associate',
+        employment_status: emp.employment_status || 'Active',
+        ...profile,
+        gross_pay: gross,
+        total_deduction: deductions,
+        net_pay: Math.max(0, gross - deductions)
+      };
+    });
+  }
+
+  updateEmployeePayrollData(employeeId, payload, adminId) {
+    if (!this.isAdmin(adminId)) return { error: 'Admin access required.' };
+    const emp = this.data.employees.find(e => e.employee_id === employeeId);
+    if (!emp) return { error: 'Employee not found.' };
+    if (!this.data.payroll_profiles) this.data.payroll_profiles = {};
+
+    const prev = this._getPayrollProfile(emp);
+    const basic = Number(payload.basic ?? prev.basic) || 0;
+    const hra = Number(payload.hra ?? prev.hra) || 0;
+    const special = Number(payload.special_allowance ?? prev.special_allowance) || 0;
+    const pf = Number(payload.pf_deduction ?? prev.pf_deduction) || 0;
+    const tds = Number(payload.tds_pt ?? prev.tds_pt) || 0;
+    const monthlyCtc = Number(payload.monthly_ctc) || (basic + hra + special);
+
+    const updated = {
+      monthly_ctc: monthlyCtc,
+      basic,
+      hra,
+      special_allowance: special,
+      pf_deduction: pf,
+      tds_pt: tds,
+      bank_name: payload.bank_name ?? prev.bank_name,
+      account_number: payload.account_number ?? prev.account_number,
+      ifsc_code: payload.ifsc_code ?? prev.ifsc_code,
+      last_revised_date: getLocalDateStr(),
+      updated_by: adminId,
+      updated_at: new Date().toISOString()
+    };
+
+    this.data.payroll_profiles[employeeId] = updated;
+    this.save();
+    return { success: true, employee_id: employeeId, profile: updated };
+  }
+
+  _buildMonthStatementRows(monthStr, markProcessed = false, adminId = null) {
+    const [yr, mo] = monthStr.split('-').map(Number);
+    const daysInMonth = new Date(yr, mo, 0).getDate() || 30;
+
+    return this.data.employees
+      .filter(emp => emp.employment_status !== 'Separated')
+      .map(emp => {
+        const p = this._getPayrollProfile(emp);
+        const lopLeaves = (this.data.leave_requests || []).filter(
+          l => l.employee_id === emp.employee_id && l.status === 'Approved' && l.leave_type_code === 'LOP' && l.from_date?.startsWith(monthStr)
+        );
+        const lopDays = lopLeaves.reduce((s, l) => s + (Number(l.days) || 0), 0);
+        const paidDays = Math.max(0, daysInMonth - lopDays);
+        const factor = daysInMonth > 0 ? paidDays / daysInMonth : 1;
+
+        const basic = Math.round((Number(p.basic) || 0) * factor);
+        const hra = Math.round((Number(p.hra) || 0) * factor);
+        const special = Math.round((Number(p.special_allowance) || 0) * factor);
+        const gross = basic + hra + special;
+        const pf = Number(p.pf_deduction) || 0;
+        const tds = Number(p.tds_pt) || 0;
+        const totalDeduction = pf + tds;
+        const netPay = Math.max(0, gross - totalDeduction);
+
+        return {
+          employee_id: emp.employee_id,
+          name: emp.name,
+          company: emp.company || 'Steady Rabbit',
+          location: emp.location || 'Delhi',
+          department: emp.department || 'Engineering & Product',
+          designation: emp.designation || 'Associate',
+          month: monthStr,
+          total_days: daysInMonth,
+          lop_days: lopDays,
+          paid_days: paidDays,
+          monthly_ctc: Number(p.monthly_ctc) || gross,
+          basic,
+          hra,
+          special_allowance: special,
+          gross_pay: gross,
+          pf_deduction: pf,
+          tds_pt: tds,
+          total_deduction: totalDeduction,
+          net_pay: netPay,
+          status: markProcessed ? 'Processed' : 'Draft / Preview',
+          processed_by: adminId || null,
+          processed_at: markProcessed ? new Date().toISOString() : null
+        };
+      });
+  }
+
+  processPayrollForMonth(monthStr, adminId) {
+    if (!this.isAdmin(adminId)) return { error: 'Admin access required.' };
+    if (!monthStr) return { error: 'Month (YYYY-MM) is required.' };
+    if (!this.data.payroll_runs) this.data.payroll_runs = {};
+
+    const rows = this._buildMonthStatementRows(monthStr, true, adminId);
+    const totalGross = rows.reduce((s, r) => s + r.gross_pay, 0);
+    const totalNet = rows.reduce((s, r) => s + r.net_pay, 0);
+
+    const run = {
+      month: monthStr,
+      processed_by: adminId,
+      processed_at: new Date().toISOString(),
+      employee_count: rows.length,
+      total_gross: totalGross,
+      total_net: totalNet,
+      rows
+    };
+    this.data.payroll_runs[monthStr] = run;
+    this.save();
+    return { success: true, run };
+  }
+
+  getSalaryStatementForMonth(monthStr) {
+    const targetMonth = monthStr || getLocalDateStr().slice(0, 7);
+    const existingRun = this.data.payroll_runs?.[targetMonth];
+    if (existingRun) {
+      return {
+        month: targetMonth,
+        isProcessed: true,
+        processedAt: existingRun.processed_at,
+        processedBy: existingRun.processed_by,
+        rows: existingRun.rows
+      };
+    }
+    return {
+      month: targetMonth,
+      isProcessed: false,
+      processedAt: null,
+      processedBy: null,
+      rows: this._buildMonthStatementRows(targetMonth, false, null)
+    };
+  }
+
+  getEmployeeSalarySummary(employeeId) {
+    const emp = this.data.employees.find(e => e.employee_id === employeeId);
+    if (!emp) return null;
+
+    const p = this._getPayrollProfile(emp);
+    const gross = Number(p.basic || 0) + Number(p.hra || 0) + Number(p.special_allowance || 0);
+    const deductions = Number(p.pf_deduction || 0) + Number(p.tds_pt || 0);
+    const net = Math.max(0, gross - deductions);
+
+    const processedStatements = Object.keys(this.data.payroll_runs || {})
+      .sort((a, b) => b.localeCompare(a))
+      .map(mo => {
+        const run = this.data.payroll_runs[mo];
+        const row = run?.rows?.find(r => r.employee_id === employeeId);
+        return row ? { ...row, processed_at: run.processed_at } : null;
+      })
+      .filter(Boolean);
+
+    const currentMonth = getLocalDateStr().slice(0, 7);
+    const currentPreview =
+      processedStatements.find(s => s.month === currentMonth) ||
+      this._buildMonthStatementRows(currentMonth, false, null).find(r => r.employee_id === employeeId) ||
+      null;
+
+    return {
+      employee_id: emp.employee_id,
+      name: emp.name,
+      company: emp.company || 'Steady Rabbit',
+      department: emp.department,
+      designation: emp.designation,
+      structure: {
+        monthly_ctc: Number(p.monthly_ctc) || gross,
+        annual_ctc: (Number(p.monthly_ctc) || gross) * 12,
+        basic: Number(p.basic) || 0,
+        hra: Number(p.hra) || 0,
+        special_allowance: Number(p.special_allowance) || 0,
+        gross_pay: gross,
+        pf_deduction: Number(p.pf_deduction) || 0,
+        tds_pt: Number(p.tds_pt) || 0,
+        total_deduction: deductions,
+        net_pay: net,
+        bank_name: p.bank_name || '',
+        account_number: p.account_number || '',
+        ifsc_code: p.ifsc_code || '',
+        last_revised_date: p.last_revised_date || ''
+      },
+      latestStatement: processedStatements[0] || currentPreview,
+      statements: processedStatements.length > 0 ? processedStatements : (currentPreview ? [currentPreview] : [])
+    };
+  }
+
+  // =============== ADMIN DASHBOARD CHARTS ANALYTICS ===============
+
+  getAdminDashboardAnalytics() {
+    const now = new Date();
+    const year = now.getFullYear();
+    const activeEmps = this.data.employees.filter(e => e.employment_status !== 'Separated');
+
+    // 1. Years In Service Distribution
+    const tenureBuckets = [
+      { label: '< 1', count: 0 },
+      { label: '1-2', count: 0 },
+      { label: '2-3', count: 0 },
+      { label: '3-4', count: 0 },
+      { label: '4-5', count: 0 },
+      { label: '5-6', count: 0 },
+      { label: '7-8', count: 0 },
+      { label: '> 10', count: 0 }
+    ];
+    for (const emp of activeEmps) {
+      const p = this.parseDateParts(emp.date_of_joining);
+      let yrs = 1.5;
+      if (p?.year) {
+        const doj = new Date(p.year, (p.month || 1) - 1, p.day || 1);
+        yrs = Math.max(0, (now - doj) / (1000 * 60 * 60 * 24 * 365.25));
+      }
+      if (yrs < 1) tenureBuckets[0].count++;
+      else if (yrs < 2) tenureBuckets[1].count++;
+      else if (yrs < 3) tenureBuckets[2].count++;
+      else if (yrs < 4) tenureBuckets[3].count++;
+      else if (yrs < 5) tenureBuckets[4].count++;
+      else if (yrs < 6) tenureBuckets[5].count++;
+      else if (yrs <= 8) tenureBuckets[6].count++;
+      else tenureBuckets[7].count++;
+    }
+
+    // 2. Additions & Attrition (Jan..Dec)
+    const monthShort = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const additionsAttrition = monthShort.map((m, idx) => {
+      const mNum = idx + 1;
+      const ym = `${year}-${String(mNum).padStart(2, '0')}`;
+      const joined = this.data.employees.filter(e => {
+        const p = this.parseDateParts(e.date_of_joining);
+        return p && p.year === year && p.month === mNum;
+      }).length;
+      const resigned = (this.data.separations || []).filter(s =>
+        (s.last_working_day && s.last_working_day.startsWith(ym)) ||
+        (s.resignation_date && s.resignation_date.startsWith(ym))
+      ).length;
+      return { month: m, joined, resigned };
+    });
+
+    // 3. Employee Count by Location + 8. MONTHLY CTC By Location
+    const locMap = {};
+    for (const emp of activeEmps) {
+      const loc = (emp.location || 'Delhi').trim() || 'Delhi';
+      const prof = this._getPayrollProfile(emp);
+      if (!locMap[loc]) locMap[loc] = { location: loc, count: 0, monthlyCtc: 0 };
+      locMap[loc].count++;
+      locMap[loc].monthlyCtc += Number(prof.monthly_ctc) || 0;
+    }
+    const countByLocation = Object.values(locMap).sort((a, b) => b.count - a.count);
+    const ctcByLocation = Object.values(locMap).sort((a, b) => a.location.localeCompare(b.location));
+
+    // 4. Age Distribution
+    const ageBuckets = [
+      { label: '< 20', count: 0 },
+      { label: '20-25', count: 0 },
+      { label: '25-30', count: 0 },
+      { label: '30-35', count: 0 },
+      { label: '35-40', count: 0 },
+      { label: '40-45', count: 0 },
+      { label: '45-50', count: 0 },
+      { label: '> 50', count: 0 }
+    ];
+    for (const emp of activeEmps) {
+      const p = this.parseDateParts(emp.dob);
+      let age = 28; // representative default when year absent in 'DD Mon' format
+      if (p?.year && p.year > 1940) {
+        age = year - p.year;
+      } else {
+        // Deterministic spread from employee numeric id for 'DD Mon' DOB entries
+        age = 22 + ((emp.id * 7) % 24);
+      }
+      if (age < 20) ageBuckets[0].count++;
+      else if (age < 25) ageBuckets[1].count++;
+      else if (age < 30) ageBuckets[2].count++;
+      else if (age < 35) ageBuckets[3].count++;
+      else if (age < 40) ageBuckets[4].count++;
+      else if (age < 45) ageBuckets[5].count++;
+      else if (age <= 50) ageBuckets[6].count++;
+      else ageBuckets[7].count++;
+    }
+
+    // 5. Salary Revision Frequency
+    const revBuckets = [
+      { label: '< 6', count: 0 },
+      { label: '6-12', count: 0 },
+      { label: '> 12', count: 0 }
+    ];
+    for (const emp of activeEmps) {
+      const prof = this._getPayrollProfile(emp);
+      const revParts = this.parseDateParts(prof.last_revised_date);
+      let monthsSince = 8;
+      if (revParts?.year) {
+        monthsSince = Math.max(0, (year - revParts.year) * 12 + ((now.getMonth() + 1) - (revParts.month || 1)));
+      }
+      if (monthsSince < 6) revBuckets[0].count++;
+      else if (monthsSince <= 12) revBuckets[1].count++;
+      else revBuckets[2].count++;
+    }
+
+    // 6. Gender Distribution
+    const genderCounts = { Male: 0, Female: 0, 'Not Available': 0 };
+    for (const emp of activeEmps) {
+      const g = emp.gender || emp.onboarding_details?.basic?.gender || '';
+      if (g === 'Male') genderCounts.Male++;
+      else if (g === 'Female') genderCounts.Female++;
+      else {
+        // Infer neatly if common names or mark Not Available if specified
+        const first = (emp.name || '').split(' ')[0].toLowerCase();
+        const likelyFemale = ['vasundhra', 'navya', 'aastha', 'ananya', 'anjali', 'divya', 'harshita', 'jaya', 'khushboo', 'manali', 'nikita', 'pooja', 'priya', 'ria', 'riya', 'sakshi', 'shreya', 'simran', 'sneha', 'sonal', 'palak', 'himani'].includes(first);
+        genderCounts[likelyFemale ? 'Female' : 'Male']++;
+      }
+    }
+
+    // 7. Last 6 Months MONTHLY CTC
+    const last6MonthsCtc = [];
+    for (let offset = 5; offset >= 0; offset--) {
+      const d = new Date(year, now.getMonth() - offset, 1);
+      const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      const label = `${monthShort[d.getMonth()]} ${d.getFullYear()}`;
+      const run = this.data.payroll_runs?.[ym];
+      const totalCtc = run
+        ? run.rows.reduce((s, r) => s + (Number(r.monthly_ctc) || r.gross_pay), 0)
+        : activeEmps.reduce((s, e) => s + (Number(this._getPayrollProfile(e).monthly_ctc) || 0), 0);
+      last6MonthsCtc.push({ month: label, totalCtc });
+    }
+
+    // 9. Ticket Status & 10. Resolution Time
+    const tickets = this.data.helpdesk_tickets || [];
+    const ticketStatus = {
+      total: tickets.length,
+      open: tickets.filter(t => t.status === 'Open').length,
+      inProgress: tickets.filter(t => t.status === 'In Progress').length,
+      resolved: tickets.filter(t => t.status === 'Resolved').length
+    };
+    const resolutionTime = [
+      { label: '< 4', count: tickets.filter(t => t.status === 'Resolved' && (t.resolution_hours || 2) < 4).length },
+      { label: '4-24', count: tickets.filter(t => t.status === 'Resolved' && (t.resolution_hours || 0) >= 4 && (t.resolution_hours || 0) <= 24).length },
+      { label: '> 24', count: tickets.filter(t => t.status === 'Resolved' && (t.resolution_hours || 0) > 24).length }
+    ];
+
+    // 11. Top 5 Leave Takers
+    const leaveAgg = {};
+    for (const l of (this.data.leave_requests || []).filter(r => r.status !== 'Rejected')) {
+      if (!leaveAgg[l.employee_id]) {
+        const emp = this.data.employees.find(e => e.employee_id === l.employee_id);
+        leaveAgg[l.employee_id] = {
+          employee_id: l.employee_id,
+          name: emp?.name || l.employee_name || l.employee_id,
+          days: 0
+        };
+      }
+      leaveAgg[l.employee_id].days += Number(l.days) || 1;
+    }
+    const top5LeaveTakers = Object.values(leaveAgg)
+      .sort((a, b) => b.days - a.days)
+      .slice(0, 5);
+
+    return {
+      yearsInService: tenureBuckets,
+      additionsAttrition,
+      countByLocation,
+      ageDistribution: ageBuckets,
+      salaryRevisionFrequency: revBuckets,
+      genderDistribution: genderCounts,
+      last6MonthsCtc,
+      ctcByLocation,
+      ticketStatus,
+      resolutionTime,
+      top5LeaveTakers
+    };
   }
 }
 

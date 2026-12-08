@@ -16,6 +16,7 @@ import Regularization from './pages/Regularization';
 import DocumentCenter from './pages/DocumentCenter';
 import Salary from './pages/Salary';
 import People from './pages/People';
+import AdminPortal from './pages/AdminPortal';
 import Layout from './components/Layout';
 
 function ProtectedRoute({ children }) {
@@ -32,6 +33,11 @@ function App() {
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/set-password" element={<SetPassword />} />
+          <Route path="/admin" element={
+            <ProtectedRoute>
+              <AdminPortal />
+            </ProtectedRoute>
+          } />
           <Route path="/" element={
             <ProtectedRoute>
               <Layout />

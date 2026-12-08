@@ -7,6 +7,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import db, { getLocalDateStr } from './db.js';
+import { sendHrNotificationEmail } from './mailer.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -73,23 +74,9 @@ app.post('/api/auth/login', (req, res) => {
     { expiresIn: '7d' }
   );
 
-  res.json({ 
-    token, 
-    user: { 
-      employeeId: employee.employee_id,
-      employee_id: employee.employee_id,
-      name: employee.name, 
-      email: employee.email,
-      department: employee.department,
-      designation: employee.designation,
-      location: employee.location,
-      dob: employee.dob,
-      extension_no: employee.extension_no,
-      date_of_joining: employee.date_of_joining,
-      photo: employee.photo || null,
-      profile_completed: !!employee.profile_completed,
-      isAdmin: db.isAdmin(employee.employee_id)
-    } 
+  res.json({
+    token,
+    user: db.sanitizeEmployee(employee)
   });
 });
 
@@ -113,27 +100,13 @@ app.post('/api/auth/set-password', (req, res) => {
     { expiresIn: '7d' }
   );
 
-  res.json({ 
-    token, 
-    user: { 
-      employeeId: employee.employee_id,
-      employee_id: employee.employee_id,
-      name: employee.name, 
-      email: employee.email,
-      department: employee.department,
-      designation: employee.designation,
-      location: employee.location,
-      dob: employee.dob,
-      extension_no: employee.extension_no,
-      date_of_joining: employee.date_of_joining,
-      photo: employee.photo || null,
-      profile_completed: !!employee.profile_completed,
-      isAdmin: db.isAdmin(employee.employee_id)
-    } 
+  res.json({
+    token,
+    user: db.sanitizeEmployee(employee)
   });
 });
 
-app.post('/api/auth/signup', (req, res) => {
+app.post('/api/auth/signup', async (req, res) => {
   const { employeeId, name, email, password } = req.body;
   if ((!employeeId && !email) || !password) {
     return res.status(400).json({ error: 'Employee ID or Official Email and password are required' });
@@ -150,6 +123,16 @@ app.post('/api/auth/signup', (req, res) => {
   }
 
   const employee = result.employee;
+  const mailPayload = await sendHrNotificationEmail({
+    eventType: 'ONBOARDING',
+    employeeId: employee.employee_id,
+    employeeName: employee.name,
+    subject: `[SteadyRabbit HR] Employee Onboarded / Registered: ${employee.name} (#${employee.employee_id})`,
+    body: `Hello HR Team,\n\nA new employee account has been onboarded on SteadyRabbit Portal:\n- Name: ${employee.name}\n- Employee ID: #${employee.employee_id}\n- Email: ${employee.email}\n- Department: ${employee.department}\n- Date of Joining: ${employee.date_of_joining}\n\nRegards,\nSteadyRabbit HR System`,
+    triggeredBy: employee.employee_id
+  });
+  db.logHrEmail(mailPayload);
+
   const token = jwt.sign(
     { employeeId: employee.employee_id, name: employee.name, id: employee.id },
     JWT_SECRET,
@@ -158,43 +141,15 @@ app.post('/api/auth/signup', (req, res) => {
 
   res.json({
     token,
-    user: {
-      employeeId: employee.employee_id,
-      employee_id: employee.employee_id,
-      name: employee.name,
-      email: employee.email,
-      department: employee.department,
-      designation: employee.designation,
-      location: employee.location,
-      dob: employee.dob,
-      extension_no: employee.extension_no,
-      date_of_joining: employee.date_of_joining,
-      photo: employee.photo || null,
-      profile_completed: !!employee.profile_completed,
-      isAdmin: db.isAdmin(employee.employee_id)
-    }
+    user: db.sanitizeEmployee(employee)
   });
 });
 
 app.get('/api/auth/me', authenticate, (req, res) => {
   const employee = db.findEmployee(req.user.employeeId);
   if (!employee) return res.status(404).json({ error: 'User not found' });
-  
-  res.json({
-    employee_id: employee.employee_id,
-    name: employee.name,
-    email: employee.email,
-    department: employee.department,
-    designation: employee.designation,
-    date_of_joining: employee.date_of_joining,
-    location: employee.location,
-    dob: employee.dob,
-    extension_no: employee.extension_no,
-    photo: employee.photo || null,
-    starred: !!employee.starred,
-    profile_completed: !!employee.profile_completed,
-    isAdmin: db.isAdmin(employee.employee_id)
-  });
+
+  res.json(db.sanitizeEmployee(employee));
 });
 
 // Managers list
@@ -476,10 +431,166 @@ app.post('/api/salary/upload', authenticate, (req, res) => {
   res.json(result);
 });
 
+app.get('/api/salary/my-summary', authenticate, (req, res) => {
+  const summary = db.getEmployeeSalarySummary(req.user.employeeId);
+  if (!summary) return res.status(404).json({ error: 'Salary profile not found' });
+  res.json(summary);
+});
+
 app.delete('/api/salary/:id', authenticate, (req, res) => {
   const result = db.deleteSalaryDoc(req.params.id, req.user.employeeId);
   if (result.error) return res.status(403).json({ error: result.error });
   res.json(result);
+});
+
+// Admin inspects a specific employee's salary docs & live payroll summary
+app.get('/api/salary/employee/:id', authenticate, (req, res) => {
+  if (!db.isAdmin(req.user.employeeId)) {
+    return res.status(403).json({ error: 'Admin access required' });
+  }
+  const data = db.getSalaryDocs(req.params.id, false);
+  const payrollSummary = db.getEmployeeSalarySummary(req.params.id);
+  res.json({ docs: data.myDocs, payrollSummary });
+});
+
+// =============== SALARY VIEW AUDIT TRACKER ===============
+
+app.get('/api/salary/audit', authenticate, (req, res) => {
+  const isAdminUser = db.isAdmin(req.user.employeeId);
+  res.json(db.getSalaryViewLogs(req.user.employeeId, isAdminUser));
+});
+
+app.post('/api/salary/audit/start', authenticate, (req, res) => {
+  const { targetEmployeeId, action, docTitle } = req.body;
+  if (!targetEmployeeId) return res.status(400).json({ error: 'targetEmployeeId required' });
+
+  const log = db.startSalaryViewLog({
+    targetEmployeeId,
+    viewerId: req.user.employeeId,
+    viewerName: req.user.name,
+    action,
+    docTitle
+  });
+  res.json({ success: true, log });
+});
+
+app.post('/api/salary/audit/ping', authenticate, (req, res) => {
+  const { logId, durationSeconds } = req.body;
+  const log = db.updateSalaryViewLog(logId, durationSeconds);
+  res.json({ success: !!log, log });
+});
+
+// =============== ADMIN PORTAL ROUTES (NAVYA & VASUNDHRA) ===============
+
+app.post('/api/admin/employees', authenticate, async (req, res) => {
+  const result = db.adminAddEmployee(req.body, req.user.employeeId);
+  if (result.error) return res.status(400).json({ error: result.error });
+
+  const emp = result.employee;
+  const mailPayload = await sendHrNotificationEmail({
+    eventType: 'ONBOARDING',
+    employeeId: emp.employee_id,
+    employeeName: emp.name,
+    subject: `[SteadyRabbit HR] New Employee Onboarded: ${emp.name} (#${emp.employee_id})`,
+    body: `Hello HR Team,\n\nA new employee has been onboarded:\n- Name: ${emp.name}\n- Employee ID: #${emp.employee_id}\n- Official Email: ${emp.email}\n- Company: ${emp.company}\n- Location: ${emp.location}\n- Department: ${emp.department}\n- Designation: ${emp.designation}\n- Attendance Scheme: ${emp.attendance_scheme}\n- Date of Joining: ${emp.date_of_joining}\n- Added By: ${req.user.name} (#${req.user.employeeId})\n\nRegards,\nSteadyRabbit HR Portal`,
+    triggeredBy: `${req.user.name} (#${req.user.employeeId})`
+  });
+  const emailLog = db.logHrEmail(mailPayload);
+
+  res.json({ ...result, hrEmailSentTo: 'hr@steadyrabbit.in', emailLog });
+});
+
+app.get('/api/admin/separations', authenticate, (req, res) => {
+  if (!db.isAdmin(req.user.employeeId)) return res.status(403).json({ error: 'Admin access required' });
+  res.json({ separations: db.getSeparations() });
+});
+
+app.post('/api/admin/separations', authenticate, async (req, res) => {
+  const result = db.saveSeparation(req.body, req.user.employeeId);
+  if (result.error) return res.status(400).json({ error: result.error });
+
+  const rec = result.record;
+  const mailPayload = await sendHrNotificationEmail({
+    eventType: 'SEPARATION',
+    employeeId: rec.employee_id,
+    employeeName: rec.employee_name,
+    subject: `[SteadyRabbit HR] Employee Separation Notice: ${rec.employee_name} (#${rec.employee_id})`,
+    body: `Hello HR Team,\n\nAn employee separation has been recorded:\n- Name: ${rec.employee_name}\n- Employee ID: #${rec.employee_id}\n- Department: ${rec.department}\n- Designation: ${rec.designation}\n- Separation Mode: ${rec.separation_mode}\n- Reason: ${rec.reason}\n- Resignation Date: ${rec.resignation_date}\n- Last Working Day: ${rec.last_working_day}\n- Remarks: ${rec.remarks || 'N/A'}\n- Processed By: ${req.user.name} (#${req.user.employeeId})\n\nRegards,\nSteadyRabbit HR Portal`,
+    triggeredBy: `${req.user.name} (#${req.user.employeeId})`
+  });
+  const emailLog = db.logHrEmail(mailPayload);
+
+  res.json({ ...result, hrEmailSentTo: 'hr@steadyrabbit.in', emailLog });
+});
+
+app.post('/api/admin/separations/:id/reactivate', authenticate, (req, res) => {
+  const result = db.reactivateEmployee(req.params.id, req.user.employeeId);
+  if (result.error) return res.status(400).json({ error: result.error });
+  res.json(result);
+});
+
+app.get('/api/admin/activity', authenticate, (req, res) => {
+  if (!db.isAdmin(req.user.employeeId)) return res.status(403).json({ error: 'Admin access required' });
+  const dateStr = req.query.date || getLocalDateStr();
+  const monthStr = req.query.month || dateStr.slice(0, 7);
+  res.json(db.getAdminEmployeeActivity(dateStr, monthStr));
+});
+
+app.post('/api/admin/regularize-exception', authenticate, (req, res) => {
+  const { employeeId, date, dates, action, remarks } = req.body;
+  const result = db.adminResolveException({
+    employeeId,
+    dateStr: date,
+    dates,
+    action,
+    remarks,
+    adminId: req.user.employeeId
+  });
+  if (result.error) return res.status(400).json({ error: result.error });
+  res.json(result);
+});
+
+app.get('/api/admin/overview', authenticate, (req, res) => {
+  if (!db.isAdmin(req.user.employeeId)) return res.status(403).json({ error: 'Admin access required' });
+  const year = req.query.year;
+  const month = req.query.month;
+  res.json(db.getAdminOverview(year, month));
+});
+
+app.get('/api/admin/dashboard-analytics', authenticate, (req, res) => {
+  if (!db.isAdmin(req.user.employeeId)) return res.status(403).json({ error: 'Admin access required' });
+  res.json(db.getAdminDashboardAnalytics());
+});
+
+app.get('/api/admin/email-logs', authenticate, (req, res) => {
+  if (!db.isAdmin(req.user.employeeId)) return res.status(403).json({ error: 'Admin access required' });
+  res.json({ logs: db.getHrEmailLogs() });
+});
+
+// =============== ADMIN PAYROLL ROUTES ===============
+
+app.get('/api/admin/payroll/data', authenticate, (req, res) => {
+  if (!db.isAdmin(req.user.employeeId)) return res.status(403).json({ error: 'Admin access required' });
+  res.json({ employees: db.getPayrollData() });
+});
+
+app.put('/api/admin/payroll/data/:id', authenticate, (req, res) => {
+  const result = db.updateEmployeePayrollData(req.params.id, req.body, req.user.employeeId);
+  if (result.error) return res.status(400).json({ error: result.error });
+  res.json(result);
+});
+
+app.post('/api/admin/payroll/process', authenticate, (req, res) => {
+  const month = req.body.month || getLocalDateStr().slice(0, 7);
+  const result = db.processPayrollForMonth(month, req.user.employeeId);
+  if (result.error) return res.status(400).json({ error: result.error });
+  res.json(result);
+});
+
+app.get('/api/admin/payroll/statement', authenticate, (req, res) => {
+  if (!db.isAdmin(req.user.employeeId)) return res.status(403).json({ error: 'Admin access required' });
+  const month = req.query.month || getLocalDateStr().slice(0, 7);
+  res.json(db.getSalaryStatementForMonth(month));
 });
 
 // Serve built frontend in production / hosting

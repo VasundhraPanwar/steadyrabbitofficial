@@ -15,6 +15,7 @@ function Dashboard() {
   const [pendingApprovals, setPendingApprovals] = useState({ leaves: [], regularizations: [], totalCount: 0 });
   const [actionLoading, setActionLoading] = useState(null);
   const [latestPayslip, setLatestPayslip] = useState(null);
+  const [payrollSummary, setPayrollSummary] = useState(null);
 
   const today = new Date();
   const todayLocalStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
@@ -75,6 +76,11 @@ function Dashboard() {
         const myPayslips = (d?.myDocs || []).filter(doc => doc.doc_type === 'Payslip');
         if (myPayslips.length > 0) setLatestPayslip(myPayslips[0]);
       })
+      .catch(console.error);
+
+    fetch('/api/salary/my-summary', { headers: { 'Authorization': `Bearer ${token}` } })
+      .then(r => r.json())
+      .then(d => setPayrollSummary(d || null))
       .catch(console.error);
   }, [token]);
 
@@ -178,27 +184,59 @@ function Dashboard() {
     }
   };
 
-  const handleApproveReg = async (id) => {
-    setActionLoading(`reg-${id}`);
+  const handleApproveReg = async (regItem) => {
+    const idKey = regItem.id;
+    setActionLoading(`reg-${idKey}`);
     try {
-      const res = await fetch(`/api/approvals/regularization/${id}/approve`, {
-        method: 'POST',
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
+      let res;
+      if (regItem.isException) {
+        res = await fetch('/api/admin/regularize-exception', {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            employeeId: regItem.employee_id,
+            date: regItem.applied_dates || regItem.date,
+            dates: regItem.dates,
+            action: 'approve',
+            remarks: regItem.remarks
+          })
+        });
+      } else {
+        res = await fetch(`/api/approvals/regularization/${regItem.id}/approve`, {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+      }
       if (res.ok) fetchApprovals();
     } finally {
       setActionLoading(null);
     }
   };
 
-  const handleRejectReg = async (id) => {
-    setActionLoading(`reg-${id}`);
+  const handleRejectReg = async (regItem) => {
+    const idKey = regItem.id;
+    setActionLoading(`reg-${idKey}`);
     try {
-      const res = await fetch(`/api/approvals/regularization/${id}/reject`, {
-        method: 'POST',
-        headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ reason: 'Rejected from Dashboard' })
-      });
+      let res;
+      if (regItem.isException) {
+        res = await fetch('/api/admin/regularize-exception', {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            employeeId: regItem.employee_id,
+            date: regItem.applied_dates || regItem.date,
+            dates: regItem.dates,
+            action: 'reject',
+            remarks: 'Rejected from Dashboard'
+          })
+        });
+      } else {
+        res = await fetch(`/api/approvals/regularization/${regItem.id}/reject`, {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ reason: 'Rejected from Dashboard' })
+        });
+      }
       if (res.ok) fetchApprovals();
     } finally {
       setActionLoading(null);
@@ -206,11 +244,21 @@ function Dashboard() {
   };
 
   const upcomingHolidays = holidays
-    .filter(h => h.date >= todayLocalStr)
+    .filter(h => /^\d{4}-\d{2}-\d{2}$/.test(h.date || '') && h.date >= todayLocalStr)
     .sort((a, b) => a.date.localeCompare(b.date));
   const nextHoliday = upcomingHolidays.length > 0
     ? upcomingHolidays[0]
     : { name: 'Christmas', date: '2026-12-25', day: 'Fri' };
+
+  const liveRow = payrollSummary?.latestStatement;
+  const liveStruct = payrollSummary?.structure;
+  const payslipDisplay = {
+    month: latestPayslip?.month_year || liveRow?.month || 'Dec 2026',
+    paidDays: latestPayslip?.paid_days || liveRow?.paid_days || 31,
+    grossPay: latestPayslip?.gross_pay || (liveRow ? `₹ ${Number(liveRow.gross_pay).toLocaleString('en-IN')}` : liveStruct ? `₹ ${Number(liveStruct.gross_pay).toLocaleString('en-IN')}` : '--'),
+    deduction: latestPayslip?.deduction || (liveRow ? `₹ ${Number(liveRow.total_deduction).toLocaleString('en-IN')}` : liveStruct ? `₹ ${Number(liveStruct.total_deduction).toLocaleString('en-IN')}` : '--'),
+    netPay: latestPayslip?.net_pay || (liveRow ? `₹ ${Number(liveRow.net_pay).toLocaleString('en-IN')}` : liveStruct ? `₹ ${Number(liveStruct.net_pay).toLocaleString('en-IN')}` : '--')
+  };
 
   const handleDownloadLatestPayslip = () => {
     if (latestPayslip?.file_data) {
@@ -267,12 +315,12 @@ function Dashboard() {
               <p className="hurrah-msg">Hurrah! You've nothing to review.</p>
             </div>
           ) : (
-            <div className="review-pending-items">
+            <div className="review-pending-items" style={{ maxHeight: '290px', overflowY: 'auto' }}>
               {/* Regularizations awaiting approval */}
               {pendingApprovals.regularizations.map(r => (
                 <div key={`reg-${r.id}`} className="mini-approval-item">
                   <div className="item-badge-row">
-                    <span className="badge-reg">Regularization</span>
+                    <span className="badge-reg">{r.isException ? 'Needs Regularization' : 'Regularization'}</span>
                     <span className="item-emp-name">{r.employee_name || r.employee_id}</span>
                   </div>
                   <div className="item-detail-text">
@@ -282,14 +330,14 @@ function Dashboard() {
                   <div className="item-action-btns">
                     <button 
                       className="btn-mini-approve"
-                      onClick={() => handleApproveReg(r.id)}
+                      onClick={() => handleApproveReg(r)}
                       disabled={actionLoading === `reg-${r.id}`}
                     >
                       ✓ Approve
                     </button>
                     <button 
                       className="btn-mini-reject"
-                      onClick={() => handleRejectReg(r.id)}
+                      onClick={() => handleRejectReg(r)}
                       disabled={actionLoading === `reg-${r.id}`}
                     >
                       ✕ Reject
@@ -397,23 +445,23 @@ function Dashboard() {
               </svg>
             </div>
             <div className="payslip-month-days">
-              <span className="ps-month">{latestPayslip?.month_year || 'Nov 2026'}</span>
-              <span className="ps-paid-days">{latestPayslip?.paid_days || 22} Paid Days</span>
+              <span className="ps-month">{payslipDisplay.month}</span>
+              <span className="ps-paid-days">{payslipDisplay.paidDays} Paid Days</span>
             </div>
           </div>
 
           <div className="payslip-breakdown">
             <div className="ps-line">
               <span className="dot dot-gross"></span> Gross Pay
-              <span className="ps-val">{showSalary ? (latestPayslip?.gross_pay || '₹ 85,000') : '•••••'}</span>
+              <span className="ps-val">{showSalary ? payslipDisplay.grossPay : '•••••'}</span>
             </div>
             <div className="ps-line">
               <span className="dot dot-ded"></span> Deduction
-              <span className="ps-val">{showSalary ? (latestPayslip?.deduction || '₹ 5,200') : '•••••'}</span>
+              <span className="ps-val">{showSalary ? payslipDisplay.deduction : '•••••'}</span>
             </div>
             <div className="ps-line">
               <span className="dot dot-net"></span> Net Pay
-              <span className="ps-val">{showSalary ? (latestPayslip?.net_pay || '₹ 79,800') : '•••••'}</span>
+              <span className="ps-val">{showSalary ? payslipDisplay.netPay : '•••••'}</span>
             </div>
           </div>
 

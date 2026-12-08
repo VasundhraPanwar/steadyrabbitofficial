@@ -132,7 +132,15 @@ function People() {
       department: selectedEmp.department || '',
       designation: selectedEmp.designation || '',
       date_of_joining: selectedEmp.date_of_joining || '',
-      dob: selectedEmp.dob || ''
+      dob: selectedEmp.dob || '',
+      mobile: selectedEmp.mobile || '',
+      gender: selectedEmp.gender || '',
+      blood_group: selectedEmp.blood_group || '',
+      emergency_contact_name: selectedEmp.emergency_contact_name || '',
+      emergency_contact: selectedEmp.emergency_contact || '',
+      father_name: selectedEmp.father_name || '',
+      spouse_name: selectedEmp.spouse_name || '',
+      address: selectedEmp.address || ''
     });
     setIsEditing(true);
   };
@@ -168,22 +176,17 @@ function People() {
     }
   };
 
-  // Org Chart Hierarchy Mapping
+  // Org Chart Hierarchy Mapping (Exact match: Top 3 Execs -> Navya + Shiv -> Everyone else under Navya)
   const findEmp = (id) => employees.find(e => e.employee_id === id);
 
-  const topExecIds = ['SR-0032', 'SR-0132', 'NM-0001']; // Sachin, Mudit, Sonal
-  const deptHeadIds = ['TN-0007', 'SR-0030', 'TN-0011']; // Jaya, Shiv, Navya
-  const jayaDirectIds = ['TN-0002', 'TN-0032', 'TN-0034', 'SR-0004', 'SR-0008', 'SR-0075', 'SR-0074C', 'SR-0076C'];
-  const manaliDirectIds = ['SR-0005', 'SR-0006', 'SR-0007', 'SR-0009']; // 4 under Manali Arya
+  const topExecIds = ['SR-0032', 'SR-0132', 'NM-0001']; // Sachin (CEO), Mudit (COO), Sonal (CTO)
+  const deptHeadIds = ['TN-0011', 'SR-0030']; // Navya (HR Head), Shiv (Accounts Head)
 
-  const assignedIds = new Set([...topExecIds, ...deptHeadIds, ...jayaDirectIds, ...manaliDirectIds]);
+  const assignedIds = new Set([...topExecIds, ...deptHeadIds]);
 
   const topExecs = topExecIds.map(findEmp).filter(Boolean);
-  const jayaNode = findEmp('TN-0007');
-  const shivNode = findEmp('SR-0030');
   const navyaNode = findEmp('TN-0011');
-  const jayaDirects = jayaDirectIds.map(findEmp).filter(Boolean);
-  const manaliDirects = manaliDirectIds.map(findEmp).filter(Boolean);
+  const shivNode = findEmp('SR-0030');
   const navyaDirects = employees.filter(e => !assignedIds.has(e.employee_id));
 
   const openEmpInDirectory = (emp) => {
@@ -385,7 +388,7 @@ function People() {
                     </div>
 
                     <div className="profile-section-divider">
-                      <span className="section-title-line">OTHER INFORMATION</span>
+                      <span className="section-title-line">PERSONAL &amp; OTHER INFORMATION</span>
                       <div className="section-kv-grid">
                         <div className="kv-item">
                           <span className="kv-label">Joining Date</span>
@@ -394,6 +397,38 @@ function People() {
                         <div className="kv-item">
                           <span className="kv-label">Date Of Birth</span>
                           <span className="kv-val">{selectedEmp.dob || '24 Jun'}</span>
+                        </div>
+                        <div className="kv-item">
+                          <span className="kv-label">Mobile Number</span>
+                          <span className="kv-val">{selectedEmp.mobile || '--'}</span>
+                        </div>
+                        <div className="kv-item">
+                          <span className="kv-label">Gender</span>
+                          <span className="kv-val">{selectedEmp.gender || '--'}</span>
+                        </div>
+                        <div className="kv-item">
+                          <span className="kv-label">Blood Group</span>
+                          <span className="kv-val">{selectedEmp.blood_group || '--'}</span>
+                        </div>
+                        <div className="kv-item">
+                          <span className="kv-label">Emergency Contact</span>
+                          <span className="kv-val">
+                            {selectedEmp.emergency_contact_name
+                              ? `${selectedEmp.emergency_contact_name} (${selectedEmp.emergency_contact || ''})`
+                              : (selectedEmp.emergency_contact || '--')}
+                          </span>
+                        </div>
+                        <div className="kv-item">
+                          <span className="kv-label">Father&apos;s Name</span>
+                          <span className="kv-val">{selectedEmp.father_name || '--'}</span>
+                        </div>
+                        <div className="kv-item">
+                          <span className="kv-label">Spouse Name</span>
+                          <span className="kv-val">{selectedEmp.spouse_name || '--'}</span>
+                        </div>
+                        <div className="kv-item" style={{ gridColumn: '1 / -1' }}>
+                          <span className="kv-label">Address</span>
+                          <span className="kv-val">{selectedEmp.address || '--'}</span>
                         </div>
                       </div>
                     </div>
@@ -437,6 +472,43 @@ function People() {
                         <label>Date Of Birth</label>
                         <input type="text" value={editForm.dob} onChange={(e) => setEditForm({ ...editForm, dob: e.target.value })} />
                       </div>
+                      <div className="edit-field">
+                        <label>Mobile Number</label>
+                        <input type="text" value={editForm.mobile} onChange={(e) => setEditForm({ ...editForm, mobile: e.target.value })} />
+                      </div>
+                      <div className="edit-field">
+                        <label>Gender</label>
+                        <select value={editForm.gender} onChange={(e) => setEditForm({ ...editForm, gender: e.target.value })} style={{ padding: '8px', borderRadius: '6px', border: '1px solid #dfe1e6' }}>
+                          <option value="">-- Select --</option>
+                          <option value="Female">Female</option>
+                          <option value="Male">Male</option>
+                          <option value="Other">Other</option>
+                        </select>
+                      </div>
+                      <div className="edit-field">
+                        <label>Blood Group</label>
+                        <input type="text" value={editForm.blood_group} onChange={(e) => setEditForm({ ...editForm, blood_group: e.target.value })} />
+                      </div>
+                      <div className="edit-field">
+                        <label>Emergency Contact Name</label>
+                        <input type="text" value={editForm.emergency_contact_name} onChange={(e) => setEditForm({ ...editForm, emergency_contact_name: e.target.value })} />
+                      </div>
+                      <div className="edit-field">
+                        <label>Emergency Contact Number</label>
+                        <input type="text" value={editForm.emergency_contact} onChange={(e) => setEditForm({ ...editForm, emergency_contact: e.target.value })} />
+                      </div>
+                      <div className="edit-field">
+                        <label>Father&apos;s Name</label>
+                        <input type="text" value={editForm.father_name} onChange={(e) => setEditForm({ ...editForm, father_name: e.target.value })} />
+                      </div>
+                      <div className="edit-field">
+                        <label>Spouse Name</label>
+                        <input type="text" value={editForm.spouse_name} onChange={(e) => setEditForm({ ...editForm, spouse_name: e.target.value })} />
+                      </div>
+                      <div className="edit-field" style={{ gridColumn: '1 / -1' }}>
+                        <label>Residential Address</label>
+                        <input type="text" value={editForm.address} onChange={(e) => setEditForm({ ...editForm, address: e.target.value })} />
+                      </div>
                     </div>
 
                     <div style={{ display: 'flex', gap: '10px', marginTop: '20px' }}>
@@ -479,34 +551,12 @@ function People() {
               </div>
             </div>
 
-            {/* Level 2: Department Heads */}
+            {/* Level 2: Navya Rastogi & Shiv Kumar */}
             {showTier2 && (
               <div className="org-level org-level-2">
-                <div className="org-branch-horizontal-bar tier2-bar"></div>
-                <div className="org-nodes-row tier2-row">
-                  {/* Branch A: Jaya Ahuja */}
-                  <div className="org-branch-col">
-                    <div className="v-line-short"></div>
-                    {renderOrgNode(jayaNode, 'node-grey', 'Engagement Manager')}
-                    <div className="org-connector-down">
-                      <div className="v-line"></div>
-                      <button
-                        type="button"
-                        className="org-toggle-badge"
-                        onClick={() => setShowJayaTeam(!showJayaTeam)}
-                      >
-                        {showJayaTeam ? '−' : jayaDirects.length}
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Branch B: Shiv Kumar */}
-                  <div className="org-branch-col">
-                    <div className="v-line-short"></div>
-                    {renderOrgNode(shivNode, 'node-teal', 'Accounts Head')}
-                  </div>
-
-                  {/* Branch C: Navya Rastogi */}
+                <div className="org-branch-horizontal-bar tier2-bar-two"></div>
+                <div className="org-nodes-row tier2-row" style={{ gap: '32px' }}>
+                  {/* Branch A: Navya Rastogi */}
                   <div className="org-branch-col">
                     <div className="v-line-short"></div>
                     {renderOrgNode(navyaNode, 'node-teal', 'HR Head')}
@@ -516,55 +566,23 @@ function People() {
                         type="button"
                         className={`org-toggle-badge ${showNavyaTeam ? 'active-badge' : ''}`}
                         onClick={() => setShowNavyaTeam(!showNavyaTeam)}
-                        title="Expand / Collapse Navya's team"
+                        title="Expand / Collapse all employees under Navya Rastogi"
                       >
                         {showNavyaTeam ? '−' : navyaDirects.length}
                       </button>
                     </div>
                   </div>
+
+                  {/* Branch B: Shiv Kumar */}
+                  <div className="org-branch-col">
+                    <div className="v-line-short"></div>
+                    {renderOrgNode(shivNode, 'node-teal', 'Accounts Head')}
+                  </div>
                 </div>
               </div>
             )}
 
-            {/* Level 3A: Jaya Ahuja's Team */}
-            {showTier2 && showJayaTeam && (
-              <div className="org-level org-level-3">
-                <div className="org-section-label">Reporting to Jaya Ahuja (#TN-0007)</div>
-                <div className="org-branch-horizontal-bar tier3-bar"></div>
-                <div className="org-nodes-row tier3-row">
-                  {jayaDirects.map(emp => (
-                    <div key={emp.employee_id} className="org-branch-col">
-                      <div className="v-line-short"></div>
-                      {renderOrgNode(emp, 'node-pink', 'Team Member')}
-                      {emp.employee_id === 'SR-0008' && (
-                        <div className="org-connector-down">
-                          <div className="v-line"></div>
-                          <button
-                            type="button"
-                            className={`org-toggle-badge ${showManaliTeam ? 'active-badge' : ''}`}
-                            onClick={() => setShowManaliTeam(!showManaliTeam)}
-                          >
-                            {showManaliTeam ? '−' : manaliDirects.length}
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Level 4: Manali Arya's 4 Directs */}
-            {showTier2 && showJayaTeam && showManaliTeam && (
-              <div className="org-level org-level-4">
-                <div className="org-section-label">Reporting to Manali Arya (#SR-0008)</div>
-                <div className="org-nodes-row wrap-row">
-                  {manaliDirects.map(emp => renderOrgNode(emp, 'node-pink', 'Marketing Team'))}
-                </div>
-              </div>
-            )}
-
-            {/* Level 3B: Rest of Employees under Navya Rastogi */}
+            {/* Level 3: Everyone else under Navya Rastogi */}
             {showTier2 && showNavyaTeam && (
               <div className="org-level org-level-navya">
                 <div className="org-section-label">
