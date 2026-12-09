@@ -503,10 +503,8 @@ function Dashboard() {
           <div className="card-top-title">Quick Access</div>
           <div className="quick-access-layout">
             <div className="qa-links">
+              <div className="qa-item" onClick={() => navigate('/salary')}>Payslips &amp; Salary Docs</div>
               <div className="qa-item" onClick={() => navigate('/salary')}>Reimbursement Payslip</div>
-              <div className="qa-item" onClick={() => navigate('/salary')}>IT Statement</div>
-              <div className="qa-item" onClick={() => navigate('/salary')}>YTD Reports</div>
-              <div className="qa-item" onClick={() => navigate('/salary')}>Loan Statement</div>
             </div>
             <div className="qa-hint">
               Use quick access to view important salary details.

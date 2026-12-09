@@ -219,6 +219,11 @@ function People() {
     );
   };
 
+  const isAdmin = Boolean(
+    user?.isAdmin ||
+    ['TN-0011', 'SR-0047'].includes(String(user?.employee_id || user?.employeeId || '').toUpperCase())
+  );
+
   return (
     <div className="people-directory-screen">
       {/* Top Header Buttons */}
@@ -227,21 +232,23 @@ function People() {
 
         <div className="directory-orgchart-toggle">
           <button
-            className={`dir-btn ${viewMode === 'directory' ? 'active-dir' : ''}`}
+            className={`dir-btn ${viewMode === 'directory' || !isAdmin ? 'active-dir' : ''}`}
             onClick={() => setViewMode('directory')}
           >
             Directory
           </button>
-          <button
-            className={`dir-btn ${viewMode === 'orgchart' ? 'active-dir' : ''}`}
-            onClick={() => setViewMode('orgchart')}
-          >
-            Org Chart
-          </button>
+          {isAdmin && (
+            <button
+              className={`dir-btn ${viewMode === 'orgchart' ? 'active-dir' : ''}`}
+              onClick={() => setViewMode('orgchart')}
+            >
+              Org Chart
+            </button>
+          )}
         </div>
       </div>
 
-      {viewMode === 'directory' ? (
+      {(viewMode === 'directory' || !isAdmin) ? (
         /* Main Split Layout: Left vertical list + Right detail pane */
         <div className="people-split-workspace">
           {/* Left Column: Vertical employee list */}

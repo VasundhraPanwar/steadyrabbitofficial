@@ -102,15 +102,6 @@ function Sidebar({ onOpenProfile }) {
             <NavLink to="/salary" className={({ isActive }) => `sublink ${isActive ? 'sub-active' : ''}`}>
               Payslips &amp; Salary Docs
             </NavLink>
-            <NavLink to="/salary" className="sublink">
-              YTD Reports
-            </NavLink>
-            <NavLink to="/salary" className="sublink">
-              IT Statement
-            </NavLink>
-            <NavLink to="/salary" className="sublink">
-              Loan Statement
-            </NavLink>
           </div>
         )}
 

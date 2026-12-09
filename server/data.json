@@ -645,10 +645,7 @@
       "extension_no": "9223",
       "starred": false,
       "profile_completed": true,
-      "mobile": "",
-      "gender": "",
-      "blood_group": "",
-      "address": ""
+      "mobile": ""
     },
     {
       "id": 44,
@@ -8617,6 +8614,89 @@
   "salary_docs": [],
   "separations": [],
   "salary_view_logs": [
+    {
+      "id": 38,
+      "target_employee_id": "TN-0002",
+      "target_employee_name": "A Nikhil Naresh",
+      "viewer_id": "SR-0047",
+      "viewer_name": "Vasundhra Panwar",
+      "action": "Admin Viewed / Editing Payroll Data",
+      "doc_title": "Update Payroll Data (#TN-0002)",
+      "duration_seconds": 1,
+      "viewed_at": "2026-12-09T19:35:45.061Z"
+    },
+    {
+      "id": 37,
+      "target_employee_id": "ALL_EMPLOYEES",
+      "target_employee_name": "All Employees (Payroll Register)",
+      "viewer_id": "SR-0047",
+      "viewer_name": "Vasundhra Panwar",
+      "action": "Admin Viewed Update Payroll Data",
+      "doc_title": "All Employee Salary Structures",
+      "duration_seconds": 2,
+      "viewed_at": "2026-12-09T19:35:43.194Z",
+      "last_updated": "2026-12-09T19:35:45.053Z"
+    },
+    {
+      "id": 36,
+      "target_employee_id": "ALL_EMPLOYEES",
+      "target_employee_name": "All Employees (Payroll Register)",
+      "viewer_id": "SR-0047",
+      "viewer_name": "Vasundhra Panwar",
+      "action": "Admin Viewed Process Payroll",
+      "doc_title": "Process Payroll (2026-12)",
+      "duration_seconds": 2,
+      "viewed_at": "2026-12-09T19:35:40.736Z",
+      "last_updated": "2026-12-09T19:35:43.168Z"
+    },
+    {
+      "id": 35,
+      "target_employee_id": "ALL_EMPLOYEES",
+      "target_employee_name": "All Employees (Payroll Register)",
+      "viewer_id": "SR-0047",
+      "viewer_name": "Vasundhra Panwar",
+      "action": "Admin Viewed Update Payroll Data",
+      "doc_title": "All Employee Salary Structures",
+      "duration_seconds": 2,
+      "viewed_at": "2026-12-09T19:35:38.298Z",
+      "last_updated": "2026-12-09T19:35:40.711Z"
+    },
+    {
+      "id": 34,
+      "target_employee_id": "ALL_EMPLOYEES",
+      "target_employee_name": "All Employees (Payroll Register)",
+      "viewer_id": "SR-0047",
+      "viewer_name": "Vasundhra Panwar",
+      "action": "Admin Viewed Salary Statement",
+      "doc_title": "Monthly Salary Statement (2026-12)",
+      "duration_seconds": 3,
+      "viewed_at": "2026-12-09T19:35:34.781Z",
+      "last_updated": "2026-12-09T19:35:38.268Z"
+    },
+    {
+      "id": 33,
+      "target_employee_id": "ALL_EMPLOYEES",
+      "target_employee_name": "All Employees (Payroll Register)",
+      "viewer_id": "SR-0047",
+      "viewer_name": "Vasundhra Panwar",
+      "action": "Admin Viewed Update Payroll Data",
+      "doc_title": "All Employee Salary Structures",
+      "duration_seconds": 2,
+      "viewed_at": "2026-12-09T19:35:32.277Z",
+      "last_updated": "2026-12-09T19:35:34.736Z"
+    },
+    {
+      "id": 32,
+      "target_employee_id": "ALL_EMPLOYEES",
+      "target_employee_name": "All Employees (Payroll Register)",
+      "viewer_id": "SR-0047",
+      "viewer_name": "Vasundhra Panwar",
+      "action": "Admin Viewed Salary Statement",
+      "doc_title": "Monthly Salary Statement (2026-12)",
+      "duration_seconds": 2,
+      "viewed_at": "2026-12-09T19:35:30.117Z",
+      "last_updated": "2026-12-09T19:35:32.244Z"
+    },
     {
       "id": 31,
       "target_employee_id": "SR-0005",

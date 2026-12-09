@@ -234,7 +234,7 @@ function Salary() {
     return m > 0 ? `${m}m ${rem}s` : `${rem}s`;
   };
 
-  const docTypes = ['All', 'Payslip', 'Reimbursement Payslip', 'IT Statement', 'YTD Reports', 'Loan Statement', 'Form 16'];
+  const docTypes = ['All', 'Payslip', 'Reimbursement Payslip', 'Form 16'];
   const visibleMyDocs = filterType === 'All' ? myDocs : myDocs.filter(d => d.doc_type === filterType);
 
   return (
@@ -564,7 +564,7 @@ function Salary() {
           <div className="reg-card-pane">
             <h3 className="pane-subheading">Upload Salary Document for Employee (Admin)</h3>
             <p className="pane-desc">
-              Upload Payslips, Reimbursement Payslips, IT Statements, YTD Reports, Loan Statements, or Form 16 directly to an employee&apos;s Salary tab.
+              Upload Payslips, Reimbursement Payslips, or Form 16 directly to an employee&apos;s Salary tab.
             </p>
 
             <form onSubmit={handleUploadSalaryDoc} className="profile-edit-form-grid" style={{ maxWidth: '760px' }}>
@@ -593,9 +593,6 @@ function Salary() {
                 >
                   <option value="Payslip">Payslip</option>
                   <option value="Reimbursement Payslip">Reimbursement Payslip</option>
-                  <option value="IT Statement">IT Statement</option>
-                  <option value="YTD Reports">YTD Reports</option>
-                  <option value="Loan Statement">Loan Statement</option>
                   <option value="Form 16">Form 16</option>
                 </select>
               </div>
