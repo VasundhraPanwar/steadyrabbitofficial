@@ -30,7 +30,7 @@ function DocumentCenter() {
       .then(r => r.json())
       .then(d => {
         setDocs(d.documents || []);
-        setIsAdmin(!!d.isAdmin || user?.employee_id === 'TN-0011' || user?.employeeId === 'TN-0011');
+        setIsAdmin(!!d.isAdmin || ['TN-0011', 'SR-0047', 'SR-0030'].includes(String(user?.employee_id || user?.employeeId || '').toUpperCase()));
       })
       .catch(console.error);
   };

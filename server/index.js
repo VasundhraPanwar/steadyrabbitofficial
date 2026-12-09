@@ -593,6 +593,23 @@ app.get('/api/admin/payroll/statement', authenticate, (req, res) => {
   res.json(db.getSalaryStatementForMonth(month));
 });
 
+app.get('/api/admin/payroll/formulas', authenticate, (req, res) => {
+  if (!db.isAdmin(req.user.employeeId)) return res.status(403).json({ error: 'Admin access required' });
+  res.json({ formulas: db.getPayrollFormulas() });
+});
+
+app.post('/api/admin/payroll/formulas', authenticate, (req, res) => {
+  const result = db.savePayrollFormula(req.body, req.user.employeeId);
+  if (result.error) return res.status(400).json({ error: result.error });
+  res.json(result);
+});
+
+app.delete('/api/admin/payroll/formulas/:id', authenticate, (req, res) => {
+  const result = db.deletePayrollFormula(req.params.id, req.user.employeeId, req.query.month || null);
+  if (result.error) return res.status(400).json({ error: result.error });
+  res.json(result);
+});
+
 // =============== CANDIDATE ONBOARDING & BGV ROUTES ===============
 
 app.post('/api/onboarding/save', authenticate, (req, res) => {

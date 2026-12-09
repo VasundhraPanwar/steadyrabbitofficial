@@ -275,6 +275,7 @@ function generateDefaultData() {
     salary_view_logs: [],
     payroll_profiles: {},
     payroll_runs: {},
+    payroll_formulas: [],
     email_logs: [],
     helpdesk_tickets: []
   };
@@ -359,6 +360,9 @@ class DatabaseStore {
         }
         if (!this.data.payroll_runs) {
           this.data.payroll_runs = {};
+        }
+        if (!Array.isArray(this.data.payroll_formulas)) {
+          this.data.payroll_formulas = [];
         }
         if (!this.data.email_logs) {
           this.data.email_logs = [];
@@ -1513,7 +1517,7 @@ class DatabaseStore {
   // =============== DOCUMENTS & SALARY DOCS ===============
 
   isAdmin(employeeId) {
-    return ['TN-0011', 'SR-0047'].includes(String(employeeId || '').toUpperCase());
+    return ['TN-0011', 'SR-0047', 'SR-0030'].includes(String(employeeId || '').toUpperCase());
   }
 
   getDocumentsForUser(employeeId, isAdminUser) {
@@ -2181,6 +2185,129 @@ class DatabaseStore {
     return { success: true, employee_id: employeeId, profile: updated };
   }
 
+  _evaluateNetPayFormula(expression, vars) {
+    const rawExpr = String(expression || '').trim();
+    if (!rawExpr) return null;
+    const tokenMap = {
+      gross_pay: Number(vars.gross) || 0,
+      gross: Number(vars.gross) || 0,
+      basic: Number(vars.basic) || 0,
+      hra: Number(vars.hra) || 0,
+      special_allowance: Number(vars.special) || 0,
+      special: Number(vars.special) || 0,
+      pf_deduction: Number(vars.pf) || 0,
+      pf: Number(vars.pf) || 0,
+      tds_pt: Number(vars.tds) || 0,
+      tds: Number(vars.tds) || 0,
+      total_deduction: Number(vars.totalDeduction) || 0,
+      deductions: Number(vars.totalDeduction) || 0,
+      monthly_ctc: Number(vars.monthlyCtc) || 0,
+      ctc: Number(vars.monthlyCtc) || 0,
+      paid_days: Number(vars.paidDays) || 0,
+      total_days: Number(vars.daysInMonth) || 0,
+      lop_days: Number(vars.lopDays) || 0,
+      lop: Number(vars.lopDays) || 0
+    };
+    const replaced = rawExpr.replace(/[a-zA-Z_][a-zA-Z0-9_]*/g, (ident) => {
+      const key = ident.toLowerCase();
+      if (Object.prototype.hasOwnProperty.call(tokenMap, key)) {
+        return String(tokenMap[key]);
+      }
+      return `__INVALID_${ident}__`;
+    });
+    if (!/^[0-9+\-*/().\s]+$/.test(replaced)) {
+      return null;
+    }
+    try {
+      const val = Function(`"use strict"; return (${replaced});`)();
+      if (typeof val !== 'number' || !Number.isFinite(val)) return null;
+      return Math.max(0, Math.round(val));
+    } catch {
+      return null;
+    }
+  }
+
+  _getFormulaForEmployee(employeeId) {
+    const formulas = Array.isArray(this.data.payroll_formulas) ? this.data.payroll_formulas : [];
+    for (let i = formulas.length - 1; i >= 0; i--) {
+      const f = formulas[i];
+      if (Array.isArray(f.employee_ids) && f.employee_ids.includes(employeeId)) {
+        return f;
+      }
+    }
+    for (let i = formulas.length - 1; i >= 0; i--) {
+      const f = formulas[i];
+      if (Array.isArray(f.employee_ids) && f.employee_ids.includes('ALL')) {
+        return f;
+      }
+    }
+    return null;
+  }
+
+  getPayrollFormulas() {
+    return Array.isArray(this.data.payroll_formulas) ? this.data.payroll_formulas : [];
+  }
+
+  savePayrollFormula(payload, adminId) {
+    if (!this.isAdmin(adminId)) return { error: 'Admin access required.' };
+    const expression = String(payload.expression || '').trim();
+    const employeeIds = Array.isArray(payload.employee_ids)
+      ? payload.employee_ids.map(id => String(id).trim()).filter(Boolean)
+      : [];
+    if (!expression) return { error: 'Formula expression is required.' };
+    if (employeeIds.length === 0) return { error: 'Select at least one employee for this formula.' };
+
+    const testVal = this._evaluateNetPayFormula(expression, {
+      gross: 50000, basic: 25000, hra: 12500, special: 12500,
+      pf: 1800, tds: 200, totalDeduction: 2000, monthlyCtc: 50000,
+      paidDays: 30, daysInMonth: 30, lopDays: 0
+    });
+    if (testVal === null) {
+      return {
+        error: 'Invalid formula. Use numbers, +, -, *, /, () and variables: gross, basic, hra, special, pf, tds, deductions, ctc, paid_days, total_days, lop.'
+      };
+    }
+
+    if (!Array.isArray(this.data.payroll_formulas)) this.data.payroll_formulas = [];
+    const ruleId = payload.id || `formula-${Date.now()}`;
+    const name = String(payload.name || '').trim() || `Formula ${this.data.payroll_formulas.length + 1}`;
+    const existingIdx = this.data.payroll_formulas.findIndex(f => f.id === ruleId);
+    const rule = {
+      id: ruleId,
+      name,
+      expression,
+      employee_ids: employeeIds,
+      created_by: adminId,
+      updated_at: new Date().toISOString()
+    };
+
+    if (existingIdx >= 0) {
+      this.data.payroll_formulas[existingIdx] = rule;
+    } else {
+      this.data.payroll_formulas.push(rule);
+    }
+
+    if (payload.month && this.data.payroll_runs?.[payload.month]) {
+      this.processPayrollForMonth(payload.month, adminId);
+    } else {
+      this.save();
+    }
+
+    return { success: true, formula: rule, formulas: this.data.payroll_formulas };
+  }
+
+  deletePayrollFormula(formulaId, adminId, month = null) {
+    if (!this.isAdmin(adminId)) return { error: 'Admin access required.' };
+    if (!Array.isArray(this.data.payroll_formulas)) this.data.payroll_formulas = [];
+    this.data.payroll_formulas = this.data.payroll_formulas.filter(f => f.id !== formulaId);
+    if (month && this.data.payroll_runs?.[month]) {
+      this.processPayrollForMonth(month, adminId);
+    } else {
+      this.save();
+    }
+    return { success: true, formulas: this.data.payroll_formulas };
+  }
+
   _buildMonthStatementRows(monthStr, markProcessed = false, adminId = null) {
     const [yr, mo] = monthStr.split('-').map(Number);
     const daysInMonth = new Date(yr, mo, 0).getDate() || 30;
@@ -2203,7 +2330,14 @@ class DatabaseStore {
         const pf = Number(p.pf_deduction) || 0;
         const tds = Number(p.tds_pt) || 0;
         const totalDeduction = pf + tds;
-        const netPay = Math.max(0, gross - totalDeduction);
+        const monthlyCtc = Number(p.monthly_ctc) || gross;
+        const customRule = this._getFormulaForEmployee(emp.employee_id);
+        const customNet = customRule
+          ? this._evaluateNetPayFormula(customRule.expression, {
+              gross, basic, hra, special, pf, tds, totalDeduction, monthlyCtc, paidDays, daysInMonth, lopDays
+            })
+          : null;
+        const netPay = customNet !== null ? customNet : Math.max(0, gross - totalDeduction);
 
         return {
           employee_id: emp.employee_id,
@@ -2216,7 +2350,7 @@ class DatabaseStore {
           total_days: daysInMonth,
           lop_days: lopDays,
           paid_days: paidDays,
-          monthly_ctc: Number(p.monthly_ctc) || gross,
+          monthly_ctc: monthlyCtc,
           basic,
           hra,
           special_allowance: special,
@@ -2225,6 +2359,8 @@ class DatabaseStore {
           tds_pt: tds,
           total_deduction: totalDeduction,
           net_pay: netPay,
+          net_pay_formula: customRule ? customRule.expression : null,
+          net_pay_formula_name: customRule ? customRule.name : null,
           status: markProcessed ? 'Processed' : 'Draft / Preview',
           processed_by: adminId || null,
           processed_at: markProcessed ? new Date().toISOString() : null

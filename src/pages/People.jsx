@@ -221,7 +221,7 @@ function People() {
 
   const isAdmin = Boolean(
     user?.isAdmin ||
-    ['TN-0011', 'SR-0047'].includes(String(user?.employee_id || user?.employeeId || '').toUpperCase())
+    ['TN-0011', 'SR-0047', 'SR-0030'].includes(String(user?.employee_id || user?.employeeId || '').toUpperCase())
   );
 
   return (

@@ -8,7 +8,7 @@ function AdminPortal() {
 
   const isAdmin = Boolean(
     user?.isAdmin ||
-    ['TN-0011', 'SR-0047'].includes(String(user?.employee_id || user?.employeeId || '').toUpperCase())
+    ['TN-0011', 'SR-0047', 'SR-0030'].includes(String(user?.employee_id || user?.employeeId || '').toUpperCase())
   );
 
   const [activeTab, setActiveTab] = useState('welcome'); // 'welcome' | 'employee-overview' | 'leave-overview' | 'add-employee' | 'separation' | 'activity' | 'salary-tracker'
@@ -194,6 +194,15 @@ function AdminPortal() {
   const activeAuditRef = useRef({ logId: null, startTime: 0 });
   const pingTimerRef = useRef(null);
 
+  // ================= NET PAY FORMULA STATE =================
+  const [payrollFormulas, setPayrollFormulas] = useState([]);
+  const [formulaId, setFormulaId] = useState('');
+  const [formulaName, setFormulaName] = useState('');
+  const [formulaExpression, setFormulaExpression] = useState('gross - pf - tds');
+  const [formulaEmpIds, setFormulaEmpIds] = useState([]);
+  const [formulaEmpSearch, setFormulaEmpSearch] = useState('');
+  const [savingFormula, setSavingFormula] = useState(false);
+
   const fetchAllAdminData = () => {
     fetch('/api/employees', { headers: { 'Authorization': `Bearer ${token}` } })
       .then(r => r.json())
@@ -275,6 +284,13 @@ function AdminPortal() {
       .catch(console.error);
   };
 
+  const fetchPayrollFormulas = () => {
+    fetch('/api/admin/payroll/formulas', { headers: { 'Authorization': `Bearer ${token}` } })
+      .then(r => r.json())
+      .then(d => setPayrollFormulas(d.formulas || []))
+      .catch(console.error);
+  };
+
   useEffect(() => {
     if (!isAdmin) return;
     fetchAllAdminData();
@@ -283,6 +299,7 @@ function AdminPortal() {
     fetchDashboardCharts();
     fetchPayrollData();
     fetchSalaryStatement(payrollMonth);
+    fetchPayrollFormulas();
   }, [token, isAdmin]);
 
   useEffect(() => {
@@ -296,6 +313,7 @@ function AdminPortal() {
     if (activeTab === 'update-payroll' || activeTab === 'process-payroll' || activeTab === 'salary-statement') {
       fetchPayrollData();
       fetchSalaryStatement(payrollMonth);
+      fetchPayrollFormulas();
     }
 
     // Auto-audit payroll views (Process Payroll, Update Payroll Data, Salary Statement)
@@ -687,6 +705,87 @@ function AdminPortal() {
     } finally {
       setProcessingPayroll(false);
     }
+  };
+
+  const toggleFormulaEmp = (empId) => {
+    setFormulaEmpIds(prev => {
+      if (empId === 'ALL') {
+        return prev.includes('ALL') ? [] : ['ALL'];
+      }
+      const withoutAll = prev.filter(id => id !== 'ALL');
+      return withoutAll.includes(empId)
+        ? withoutAll.filter(id => id !== empId)
+        : [...withoutAll, empId];
+    });
+  };
+
+  const handleSaveFormula = async (e) => {
+    e.preventDefault();
+    if (!formulaExpression.trim()) {
+      setBannerMsg({ type: 'error', text: 'Please enter a Net Pay formula expression.' });
+      return;
+    }
+    if (formulaEmpIds.length === 0) {
+      setBannerMsg({ type: 'error', text: 'Please select at least one employee for this formula.' });
+      return;
+    }
+    setSavingFormula(true);
+    setBannerMsg({ type: '', text: '' });
+    try {
+      const res = await fetch('/api/admin/payroll/formulas', {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: formulaId || undefined,
+          name: formulaName.trim() || undefined,
+          expression: formulaExpression.trim(),
+          employee_ids: formulaEmpIds,
+          month: payrollMonth
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setBannerMsg({ type: 'error', text: data.error || 'Failed to save formula.' });
+        return;
+      }
+      setPayrollFormulas(data.formulas || []);
+      setFormulaId('');
+      setFormulaName('');
+      setFormulaEmpIds([]);
+      setBannerMsg({
+        type: 'success',
+        text: `Applied formula "${data.formula.expression}" to ${data.formula.employee_ids.includes('ALL') ? 'All Employees' : `${data.formula.employee_ids.length} employee(s)`}.`
+      });
+      fetchSalaryStatement(payrollMonth);
+    } finally {
+      setSavingFormula(false);
+    }
+  };
+
+  const handleDeleteFormula = async (id) => {
+    const res = await fetch(`/api/admin/payroll/formulas/${id}?month=${payrollMonth}`, {
+      method: 'DELETE',
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    const data = await res.json();
+    if (res.ok) {
+      setPayrollFormulas(data.formulas || []);
+      if (formulaId === id) {
+        setFormulaId('');
+        setFormulaName('');
+        setFormulaExpression('gross - pf - tds');
+        setFormulaEmpIds([]);
+      }
+      setBannerMsg({ type: 'success', text: 'Formula removed and Net Pay recalculated.' });
+      fetchSalaryStatement(payrollMonth);
+    }
+  };
+
+  const handleEditFormula = (f) => {
+    setFormulaId(f.id);
+    setFormulaName(f.name || '');
+    setFormulaExpression(f.expression || '');
+    setFormulaEmpIds(Array.isArray(f.employee_ids) ? f.employee_ids : []);
   };
 
   const handleDownloadStatementCsv = () => {
@@ -2595,6 +2694,201 @@ function AdminPortal() {
               </div>
             </div>
 
+            {/* Net Pay Formula Bar */}
+            <div className="admin-card-box" style={{ marginBottom: '18px', borderLeft: '4px solid #2563eb' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '10px' }}>
+                <div>
+                  <strong style={{ fontSize: '14px', color: '#1e293b' }}>fx Net Pay Formula Bar</strong>
+                  <span style={{ fontSize: '12px', color: '#64748b', marginLeft: '10px' }}>
+                    Create &amp; apply custom Net Pay formulas to specific employees or groups
+                  </span>
+                </div>
+                {formulaId && (
+                  <button
+                    type="button"
+                    className="dir-btn"
+                    onClick={() => {
+                      setFormulaId('');
+                      setFormulaName('');
+                      setFormulaExpression('gross - pf - tds');
+                      setFormulaEmpIds([]);
+                    }}
+                  >
+                    Cancel Edit
+                  </button>
+                )}
+              </div>
+
+              <form onSubmit={handleSaveFormula}>
+                <div style={{ display: 'grid', gridTemplateColumns: '180px 1fr auto', gap: '10px', alignItems: 'center', marginBottom: '10px' }}>
+                  <input
+                    type="text"
+                    placeholder="Rule Name (e.g. Tech Bonus)"
+                    value={formulaName}
+                    onChange={(e) => setFormulaName(e.target.value)}
+                    className="greythr-input"
+                  />
+                  <div style={{ display: 'flex', alignItems: 'center', background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '0 10px' }}>
+                    <span style={{ fontWeight: '700', color: '#2563eb', marginRight: '8px', fontFamily: 'monospace' }}>fx =</span>
+                    <input
+                      type="text"
+                      placeholder="e.g. gross - pf - tds or basic + hra + special - (gross * 0.05)"
+                      value={formulaExpression}
+                      onChange={(e) => setFormulaExpression(e.target.value)}
+                      style={{ border: 'none', background: 'transparent', width: '100%', padding: '8px 0', fontFamily: 'monospace', fontSize: '13px', outline: 'none' }}
+                    />
+                  </div>
+                  <button type="submit" className="greythr-blue-btn" disabled={savingFormula}>
+                    {savingFormula ? 'Applying...' : formulaId ? 'Update Formula' : 'Apply Formula'}
+                  </button>
+                </div>
+
+                {/* Clickable Variables */}
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center', marginBottom: '12px' }}>
+                  <span style={{ fontSize: '11px', color: '#64748b', fontWeight: '600' }}>Insert variable:</span>
+                  {['gross', 'basic', 'hra', 'special', 'pf', 'tds', 'deductions', 'ctc', 'paid_days', 'total_days', 'lop'].map(v => (
+                    <button
+                      key={v}
+                      type="button"
+                      onClick={() => setFormulaExpression(prev => (prev ? `${prev} ${v}` : v))}
+                      style={{
+                        fontSize: '11px',
+                        fontFamily: 'monospace',
+                        padding: '2px 8px',
+                        borderRadius: '4px',
+                        border: '1px solid #cbd5e1',
+                        background: '#f1f5f9',
+                        color: '#0f172a',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      {v}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Employee Selector for this Formula */}
+                <div style={{ border: '1px solid #e2e8f0', borderRadius: '6px', padding: '10px', background: '#f8fafc' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '8px' }}>
+                    <strong style={{ fontSize: '12px', color: '#334155' }}>
+                      Select Employees ({formulaEmpIds.includes('ALL') ? 'All Employees' : `${formulaEmpIds.length} selected`})
+                    </strong>
+                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                      <input
+                        type="text"
+                        placeholder="Search employee..."
+                        value={formulaEmpSearch}
+                        onChange={(e) => setFormulaEmpSearch(e.target.value)}
+                        className="greythr-input"
+                        style={{ width: '180px', padding: '4px 8px', fontSize: '12px' }}
+                      />
+                      <button type="button" className="dir-btn" onClick={() => toggleFormulaEmp('ALL')}>
+                        {formulaEmpIds.includes('ALL') ? 'Unselect All' : 'All Employees'}
+                      </button>
+                      <button type="button" className="dir-btn" onClick={() => setFormulaEmpIds([])}>
+                        Clear
+                      </button>
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: '6px', maxHeight: '140px', overflowY: 'auto' }}>
+                    {(employees || [])
+                      .filter(emp => emp.employment_status !== 'Separated')
+                      .filter(emp => {
+                        const q = formulaEmpSearch.trim().toLowerCase();
+                        return !q || emp.name.toLowerCase().includes(q) || emp.employee_id.toLowerCase().includes(q);
+                      })
+                      .map(emp => {
+                        const checked = formulaEmpIds.includes('ALL') || formulaEmpIds.includes(emp.employee_id);
+                        return (
+                          <label
+                            key={emp.employee_id}
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '6px',
+                              fontSize: '12px',
+                              padding: '4px 6px',
+                              borderRadius: '4px',
+                              background: checked ? '#dbeafe' : '#ffffff',
+                              border: `1px solid ${checked ? '#93c5fd' : '#e2e8f0'}`,
+                              cursor: 'pointer'
+                            }}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => toggleFormulaEmp(emp.employee_id)}
+                            />
+                            <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                              {emp.name} <span style={{ color: '#64748b', fontSize: '11px' }}>#{emp.employee_id}</span>
+                            </span>
+                          </label>
+                        );
+                      })}
+                  </div>
+                </div>
+              </form>
+
+              {/* Active Formula Rules */}
+              {payrollFormulas.length > 0 && (
+                <div style={{ marginTop: '12px', paddingTop: '10px', borderTop: '1px solid #e2e8f0' }}>
+                  <div style={{ fontSize: '12px', fontWeight: '700', color: '#334155', marginBottom: '6px' }}>
+                    Active Formulas ({payrollFormulas.length})
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                    {payrollFormulas.map(f => (
+                      <div
+                        key={f.id}
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          flexWrap: 'wrap',
+                          gap: '8px',
+                          padding: '8px 10px',
+                          background: '#f1f5f9',
+                          borderRadius: '6px',
+                          fontSize: '12px'
+                        }}
+                      >
+                        <div>
+                          <strong>{f.name}</strong>:{' '}
+                          <code style={{ background: '#e2e8f0', padding: '2px 6px', borderRadius: '4px', color: '#1d4ed8' }}>
+                            {f.expression}
+                          </code>
+                          <span style={{ color: '#475569', marginLeft: '10px' }}>
+                            Applied to:{' '}
+                            {f.employee_ids.includes('ALL')
+                              ? 'All Employees'
+                              : f.employee_ids
+                                  .map(id => {
+                                    const found = employees.find(e => e.employee_id === id);
+                                    return found ? `${found.name} (#${id})` : `#${id}`;
+                                  })
+                                  .join(', ')}
+                          </span>
+                        </div>
+                        <div style={{ display: 'flex', gap: '6px' }}>
+                          <button type="button" className="dir-btn" onClick={() => handleEditFormula(f)}>
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            className="dir-btn"
+                            style={{ color: '#dc2626', borderColor: '#fecaca' }}
+                            onClick={() => handleDeleteFormula(f.id)}
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
             {statementData && (
               <>
                 <div className="att-metrics-grid">
@@ -2632,6 +2926,7 @@ function AdminPortal() {
                         <th>LOP</th>
                         <th>Gross Pay</th>
                         <th>Deductions (PF + TDS)</th>
+                        <th>Net Pay Formula</th>
                         <th>Net Pay</th>
                         <th>Status</th>
                       </tr>
@@ -2645,6 +2940,15 @@ function AdminPortal() {
                           <td>{r.lop_days}</td>
                           <td>₹{r.gross_pay.toLocaleString('en-IN')}</td>
                           <td>₹{r.total_deduction.toLocaleString('en-IN')}</td>
+                          <td>
+                            {r.net_pay_formula ? (
+                              <code style={{ fontSize: '11px', background: '#eff6ff', color: '#1d4ed8', padding: '2px 6px', borderRadius: '4px' }}>
+                                {r.net_pay_formula}
+                              </code>
+                            ) : (
+                              <span style={{ fontSize: '11px', color: '#94a3b8' }}>Default</span>
+                            )}
+                          </td>
                           <td><strong>₹{r.net_pay.toLocaleString('en-IN')}</strong></td>
                           <td>
                             <span className={`status-chip ${r.status === 'Processed' ? 'approved' : 'pending'}`}>

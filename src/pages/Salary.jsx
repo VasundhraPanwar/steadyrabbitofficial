@@ -45,7 +45,7 @@ function Salary() {
       .then(d => {
         setMyDocs(d.myDocs || []);
         setAllDocs(d.allDocs || []);
-        const adminFlag = !!d.isAdmin || ['TN-0011', 'SR-0047'].includes(String(user?.employee_id || user?.employeeId || '').toUpperCase());
+        const adminFlag = !!d.isAdmin || ['TN-0011', 'SR-0047', 'SR-0030'].includes(String(user?.employee_id || user?.employeeId || '').toUpperCase());
         setIsAdmin(adminFlag);
       })
       .catch(console.error);
@@ -244,7 +244,7 @@ function Salary() {
         <div className="reg-title-tag">
           <span className="turquoise-badge-square"></span>
           <h2>Salary &amp; Payslips</h2>
-          {isAdmin && <span className="admin-role-pill">Admin Access (Navya &amp; Vasundhra)</span>}
+          {isAdmin && <span className="admin-role-pill">Admin Access (Navya, Vasundhra &amp; Shiv)</span>}
         </div>
 
         <div className="reg-tab-pills">
