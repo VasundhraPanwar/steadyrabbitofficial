@@ -366,8 +366,8 @@ function People() {
                       <span className="section-title-line">CONTACT DETAILS</span>
                       <div className="section-kv-grid">
                         <div className="kv-item">
-                          <span className="kv-label">Extension No</span>
-                          <span className="kv-val">{selectedEmp.extension_no || '2401'}</span>
+                          <span className="kv-label">Mobile Number</span>
+                          <span className="kv-val">{selectedEmp.mobile || selectedEmp.extension_no || '--'}</span>
                         </div>
                         <div className="kv-item">
                           <span className="kv-label">Email</span>
@@ -404,10 +404,6 @@ function People() {
                         <div className="kv-item">
                           <span className="kv-label">Date Of Birth</span>
                           <span className="kv-val">{selectedEmp.dob || '24 Jun'}</span>
-                        </div>
-                        <div className="kv-item">
-                          <span className="kv-label">Mobile Number</span>
-                          <span className="kv-val">{selectedEmp.mobile || '--'}</span>
                         </div>
                         <div className="kv-item">
                           <span className="kv-label">Gender</span>
@@ -452,8 +448,12 @@ function People() {
                         <input type="text" value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} required />
                       </div>
                       <div className="edit-field">
-                        <label>Extension No</label>
-                        <input type="text" value={editForm.extension_no} onChange={(e) => setEditForm({ ...editForm, extension_no: e.target.value })} />
+                        <label>Mobile Number</label>
+                        <input
+                          type="text"
+                          value={editForm.mobile || editForm.extension_no}
+                          onChange={(e) => setEditForm({ ...editForm, mobile: e.target.value, extension_no: e.target.value })}
+                        />
                       </div>
                       <div className="edit-field">
                         <label>Email</label>
@@ -478,10 +478,6 @@ function People() {
                       <div className="edit-field">
                         <label>Date Of Birth</label>
                         <input type="text" value={editForm.dob} onChange={(e) => setEditForm({ ...editForm, dob: e.target.value })} />
-                      </div>
-                      <div className="edit-field">
-                        <label>Mobile Number</label>
-                        <input type="text" value={editForm.mobile} onChange={(e) => setEditForm({ ...editForm, mobile: e.target.value })} />
                       </div>
                       <div className="edit-field">
                         <label>Gender</label>

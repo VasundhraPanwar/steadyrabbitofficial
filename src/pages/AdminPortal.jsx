@@ -2154,7 +2154,7 @@ function AdminPortal() {
 
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '10px', fontSize: '12.5px', marginTop: '12px' }}>
                       <div><strong>Official Email:</strong> {emp.email || '--'}</div>
-                      <div><strong>Mobile:</strong> {emp.mobile || basic.mobileNumber || '--'}</div>
+                      <div><strong>Mobile Number:</strong> {emp.mobile || basic.mobileNumber || emp.extension_no || '--'}</div>
                       <div><strong>Date of Birth:</strong> {emp.dob || '--'}</div>
                       <div><strong>Gender:</strong> {emp.gender || basic.gender || '--'}</div>
                       <div><strong>Blood Group:</strong> {emp.blood_group || '--'}</div>
@@ -2164,7 +2164,6 @@ function AdminPortal() {
                       <div><strong>Department:</strong> {emp.department || '--'}</div>
                       <div><strong>Designation:</strong> {emp.designation || '--'}</div>
                       <div><strong>Attendance Scheme:</strong> {emp.attendance_scheme || '--'}</div>
-                      <div><strong>Extension No:</strong> {emp.extension_no || '--'}</div>
                       <div><strong>Father&apos;s Name:</strong> {emp.father_name || basic.fatherName || '--'}</div>
                       <div><strong>Spouse Name:</strong> {emp.spouse_name || basic.spouseName || '--'}</div>
                       <div><strong>Emergency Contact:</strong> {emp.emergency_contact_name || '--'} ({emp.emergency_contact || '--'})</div>

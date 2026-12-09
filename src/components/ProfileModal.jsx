@@ -169,12 +169,12 @@ function ProfileModal({ isOpen, isFirstTime, onClose }) {
           </div>
 
           <div className="edit-field">
-            <label>Extension No</label>
+            <label>Mobile Number</label>
             <input
               type="text"
-              value={form.extension_no}
-              onChange={(e) => setForm({ ...form, extension_no: e.target.value })}
-              placeholder="e.g. 2447"
+              value={form.mobile || form.extension_no}
+              onChange={(e) => setForm({ ...form, mobile: e.target.value, extension_no: e.target.value })}
+              placeholder="e.g. +91 9876543210"
             />
           </div>
 
@@ -235,16 +235,6 @@ function ProfileModal({ isOpen, isFirstTime, onClose }) {
               value={form.dob}
               onChange={(e) => setForm({ ...form, dob: e.target.value })}
               placeholder="e.g. 17 Nov"
-            />
-          </div>
-
-          <div className="edit-field">
-            <label>Mobile Number</label>
-            <input
-              type="text"
-              value={form.mobile}
-              onChange={(e) => setForm({ ...form, mobile: e.target.value })}
-              placeholder="e.g. +91 9876543210"
             />
           </div>
 
