@@ -824,7 +824,7 @@ function AdminPortal() {
               className={`admin-nav-pill ${activeTab === 'leave-overview' ? 'active' : ''}`}
               onClick={() => { stopSalaryInspection(); setActiveTab('leave-overview'); }}
             >
-              Leave Overview
+              Leave Granted
             </button>
             <button
               className={`admin-nav-pill ${activeTab === 'add-employee' ? 'active' : ''}`}
@@ -943,7 +943,7 @@ function AdminPortal() {
                     </div>
                     <div className="fav-tile tile-blue" onClick={() => setActiveTab('leave-overview')}>
                       <div className="fav-icon">📅</div>
-                      <span>Leave Overview</span>
+                      <span>Leave Granted</span>
                     </div>
                     <div className="fav-tile tile-peach" onClick={() => setActiveTab('process-payroll')}>
                       <div className="fav-icon">🛢️</div>
@@ -2469,10 +2469,10 @@ function AdminPortal() {
               })}
             </div>
 
-            {/* Employee Leave Balance & Status Table (12 - Taken = Remaining/12) */}
+            {/* Employee Leave Granted & Status Table (10 - 0.83 per leave taken) */}
             <div className="admin-card-box" style={{ marginBottom: '18px' }}>
               <div className="ov-card-header">
-                <strong>Employee Leave Balance &amp; Status (Quota: 12 Leaves)</strong>
+                <strong>Employee Leave Granted &amp; Status (Quota: 10 Leaves, -0.83 per leave)</strong>
                 <select
                   value={leaveCategoryFilter}
                   onChange={(e) => setLeaveCategoryFilter(e.target.value)}

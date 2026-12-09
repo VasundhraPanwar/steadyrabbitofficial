@@ -1979,8 +1979,9 @@ class DatabaseStore {
     const employeeLeaveStatuses = activeEmps.map(emp => {
       const empLeaves = allLeaves.filter(l => l.employee_id === emp.employee_id);
       const takenDays = empLeaves.reduce((s, l) => s + (Number(l.days) || 1), 0);
-      const quota = 12;
-      const remainingDays = Math.max(0, quota - takenDays);
+      const quota = 10;
+      const deducted = Number((takenDays * 0.83).toFixed(2));
+      const remainingDays = Math.max(0, Number((quota - deducted).toFixed(2)));
       return {
         employee_id: emp.employee_id,
         name: emp.name,
@@ -1988,9 +1989,10 @@ class DatabaseStore {
         designation: emp.designation || '',
         quota,
         takenDays,
+        deducted,
         remainingDays,
         leaveBalanceLabel: `${remainingDays}/${quota}`,
-        formulaLabel: takenDays > 0 ? `12 - ${takenDays} = (${remainingDays}/${quota})` : `${quota}/${quota}`
+        formulaLabel: takenDays > 0 ? `10 - ${deducted} = (${remainingDays}/${quota})` : `${quota}/${quota}`
       };
     });
 
