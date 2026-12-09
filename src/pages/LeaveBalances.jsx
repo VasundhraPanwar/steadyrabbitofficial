@@ -20,7 +20,7 @@ function LeaveBalances() {
 
       <div className="balance-grid">
         {balances.map(b => {
-          const available = b.total - b.used - b.pending;
+          const available = Math.max(0, Number((b.total - b.used - b.pending).toFixed(2)));
           const usedPercent = b.total > 0 ? Math.round((b.used / b.total) * 100) : 0;
           
           return (

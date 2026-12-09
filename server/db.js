@@ -69,7 +69,7 @@ const MANAGERS_LIST = [
 ];
 
 const INITIAL_LEAVE_TYPES = [
-  { id: 1, name: 'Casual Leave', code: 'CL', default_balance: 12 },
+  { id: 1, name: 'Casual Leave', code: 'CL', default_balance: 10 },
   { id: 2, name: 'Sick Leave', code: 'SL', default_balance: 6 },
   { id: 3, name: 'Earned Leave', code: 'EL', default_balance: 15 },
   { id: 4, name: 'Compensatory Off', code: 'CO', default_balance: 0 },
@@ -299,6 +299,22 @@ class DatabaseStore {
         if (!this.data.regularizations) this.data.regularizations = INITIAL_REGULARIZATIONS;
         if (!this.data.leave_requests || this.data.leave_requests.length === 0) {
           this.data.leave_requests = INITIAL_LEAVE_REQUESTS;
+        }
+        // Grant 10 Casual Leaves initially and normalize leave_balances precision
+        if (Array.isArray(this.data.leave_types)) {
+          const clType = this.data.leave_types.find(t => t.id === 1);
+          if (clType && clType.default_balance === 12) {
+            clType.default_balance = 10;
+          }
+        }
+        if (Array.isArray(this.data.leave_balances)) {
+          for (const b of this.data.leave_balances) {
+            if (b.leave_type_id === 1 && b.total === 12) {
+              b.total = 10;
+            }
+            if (typeof b.used === 'number') b.used = Number(b.used.toFixed(2));
+            if (typeof b.pending === 'number') b.pending = Number(b.pending.toFixed(2));
+          }
         }
         if (!this.data.holidays || this.data.holidays.length < 15) {
           this.data.holidays = [...INITIAL_HOLIDAYS_2026, ...INITIAL_HOLIDAYS_2027];
@@ -553,6 +569,9 @@ class DatabaseStore {
         const lt = this.data.leave_types.find(t => t.id === b.leave_type_id) || {};
         return {
           ...b,
+          total: Number((b.total || 0).toFixed(2)),
+          used: Number((b.used || 0).toFixed(2)),
+          pending: Number((b.pending || 0).toFixed(2)),
           leave_type_name: lt.name,
           leave_type_code: lt.code
         };
@@ -615,7 +634,8 @@ class DatabaseStore {
       b => b.employee_id === reqData.employee_id && b.leave_type_id === Number(reqData.leave_type_id)
     );
     if (balance) {
-      balance.pending = (balance.pending || 0) + diffDays;
+      const deducted = Number((diffDays * 0.83).toFixed(2));
+      balance.pending = Number(((balance.pending || 0) + deducted).toFixed(2));
     }
 
     this.save();
@@ -652,8 +672,9 @@ class DatabaseStore {
     );
     if (balance) {
       const days = req.days || 1;
-      balance.pending = Math.max(0, (balance.pending || 0) - days);
-      balance.used = (balance.used || 0) + days;
+      const deducted = Number((days * 0.83).toFixed(2));
+      balance.pending = Math.max(0, Number(((balance.pending || 0) - deducted).toFixed(2)));
+      balance.used = Number(((balance.used || 0) + deducted).toFixed(2));
     }
 
     this.save();
@@ -675,7 +696,8 @@ class DatabaseStore {
     );
     if (balance) {
       const days = req.days || 1;
-      balance.pending = Math.max(0, (balance.pending || 0) - days);
+      const deducted = Number((days * 0.83).toFixed(2));
+      balance.pending = Math.max(0, Number(((balance.pending || 0) - deducted).toFixed(2)));
     }
 
     this.save();
