@@ -645,7 +645,10 @@
       "extension_no": "9223",
       "starred": false,
       "profile_completed": true,
-      "mobile": ""
+      "mobile": "",
+      "gender": "",
+      "blood_group": "",
+      "address": ""
     },
     {
       "id": 44,
@@ -1031,6 +1034,175 @@
       "photo": null,
       "starred": false,
       "profile_completed": false
+    },
+    {
+      "id": 51,
+      "employee_id": "1188",
+      "name": "1188",
+      "email": "1188.1188@steadyrabbit.in",
+      "password": null,
+      "is_password_set": 0,
+      "department": "Engineering & Product",
+      "designation": "Software Associate",
+      "location": "Delhi",
+      "company": "Steady Rabbit",
+      "attendance_scheme": "10:00 AM to 07:00 PM (GEN1)",
+      "division": "",
+      "cost_center": "",
+      "grade": "",
+      "dob": "",
+      "extension_no": "2451",
+      "date_of_joining": "2026-12-10",
+      "employment_status": "Probation",
+      "mobile": "",
+      "gender": "",
+      "emergency_contact_name": "",
+      "emergency_contact": "",
+      "father_name": "",
+      "spouse_name": "",
+      "address": "",
+      "onboarding_pending": true,
+      "send_bgv": true,
+      "bgv_status": "Pending",
+      "bgv_submitted_at": null,
+      "bgv_data": null,
+      "onboarding_details": {
+        "basic": {
+          "series": "SR-"
+        },
+        "position": {}
+      },
+      "photo": null,
+      "starred": false,
+      "profile_completed": false
+    },
+    {
+      "id": 52,
+      "employee_id": "SR1144",
+      "name": "jane",
+      "email": "jane@steadyrabbit.in",
+      "password": "$2a$10$9Df.nbHzuEwtYZ.43Qkuvu0L.56kFo8JX0GQRZRhX2qs0LW0ouUqi",
+      "is_password_set": 1,
+      "department": "Engineering & Product",
+      "designation": "Software Associate",
+      "location": "Delhi",
+      "company": "Steady Rabbit",
+      "attendance_scheme": "10:00 AM to 07:00 PM (GEN1)",
+      "division": "Operations",
+      "cost_center": "CC-OPS-02",
+      "grade": "G1 - Executive",
+      "dob": "2009-02-13",
+      "extension_no": "2452",
+      "date_of_joining": "2026-12-10",
+      "employment_status": "Probation",
+      "mobile": "",
+      "gender": "Female",
+      "emergency_contact_name": "",
+      "emergency_contact": "",
+      "father_name": "",
+      "spouse_name": "",
+      "address": "",
+      "onboarding_pending": false,
+      "send_bgv": true,
+      "bgv_status": "Pending",
+      "bgv_submitted_at": null,
+      "bgv_data": {
+        "aadhaarFront": {
+          "fileName": "Timesheet Report - Syren Technologies Private Limited (11) (1).pdf",
+          "fileType": "application/pdf",
+          "fileSize": 11327,
+          "fileData": "data:application/pdf;base64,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ago8PC9CYXNlRm9udC9IZWx2ZXRpY2EvRW5jb2RpbmcvV2luQW5zaUVuY29kaW5nL1N1YnR5cGUvVHlwZTEvVHlwZS9Gb250Pj4KZW5kb2JqCjIgMCBvYmoKPDwvQ291bnQgMi9LaWRzWzQgMCBSIDggMCBSXS9UeXBlL1BhZ2VzPj4KZW5kb2JqCnhyZWYKMCAxMAowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMTA0NjIgMDAwMDAgbiAKMDAwMDAxMDg4MiAwMDAwMCBuIAowMDAwMDEwNTA3IDAwMDAwIG4gCjAwMDAwMDY0NjcgMDAwMDAgbiAKMDAwMDAwMDAxNSAwMDAwMCBuIAowMDAwMDEwNzAxIDAwMDAwIG4gCjAwMDAwMTA3OTQgMDAwMDAgbiAKMDAwMDAxMDMyOSAwMDAwMCBuIAowMDAwMDA2NjA5IDAwMDAwIG4gCnRyYWlsZXIKPDwvSUQgWzxjMTVjYmE2NGZjMmY3MzBhOTU2ZTZlMmU1OTFlZWViYz48YzE1Y2JhNjRmYzJmNzMwYTk1NmU2ZTJlNTkxZWVlYmM+XS9JbmZvIDMgMCBSL1Jvb3QgMSAwIFIvU2l6ZSAxMD4+CiVpVGV4dC1Db3JlLTcuMi4yCiVpVGV4dC1wZGZIVE1MLTQuMC4yCnN0YXJ0eHJlZgoxMDkzOQolJUVPRgo="
+        },
+        "aadhaarBack": null,
+        "panFront": null,
+        "panBack": null,
+        "passportPhoto": null,
+        "residentialAddress": "",
+        "currentAddress": "",
+        "state": "",
+        "pinCode": "",
+        "tenthMarksheet": null,
+        "twelfthMarksheet": null,
+        "graduationMarksheet": null,
+        "postGraduationMarksheet": null,
+        "scannedSignature": null,
+        "prevCompanyName": "",
+        "prevEmployeeId": "",
+        "prevCompanyAddress": "",
+        "employerPhone": "",
+        "remuneration": "",
+        "prevCityStatePostal": "",
+        "jobTitle": "",
+        "reasonForLeaving": "",
+        "supervisorName": "",
+        "supervisorTitle": "",
+        "supervisorPhone": "",
+        "supervisorEmail": "",
+        "hrName": "",
+        "hrPhone": "",
+        "hrEmail": "",
+        "descriptionOfDuties": "",
+        "salarySlip1": null,
+        "salarySlip2": null,
+        "salarySlip3": null
+      },
+      "onboarding_details": {
+        "basic": {
+          "series": "SR-",
+          "aadhaarNumber": "1111111",
+          "gender": "Female",
+          "probationPeriod": "90",
+          "referredBy": "",
+          "mobileNumber": "",
+          "emergencyContactName": "",
+          "emergencyContactNumber": "",
+          "fatherName": "",
+          "spouseName": ""
+        },
+        "position": {
+          "company": "Steady Rabbit",
+          "location": "Delhi",
+          "attendanceScheme": "10:00 AM to 07:00 PM (GEN1)",
+          "division": "",
+          "costCenter": "",
+          "grade": "",
+          "designation": "Software Associate",
+          "department": "Engineering & Product"
+        },
+        "vendorOrClientType": "vendor",
+        "vendorClient": {
+          "vendorOrClientName": "abc",
+          "contactPersonName": "",
+          "contactPersonDesignation": "",
+          "phoneNumber": "",
+          "emailAddress": "",
+          "registeredOfficeAddress": "",
+          "vendorBank": "",
+          "vendorAccountHolderName": "",
+          "vendorIfscCode": "",
+          "clientBank": "",
+          "clientDetails": "",
+          "clientAccountHolderName": "",
+          "clientIfscCode": "",
+          "swift": "",
+          "registrationLegalDetails": "",
+          "panNumber": "",
+          "gstNumber": "",
+          "tanNumber": "",
+          "msmeNumber": "",
+          "cinNumber": ""
+        },
+        "payment": {
+          "paymentType": "Bank Transfer",
+          "bankName": "abc",
+          "accountNumber": "123",
+          "ifscCode": "124"
+        }
+      },
+      "photo": null,
+      "starred": false,
+      "profile_completed": true,
+      "bgv_remind_later": true
     }
   ],
   "leave_types": [
@@ -3467,6 +3639,102 @@
     {
       "id": 300,
       "employee_id": "123",
+      "leave_type_id": 6,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 301,
+      "employee_id": "1188",
+      "leave_type_id": 1,
+      "total": 12,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 302,
+      "employee_id": "1188",
+      "leave_type_id": 2,
+      "total": 6,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 303,
+      "employee_id": "1188",
+      "leave_type_id": 3,
+      "total": 15,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 304,
+      "employee_id": "1188",
+      "leave_type_id": 4,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 305,
+      "employee_id": "1188",
+      "leave_type_id": 5,
+      "total": 2,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 306,
+      "employee_id": "1188",
+      "leave_type_id": 6,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 307,
+      "employee_id": "SR1144",
+      "leave_type_id": 1,
+      "total": 12,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 308,
+      "employee_id": "SR1144",
+      "leave_type_id": 2,
+      "total": 6,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 309,
+      "employee_id": "SR1144",
+      "leave_type_id": 3,
+      "total": 15,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 310,
+      "employee_id": "SR1144",
+      "leave_type_id": 4,
+      "total": 0,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 311,
+      "employee_id": "SR1144",
+      "leave_type_id": 5,
+      "total": 2,
+      "used": 0,
+      "pending": 0
+    },
+    {
+      "id": 312,
+      "employee_id": "SR1144",
       "leave_type_id": 6,
       "total": 0,
       "used": 0,
@@ -8350,6 +8618,150 @@
   "separations": [],
   "salary_view_logs": [
     {
+      "id": 31,
+      "target_employee_id": "SR-0005",
+      "target_employee_name": "Aastha Dhanai",
+      "viewer_id": "SR-0047",
+      "viewer_name": "Vasundhra Panwar",
+      "action": "Admin Inspected Salary Data",
+      "doc_title": "Salary Records & Payslips",
+      "duration_seconds": 20,
+      "viewed_at": "2026-12-09T19:31:12.925Z",
+      "last_updated": "2026-12-09T19:31:33.221Z"
+    },
+    {
+      "id": 30,
+      "target_employee_id": "ALL_EMPLOYEES",
+      "target_employee_name": "All Employees (Payroll Register)",
+      "viewer_id": "SR-0047",
+      "viewer_name": "Vasundhra Panwar",
+      "action": "Admin Viewed Process Payroll",
+      "doc_title": "Process Payroll (2026-12)",
+      "duration_seconds": 6,
+      "viewed_at": "2026-12-09T19:31:04.620Z",
+      "last_updated": "2026-12-09T19:31:11.116Z"
+    },
+    {
+      "id": 29,
+      "target_employee_id": "ALL_EMPLOYEES",
+      "target_employee_name": "All Employees (Payroll Register)",
+      "viewer_id": "SR-0047",
+      "viewer_name": "Vasundhra Panwar",
+      "action": "Admin Viewed Salary Statement",
+      "doc_title": "Monthly Salary Statement (2026-12)",
+      "duration_seconds": 4,
+      "viewed_at": "2026-12-09T19:28:38.042Z",
+      "last_updated": "2026-12-09T19:28:41.895Z"
+    },
+    {
+      "id": 28,
+      "target_employee_id": "ALL_EMPLOYEES",
+      "target_employee_name": "All Employees (Payroll Register)",
+      "viewer_id": "SR-0047",
+      "viewer_name": "Vasundhra Panwar",
+      "action": "Admin Viewed Update Payroll Data",
+      "doc_title": "All Employee Salary Structures",
+      "duration_seconds": 3,
+      "viewed_at": "2026-12-09T19:28:34.869Z",
+      "last_updated": "2026-12-09T19:28:37.986Z"
+    },
+    {
+      "id": 27,
+      "target_employee_id": "ALL_EMPLOYEES",
+      "target_employee_name": "All Employees (Payroll Register)",
+      "viewer_id": "SR-0047",
+      "viewer_name": "Vasundhra Panwar",
+      "action": "Admin Viewed Process Payroll",
+      "doc_title": "Process Payroll (2026-12)",
+      "duration_seconds": 4,
+      "viewed_at": "2026-12-09T19:28:30.395Z",
+      "last_updated": "2026-12-09T19:28:34.842Z"
+    },
+    {
+      "id": 26,
+      "target_employee_id": "TN-0002",
+      "target_employee_name": "A Nikhil Naresh",
+      "viewer_id": "SR-0047",
+      "viewer_name": "Vasundhra Panwar",
+      "action": "Admin Viewed / Editing Payroll Data",
+      "doc_title": "Update Payroll Data (#TN-0002)",
+      "duration_seconds": 4,
+      "viewed_at": "2026-12-09T19:25:57.247Z",
+      "last_updated": "2026-12-09T19:26:01.513Z"
+    },
+    {
+      "id": 25,
+      "target_employee_id": "ALL_EMPLOYEES",
+      "target_employee_name": "All Employees (Payroll Register)",
+      "viewer_id": "SR-0047",
+      "viewer_name": "Vasundhra Panwar",
+      "action": "Admin Viewed Update Payroll Data",
+      "doc_title": "All Employee Salary Structures",
+      "duration_seconds": 4,
+      "viewed_at": "2026-12-09T19:25:53.196Z",
+      "last_updated": "2026-12-09T19:25:57.237Z"
+    },
+    {
+      "id": 24,
+      "target_employee_id": "ALL_EMPLOYEES",
+      "target_employee_name": "All Employees (Payroll Register)",
+      "viewer_id": "SR-0047",
+      "viewer_name": "Vasundhra Panwar",
+      "action": "Admin Viewed Process Payroll",
+      "doc_title": "Process Payroll (2026-12)",
+      "duration_seconds": 1,
+      "viewed_at": "2026-12-09T19:25:51.759Z",
+      "last_updated": "2026-12-09T19:25:53.164Z"
+    },
+    {
+      "id": 23,
+      "target_employee_id": "ALL_EMPLOYEES",
+      "target_employee_name": "All Employees (Payroll Register)",
+      "viewer_id": "SR-0047",
+      "viewer_name": "Vasundhra Panwar",
+      "action": "Admin Viewed Salary Statement",
+      "doc_title": "Monthly Salary Statement (2026-12)",
+      "duration_seconds": 6,
+      "viewed_at": "2026-12-09T19:25:45.877Z",
+      "last_updated": "2026-12-09T19:25:51.732Z"
+    },
+    {
+      "id": 22,
+      "target_employee_id": "ALL_EMPLOYEES",
+      "target_employee_name": "All Employees (Payroll Register)",
+      "viewer_id": "SR-0047",
+      "viewer_name": "Vasundhra Panwar",
+      "action": "Admin Viewed Salary Statement",
+      "doc_title": "Monthly Salary Statement (2026-12)",
+      "duration_seconds": 16,
+      "viewed_at": "2026-12-09T19:20:30.251Z",
+      "last_updated": "2026-12-09T19:20:46.439Z"
+    },
+    {
+      "id": 21,
+      "target_employee_id": "ALL_EMPLOYEES",
+      "target_employee_name": "All Employees (Payroll Register)",
+      "viewer_id": "SR-0047",
+      "viewer_name": "Vasundhra Panwar",
+      "action": "Admin Viewed Update Payroll Data",
+      "doc_title": "All Employee Salary Structures",
+      "duration_seconds": 1,
+      "viewed_at": "2026-12-09T19:20:29.436Z",
+      "last_updated": "2026-12-09T19:20:30.217Z"
+    },
+    {
+      "id": 20,
+      "target_employee_id": "ALL_EMPLOYEES",
+      "target_employee_name": "All Employees (Payroll Register)",
+      "viewer_id": "SR-0047",
+      "viewer_name": "Vasundhra Panwar",
+      "action": "Admin Viewed Process Payroll",
+      "doc_title": "Process Payroll (2026-12)",
+      "duration_seconds": 2,
+      "viewed_at": "2026-12-09T19:20:26.855Z",
+      "last_updated": "2026-12-09T19:20:29.408Z"
+    },
+    {
       "id": 19,
       "target_employee_id": "ALL_EMPLOYEES",
       "target_employee_name": "All Employees (Payroll Register)",
@@ -8576,7 +8988,20 @@
       "last_updated": "2026-12-08T18:48:59.283Z"
     }
   ],
-  "payroll_profiles": {},
+  "payroll_profiles": {
+    "SR1144": {
+      "monthly_ctc": 40000,
+      "basic": 20000,
+      "hra": 8000,
+      "special_allowance": 12000,
+      "pf_deduction": 1800,
+      "tds_pt": 200,
+      "bank_name": "abc",
+      "account_number": "123",
+      "ifsc_code": "124",
+      "last_revised_date": "2026-12-10"
+    }
+  },
   "payroll_runs": {
     "2026-12": {
       "month": "2026-12",
@@ -9789,6 +10214,49 @@
       ]
     }
   },
-  "email_logs": [],
+  "email_logs": [
+    {
+      "id": 3,
+      "to": "hr@steadyrabbit.in",
+      "event_type": "ONBOARDING",
+      "employee_id": "SR1144",
+      "employee_name": "jane",
+      "subject": "[SteadyRabbit HR] Employee Onboarded / Registered: jane (#SR1144)",
+      "body": "Hello HR Team,\n\nA new employee account has been onboarded on SteadyRabbit Portal:\n- Name: jane\n- Employee ID: #SR1144\n- Email: sr1144.sr1144@steadyrabbit.in\n- Department: Engineering & Product\n- Date of Joining: 2026-12-10\n\nRegards,\nSteadyRabbit HR System",
+      "triggered_by": "SR1144",
+      "smtp_sent": false,
+      "status": "Logged / Dispatched to HR Queue",
+      "note": "SMTP credentials not configured; queued & logged in HR Notification Outbox",
+      "sent_at": "2026-12-09T19:06:19.619Z"
+    },
+    {
+      "id": 2,
+      "to": "hr@steadyrabbit.in",
+      "event_type": "ONBOARDING",
+      "employee_id": "SR1144",
+      "employee_name": "SR1144",
+      "subject": "[SteadyRabbit HR] New Employee Onboarded: SR1144 (#SR1144)",
+      "body": "Hello HR Team,\n\nA new employee has been onboarded:\n- Name: SR1144\n- Employee ID: #SR1144\n- Official Email: sr1144.sr1144@steadyrabbit.in\n- Company: Steady Rabbit\n- Location: Delhi\n- Department: Engineering & Product\n- Designation: Software Associate\n- Attendance Scheme: 10:00 AM to 07:00 PM (GEN1)\n- Date of Joining: 2026-12-10\n- Added By: Vasundhra Panwar (#SR-0047)\n\nRegards,\nSteadyRabbit HR Portal",
+      "triggered_by": "Vasundhra Panwar (#SR-0047)",
+      "smtp_sent": false,
+      "status": "Logged / Dispatched to HR Queue",
+      "note": "SMTP credentials not configured; queued & logged in HR Notification Outbox",
+      "sent_at": "2026-12-09T19:05:43.516Z"
+    },
+    {
+      "id": 1,
+      "to": "hr@steadyrabbit.in",
+      "event_type": "ONBOARDING",
+      "employee_id": "1188",
+      "employee_name": "1188",
+      "subject": "[SteadyRabbit HR] New Employee Onboarded: 1188 (#1188)",
+      "body": "Hello HR Team,\n\nA new employee has been onboarded:\n- Name: 1188\n- Employee ID: #1188\n- Official Email: 1188.1188@steadyrabbit.in\n- Company: Steady Rabbit\n- Location: Delhi\n- Department: Engineering & Product\n- Designation: Software Associate\n- Attendance Scheme: 10:00 AM to 07:00 PM (GEN1)\n- Date of Joining: 2026-12-10\n- Added By: Vasundhra Panwar (#SR-0047)\n\nRegards,\nSteadyRabbit HR Portal",
+      "triggered_by": "Vasundhra Panwar (#SR-0047)",
+      "smtp_sent": false,
+      "status": "Logged / Dispatched to HR Queue",
+      "note": "SMTP credentials not configured; queued & logged in HR Notification Outbox",
+      "sent_at": "2026-12-09T19:04:49.984Z"
+    }
+  ],
   "helpdesk_tickets": []
 }

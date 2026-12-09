@@ -21,6 +21,7 @@ function AdminPortal() {
   const [overviewMonth, setOverviewMonth] = useState(new Date().getMonth() + 1);
   const [overviewYear] = useState(new Date().getFullYear());
   const [overviewData, setOverviewData] = useState(null);
+  const [overviewInspectEmpId, setOverviewInspectEmpId] = useState('');
   const [hideEmpHelp, setHideEmpHelp] = useState(false);
   const [leaveCategoryFilter, setLeaveCategoryFilter] = useState('All');
 
@@ -96,21 +97,63 @@ function AdminPortal() {
   };
   const [empForm, setEmpForm] = useState(initialEmpForm);
 
+  const addDaysToIso = (isoDate, daysCount) => {
+    if (!isoDate) return '';
+    const d = new Date(`${isoDate}T00:00:00`);
+    if (Number.isNaN(d.getTime())) return '';
+    d.setDate(d.getDate() + (Number(daysCount) || 0));
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+
   // ================= SEPARATION STATE =================
   const [hideSepHelp, setHideSepHelp] = useState(false);
   const [sepEmpFilterType, setSepEmpFilterType] = useState('Current Employees');
   const [sepSearchText, setSepSearchText] = useState('');
   const [selectedSepEmp, setSelectedSepEmp] = useState(null);
   const [separations, setSeparations] = useState([]);
+  const todayIso = new Date().toISOString().split('T')[0];
   const [sepForm, setSepForm] = useState({
     separationMode: '',
     reason: '',
-    resignationDate: new Date().toISOString().split('T')[0],
-    lastWorkingDay: new Date().toISOString().split('T')[0],
+    resignationDate: todayIso,
+    lastWorkingDay: addDaysToIso(todayIso, 30),
     noticePeriod: '30',
     exitInterviewDone: false,
     remarks: ''
   });
+
+  // ================= EDIT EMPLOYEE (VENDOR / CLIENT & PAYMENT MODE) STATE =================
+  const initialEditEmpForm = {
+    vendorOrClientType: 'none', // 'none' | 'vendor' | 'client'
+    vendorOrClientName: '',
+    contactPersonName: '',
+    contactPersonDesignation: '',
+    phoneNumber: '',
+    emailAddress: '',
+    registeredOfficeAddress: '',
+    vendorBank: '',
+    vendorAccountHolderName: '',
+    vendorIfscCode: '',
+    clientBank: '',
+    clientDetails: '',
+    clientAccountHolderName: '',
+    clientIfscCode: '',
+    swift: '',
+    registrationLegalDetails: '',
+    panNumber: '',
+    gstNumber: '',
+    tanNumber: '',
+    msmeNumber: '',
+    cinNumber: '',
+    paymentType: 'Bank Transfer',
+    bankName: '',
+    accountNumber: '',
+    ifscCode: ''
+  };
+  const [editEmpId, setEditEmpId] = useState('');
+  const [editEmpStep, setEditEmpStep] = useState(1); // 1: Vendor/Client, 2: Payment Mode
+  const [editEmpForm, setEditEmpForm] = useState(initialEditEmpForm);
+  const [savingEditEmp, setSavingEditEmp] = useState(false);
 
   // ================= EMPLOYEE ACTIVITY STATE =================
   const getLocalToday = () => {
@@ -139,6 +182,9 @@ function AdminPortal() {
   const [payrollMonth, setPayrollMonth] = useState(getLocalToday().slice(0, 7));
   const [statementData, setStatementData] = useState(null);
   const [processingPayroll, setProcessingPayroll] = useState(false);
+  const [bgvList, setBgvList] = useState([]);
+  const [selectedBgvEmp, setSelectedBgvEmp] = useState(null);
+  const [sendBgv, setSendBgv] = useState(false);
 
   // ================= SALARY TRACKER STATE =================
   const [auditLogs, setAuditLogs] = useState([]);
@@ -178,6 +224,11 @@ function AdminPortal() {
     fetch('/api/admin/email-logs', { headers: { 'Authorization': `Bearer ${token}` } })
       .then(r => r.json())
       .then(d => setEmailLogs(d.logs || []))
+      .catch(console.error);
+
+    fetch('/api/admin/bgv', { headers: { 'Authorization': `Bearer ${token}` } })
+      .then(r => r.json())
+      .then(d => setBgvList(d.list || []))
       .catch(console.error);
   };
 
@@ -367,9 +418,8 @@ function AdminPortal() {
     e.preventDefault();
     setBannerMsg({ type: '', text: '' });
 
-    if (!empForm.company || !empForm.location || !empForm.attendanceScheme) {
-      setBannerMsg({ type: 'error', text: 'Company, Location, and Attendance Scheme in Step 2 are mandatory.' });
-      setWizardStep(2);
+    if (!empForm.employeeNo.trim()) {
+      setBannerMsg({ type: 'error', text: 'Employee Code / Employee No is required.' });
       return;
     }
 
@@ -378,7 +428,13 @@ function AdminPortal() {
       const res = await fetch('/api/admin/employees', {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify(empForm)
+        body: JSON.stringify({
+          series: empForm.series,
+          employeeNo: empForm.employeeNo,
+          name: empForm.name,
+          email: empForm.email,
+          sendBgv
+        })
       });
       const data = await res.json();
       if (!res.ok) {
@@ -388,10 +444,10 @@ function AdminPortal() {
 
       setBannerMsg({
         type: 'success',
-        text: `Employee ${data.employee.name} (#${data.employee.employee_id}) added to ${data.employee.company} (${data.employee.location})! Notification mail sent to hr@steadyrabbit.in.`
+        text: `Employee #${data.employee.employee_id} added!${sendBgv ? ' Background Verification form assigned.' : ''} Notification mail sent to hr@steadyrabbit.in.`
       });
       setEmpForm(initialEmpForm);
-      setWizardStep(1);
+      setSendBgv(false);
       fetchAllAdminData();
       fetchDashboardCharts();
     } catch (err) {
@@ -445,7 +501,75 @@ function AdminPortal() {
     if (res.ok) {
       setBannerMsg({ type: 'success', text: `Employee #${empId} reactivated.` });
       fetchAllAdminData();
-      fetchDashboardCharts();
+    }
+  };
+
+  // ================= EDIT EMPLOYEE (VENDOR/CLIENT & PAYMENT) HANDLERS =================
+  const handleSelectEditEmployee = (empId) => {
+    setEditEmpId(empId);
+    setEditEmpStep(1);
+    const emp = employees.find(e => e.employee_id === empId);
+    if (!emp) {
+      setEditEmpForm(initialEditEmpForm);
+      return;
+    }
+    const vc = emp.onboarding_details?.vendorClient || emp.onboarding_details?.position || {};
+    const pay = emp.onboarding_details?.payment || {};
+    setEditEmpForm({
+      vendorOrClientType: emp.onboarding_details?.vendorOrClientType || 'none',
+      vendorOrClientName: vc.vendorOrClientName || '',
+      contactPersonName: vc.contactPersonName || '',
+      contactPersonDesignation: vc.contactPersonDesignation || '',
+      phoneNumber: vc.phoneNumber || '',
+      emailAddress: vc.emailAddress || '',
+      registeredOfficeAddress: vc.registeredOfficeAddress || '',
+      vendorBank: vc.vendorBank || '',
+      vendorAccountHolderName: vc.vendorAccountHolderName || '',
+      vendorIfscCode: vc.vendorIfscCode || '',
+      clientBank: vc.clientBank || '',
+      clientDetails: vc.clientDetails || '',
+      clientAccountHolderName: vc.clientAccountHolderName || '',
+      clientIfscCode: vc.clientIfscCode || '',
+      swift: vc.swift || '',
+      registrationLegalDetails: vc.registrationLegalDetails || '',
+      panNumber: vc.panNumber || '',
+      gstNumber: vc.gstNumber || '',
+      tanNumber: vc.tanNumber || '',
+      msmeNumber: vc.msmeNumber || '',
+      cinNumber: vc.cinNumber || '',
+      paymentType: pay.paymentType || 'Bank Transfer',
+      bankName: pay.bankName || '',
+      accountNumber: pay.accountNumber || '',
+      ifscCode: pay.ifscCode || ''
+    });
+  };
+
+  const handleSaveEditEmployee = async () => {
+    if (!editEmpId) {
+      setBannerMsg({ type: 'error', text: 'Please select an employee to edit.' });
+      return;
+    }
+    setSavingEditEmp(true);
+    setBannerMsg({ type: '', text: '' });
+    try {
+      const res = await fetch(`/api/admin/employees/${editEmpId}/edit`, {
+        method: 'PUT',
+        headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(editEmpForm)
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setBannerMsg({ type: 'error', text: data.error || 'Failed to save employee details.' });
+        return;
+      }
+      setBannerMsg({ type: 'success', text: `Updated Vendor/Client & Payment details for ${data.employee.name} (#${data.employee.employee_id}).` });
+      setEmployees(prev => prev.map(e => (e.employee_id === data.employee.employee_id ? data.employee : e)));
+      fetchAllAdminData();
+      fetchPayrollData();
+    } catch (err) {
+      setBannerMsg({ type: 'error', text: 'Server error saving employee details.' });
+    } finally {
+      setSavingEditEmp(false);
     }
   };
 
@@ -691,12 +815,6 @@ function AdminPortal() {
               Welcome
             </button>
             <button
-              className={`admin-nav-pill ${activeTab === 'dashboard' ? 'active' : ''}`}
-              onClick={() => { stopSalaryInspection(); setActiveTab('dashboard'); }}
-            >
-              Dashboard
-            </button>
-            <button
               className={`admin-nav-pill ${activeTab === 'employee-overview' ? 'active' : ''}`}
               onClick={() => { stopSalaryInspection(); setActiveTab('employee-overview'); }}
             >
@@ -715,6 +833,12 @@ function AdminPortal() {
               Add Employee
             </button>
             <button
+              className={`admin-nav-pill ${activeTab === 'edit-employee' ? 'active' : ''}`}
+              onClick={() => { stopSalaryInspection(); setActiveTab('edit-employee'); }}
+            >
+              Edit Employee
+            </button>
+            <button
               className={`admin-nav-pill ${activeTab === 'separation' ? 'active' : ''}`}
               onClick={() => { stopSalaryInspection(); setActiveTab('separation'); }}
             >
@@ -724,7 +848,7 @@ function AdminPortal() {
               className={`admin-nav-pill ${activeTab === 'activity' ? 'active' : ''}`}
               onClick={() => { stopSalaryInspection(); setActiveTab('activity'); }}
             >
-              Employee Activity
+              Employee Attendance
               {regularizationAlerts.length > 0 && (
                 <span className="nav-alert-count">{regularizationAlerts.length}</span>
               )}
@@ -783,27 +907,6 @@ function AdminPortal() {
 
       {/* Main Content */}
       <main className="admin-main-body">
-        {(activeTab === 'welcome' || activeTab === 'dashboard') && (
-          <div className="welcome-dashboard-switcher-wrap">
-            <div className="welcome-dashboard-switcher">
-              <button
-                type="button"
-                className={`wd-pill ${activeTab === 'welcome' ? 'active' : ''}`}
-                onClick={() => setActiveTab('welcome')}
-              >
-                Welcome
-              </button>
-              <button
-                type="button"
-                className={`wd-pill ${activeTab === 'dashboard' ? 'active' : ''}`}
-                onClick={() => setActiveTab('dashboard')}
-              >
-                Dashboard
-              </button>
-            </div>
-          </div>
-        )}
-
         {bannerMsg.text && (
           <div className={`status-alert-box ${bannerMsg.type}`} style={{ marginBottom: '16px', maxWidth: '100%' }}>
             {bannerMsg.text}
@@ -829,6 +932,10 @@ function AdminPortal() {
                     <div className="fav-tile tile-blue" onClick={() => setActiveTab('add-employee')}>
                       <div className="fav-icon">👤</div>
                       <span>Add Employee</span>
+                    </div>
+                    <div className="fav-tile tile-blue" onClick={() => setActiveTab('edit-employee')}>
+                      <div className="fav-icon">✏️</div>
+                      <span>Edit Employee</span>
                     </div>
                     <div className="fav-tile tile-blue" onClick={() => setActiveTab('employee-overview')}>
                       <div className="fav-icon">👥</div>
@@ -856,7 +963,7 @@ function AdminPortal() {
                     </div>
                     <div className="fav-tile tile-peach" onClick={() => setActiveTab('activity')}>
                       <div className="fav-icon">📊</div>
-                      <span>Employee Activity</span>
+                      <span>Employee Attendance</span>
                     </div>
                     <div className="fav-tile tile-peach" onClick={() => setActiveTab('salary-tracker')}>
                       <div className="fav-icon">👁️</div>
@@ -928,592 +1035,368 @@ function AdminPortal() {
           </div>
         )}
 
-        {/* ==================== 2. ADD EMPLOYEE 4-STEP WIZARD ==================== */}
+        {/* ==================== 2. ADMIN ADD EMPLOYEE (CODE + SEND BGV) ==================== */}
         {activeTab === 'add-employee' && (
           <div className="admin-wizard-container">
-            {/* Stepper Progress Bar */}
-            <div className="wizard-stepper-bar">
-              {[
-                { num: 1, label: 'BASIC INFORMATION' },
-                { num: 2, label: 'EMPLOYEE POSITION' },
-                { num: 3, label: 'STATUTORY INFO' },
-                { num: 4, label: 'PAYMENT MODE' }
-              ].map(st => (
-                <div
-                  key={st.num}
-                  className={`stepper-node ${wizardStep === st.num ? 'current' : wizardStep > st.num ? 'completed' : ''}`}
-                  onClick={() => setWizardStep(st.num)}
-                >
-                  <span className="step-dot">{wizardStep > st.num ? '✓' : st.num}</span>
-                  <span className="step-label">{st.label}</span>
+            <div className="admin-card-box" style={{ maxWidth: '640px' }}>
+              <h3 className="wizard-step-title" style={{ marginBottom: '6px' }}>Add New Employee</h3>
+              <p className="pane-desc" style={{ marginBottom: '16px' }}>
+                Enter the Employee Code to onboard a new candidate. When they log in, they will fill in their Basic Information, Employee Position, and (if ticked below) the Background Verification form.
+              </p>
+
+              <form onSubmit={handleSaveEmployee} className="profile-edit-form-grid">
+                <div className="edit-field">
+                  <label>Employee Number Series</label>
+                  <select value={empForm.series} onChange={(e) => setEmpForm({ ...empForm, series: e.target.value })}>
+                    <option value="SR-">SR- (Steady Rabbit)</option>
+                    <option value="TN-">TN- (Torno Solution)</option>
+                    <option value="NM-">NM- (NowModernize)</option>
+                    <option value="">Custom</option>
+                  </select>
                 </div>
-              ))}
+
+                <div className="edit-field">
+                  <label>Employee Code / Employee No <span className="req">*</span></label>
+                  <input
+                    type="text"
+                    placeholder="e.g. SR-0140"
+                    value={empForm.employeeNo}
+                    onChange={(e) => setEmpForm({ ...empForm, employeeNo: e.target.value.toUpperCase() })}
+                    required
+                  />
+                </div>
+
+                <div className="edit-field">
+                  <label>Candidate Name (Optional)</label>
+                  <input
+                    type="text"
+                    placeholder="Candidate can fill on login"
+                    value={empForm.name}
+                    onChange={(e) => setEmpForm({ ...empForm, name: e.target.value })}
+                  />
+                </div>
+
+                <div className="edit-field">
+                  <label>Official Email (Optional)</label>
+                  <input
+                    type="email"
+                    placeholder="name@steadyrabbit.in"
+                    value={empForm.email}
+                    onChange={(e) => setEmpForm({ ...empForm, email: e.target.value })}
+                  />
+                </div>
+
+                <div className="edit-field" style={{ gridColumn: '1 / -1', marginTop: '6px' }}>
+                  <label className="checkbox-opt" style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13.5px', fontWeight: '600', color: '#1e3a8a', background: '#eff6ff', padding: '10px 12px', borderRadius: '6px', border: '1px solid #bfdbfe', cursor: 'pointer' }}>
+                    <input
+                      type="checkbox"
+                      checked={sendBgv}
+                      onChange={(e) => setSendBgv(e.target.checked)}
+                    />
+                    Send Background Verification (BGV) form &amp; document upload request to this employee
+                  </label>
+                </div>
+
+                <div style={{ gridColumn: '1 / -1', display: 'flex', gap: '10px', marginTop: '8px' }}>
+                  <button type="submit" className="greythr-blue-btn" disabled={savingEmp}>
+                    {savingEmp ? 'Adding...' : '✓ Add Employee'}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-cancel-reg"
+                    onClick={() => { setEmpForm(initialEmpForm); setSendBgv(false); setActiveTab('welcome'); }}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
             </div>
 
-            <form onSubmit={(e) => e.preventDefault()} className="wizard-form-card">
-              {/* STEP 1: BASIC INFORMATION */}
-              {wizardStep === 1 && (
-                <div>
-                  <h3 className="wizard-step-title">Step 1: Basic Information</h3>
-                  <div className="wizard-two-col-grid">
-                    <div className="w-col">
-                      <div className="w-field-row">
-                        <label>Employee Number Series</label>
-                        <select value={empForm.series} onChange={(e) => setEmpForm({ ...empForm, series: e.target.value })}>
-                          <option value="SR-">SR- (Steady Rabbit)</option>
-                          <option value="TN-">TN- (Torno Solution)</option>
-                          <option value="NM-">NM- (NowModernize)</option>
-                          <option value="">Custom</option>
-                        </select>
-                      </div>
-                      <div className="w-field-row">
-                        <label>Employee No <span className="req">*</span></label>
-                        <input
-                          type="text"
-                          placeholder="e.g. SR-0140"
-                          value={empForm.employeeNo}
-                          onChange={(e) => setEmpForm({ ...empForm, employeeNo: e.target.value.toUpperCase() })}
-                          required
-                        />
-                      </div>
-                      <div className="w-field-row">
-                        <label>Name <span className="req">*</span></label>
-                        <input
-                          type="text"
-                          placeholder="Full Name"
-                          value={empForm.name}
-                          onChange={(e) => setEmpForm({ ...empForm, name: e.target.value })}
-                          required
-                        />
-                      </div>
-                      <div className="w-field-row">
-                        <label>Date Of Birth</label>
-                        <input
-                          type="date"
-                          value={empForm.dob}
-                          onChange={(e) => setEmpForm({ ...empForm, dob: e.target.value })}
-                        />
-                      </div>
-                      <div className="w-field-row">
-                        <label>Aadhaar Number</label>
-                        <input
-                          type="text"
-                          placeholder="12-digit Aadhaar"
-                          value={empForm.aadhaarNumber}
-                          onChange={(e) => setEmpForm({ ...empForm, aadhaarNumber: e.target.value })}
-                        />
-                      </div>
-                      <div className="w-field-row">
-                        <label>Gender</label>
-                        <div className="radio-inline-group">
-                          {['Male', 'Female', 'Others'].map(g => (
-                            <label key={g} className="radio-opt">
-                              <input
-                                type="radio"
-                                name="gender"
-                                checked={empForm.gender === g}
-                                onChange={() => setEmpForm({ ...empForm, gender: g })}
-                              /> {g}
-                            </label>
-                          ))}
-                        </div>
-                      </div>
-                      <div className="w-field-row">
-                        <label>Reporting Manager</label>
-                        <select value={empForm.reportingManager} onChange={(e) => setEmpForm({ ...empForm, reportingManager: e.target.value })}>
-                          <option>Navya Rastogi (#TN-0011)</option>
-                          <option>Sachin Bansal (#SR-0032)</option>
-                          <option>Vasundhra Panwar (#SR-0047)</option>
-                          <option>Jaya Ahuja (#TN-0007)</option>
-                        </select>
-                      </div>
-                      <div className="w-field-row">
-                        <label>Status</label>
-                        <select value={empForm.status} onChange={(e) => setEmpForm({ ...empForm, status: e.target.value })}>
-                          <option value="Probation">Probation</option>
-                          <option value="Confirmed">Confirmed</option>
-                          <option value="Contract">Contract</option>
-                        </select>
-                      </div>
-                      <div className="w-field-row">
-                        <label>Date Of Joining</label>
-                        <input
-                          type="date"
-                          value={empForm.dateOfJoining}
-                          onChange={(e) => setEmpForm({ ...empForm, dateOfJoining: e.target.value })}
-                        />
-                      </div>
-                      <div className="w-field-row">
-                        <label>Referred By</label>
-                        <select value={empForm.referredBy} onChange={(e) => setEmpForm({ ...empForm, referredBy: e.target.value })}>
-                          <option value="">--Select--</option>
-                          {employees.map(e => (
-                            <option key={e.employee_id} value={e.name}>{e.name} (#{e.employee_id})</option>
-                          ))}
-                        </select>
-                      </div>
-                      <div className="w-field-row">
-                        <label></label>
-                        <label className="checkbox-opt">
-                          <input
-                            type="checkbox"
-                            checked={empForm.allowSelfFill}
-                            onChange={(e) => setEmpForm({ ...empForm, allowSelfFill: e.target.checked })}
-                          /> Allow the employee to fill in their information
-                        </label>
-                      </div>
-                    </div>
+            {/* BGV Status & Submissions Viewer */}
+            <div className="admin-card-box" style={{ marginTop: '20px' }}>
+              <h3 className="admin-section-title">Background Verification (BGV) Requests &amp; Submissions ({bgvList.length})</h3>
+              {bgvList.length === 0 ? (
+                <p style={{ fontSize: '12.5px', color: '#64748b', marginTop: '8px' }}>
+                  No Background Verification requests sent yet. Tick &quot;Send Background Verification&quot; when adding an employee.
+                </p>
+              ) : (
+                <table className="leave-data-table" style={{ marginTop: '12px' }}>
+                  <thead>
+                    <tr>
+                      <th>Employee</th>
+                      <th>Company &amp; Location</th>
+                      <th>BGV Status</th>
+                      <th>Submitted At</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {bgvList.map(item => (
+                      <tr key={item.employee_id}>
+                        <td><strong>{item.name}</strong> (#{item.employee_id})</td>
+                        <td>{item.company} · {item.location}</td>
+                        <td>
+                          <span className={`status-chip ${item.bgv_status === 'Submitted' ? 'approved' : 'pending'}`}>
+                            {item.bgv_status}
+                          </span>
+                        </td>
+                        <td>{item.bgv_submitted_at ? new Date(item.bgv_submitted_at).toLocaleString() : '--'}</td>
+                        <td>
+                          {item.bgv_data ? (
+                            <button type="button" className="btn-mini-approve" onClick={() => setSelectedBgvEmp(item)}>
+                              👁️ View BGV &amp; Docs
+                            </button>
+                          ) : (
+                            <span style={{ fontSize: '11.5px', color: '#94a3b8' }}>Awaiting candidate submission</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
 
-                    <div className="w-col">
-                      <div className="w-field-row">
-                        <label>Probation Period</label>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <input
-                            type="number"
-                            style={{ width: '90px' }}
-                            value={empForm.probationPeriod}
-                            onChange={(e) => setEmpForm({ ...empForm, probationPeriod: e.target.value })}
-                          />
-                          <span>Days</span>
-                        </div>
-                      </div>
-                      <div className="w-field-row">
-                        <label>Confirmation Date</label>
-                        <input
-                          type="date"
-                          value={empForm.confirmationDate}
-                          onChange={(e) => setEmpForm({ ...empForm, confirmationDate: e.target.value })}
-                        />
-                      </div>
-                      <div className="w-field-row">
-                        <label>Email</label>
-                        <input
-                          type="email"
-                          placeholder="name@steadyrabbit.in"
-                          value={empForm.email}
-                          onChange={(e) => setEmpForm({ ...empForm, email: e.target.value })}
-                        />
-                      </div>
-                      <div className="w-field-row">
-                        <label>Mobile Number</label>
-                        <input
-                          type="text"
-                          value={empForm.mobileNumber}
-                          onChange={(e) => setEmpForm({ ...empForm, mobileNumber: e.target.value })}
-                        />
-                      </div>
-                      <div className="w-field-row">
-                        <label>Emergency Contact Name</label>
-                        <input
-                          type="text"
-                          value={empForm.emergencyContactName}
-                          onChange={(e) => setEmpForm({ ...empForm, emergencyContactName: e.target.value })}
-                        />
-                      </div>
-                      <div className="w-field-row">
-                        <label>Emergency Contact Number</label>
-                        <input
-                          type="text"
-                          value={empForm.emergencyContactNumber}
-                          onChange={(e) => setEmpForm({ ...empForm, emergencyContactNumber: e.target.value })}
-                        />
-                      </div>
-                      <div className="w-field-row">
-                        <label>Father&apos;s Name</label>
-                        <input
-                          type="text"
-                          value={empForm.fatherName}
-                          onChange={(e) => setEmpForm({ ...empForm, fatherName: e.target.value })}
-                        />
-                      </div>
-                      <div className="w-field-row">
-                        <label>Spouse Name</label>
-                        <input
-                          type="text"
-                          value={empForm.spouseName}
-                          onChange={(e) => setEmpForm({ ...empForm, spouseName: e.target.value })}
-                        />
-                      </div>
-                    </div>
+              {selectedBgvEmp?.bgv_data && (
+                <div className="salary-inspect-box" style={{ marginTop: '16px' }}>
+                  <div className="inspect-header-bar">
+                    <strong>BGV Details — {selectedBgvEmp.name} (#{selectedBgvEmp.employee_id})</strong>
+                    <button type="button" className="btn-mini-reject" onClick={() => setSelectedBgvEmp(null)}>✕ Close</button>
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '8px', fontSize: '12px', marginTop: '10px' }}>
+                    <div><strong>Residential Address:</strong> {selectedBgvEmp.bgv_data.residentialAddress || '--'}</div>
+                    <div><strong>Current Address:</strong> {selectedBgvEmp.bgv_data.currentAddress || '--'}</div>
+                    <div><strong>State &amp; Pin:</strong> {selectedBgvEmp.bgv_data.state || '--'} {selectedBgvEmp.bgv_data.pinCode || ''}</div>
+                    <div><strong>Previous Company:</strong> {selectedBgvEmp.bgv_data.prevCompanyName || '--'} ({selectedBgvEmp.bgv_data.prevEmployeeId || '--'})</div>
+                    <div><strong>Job Title / Remuneration:</strong> {selectedBgvEmp.bgv_data.jobTitle || '--'} / {selectedBgvEmp.bgv_data.remuneration || '--'}</div>
+                    <div><strong>Supervisor:</strong> {selectedBgvEmp.bgv_data.supervisorName || '--'} ({selectedBgvEmp.bgv_data.supervisorPhone || '--'}, {selectedBgvEmp.bgv_data.supervisorEmail || '--'})</div>
+                    <div><strong>HR Manager:</strong> {selectedBgvEmp.bgv_data.hrName || '--'} ({selectedBgvEmp.bgv_data.hrPhone || '--'}, {selectedBgvEmp.bgv_data.hrEmail || '--'})</div>
+                    <div><strong>Reason for Leaving:</strong> {selectedBgvEmp.bgv_data.reasonForLeaving || '--'}</div>
+                  </div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '12px' }}>
+                    {[
+                      ['Aadhaar Front', 'aadhaarFront'], ['Aadhaar Back', 'aadhaarBack'],
+                      ['PAN Front', 'panFront'], ['PAN Back', 'panBack'],
+                      ['Passport Photo', 'passportPhoto'], ['Signature', 'scannedSignature'],
+                      ['10th Marksheet', 'tenthMarksheet'], ['12th Marksheet', 'twelfthMarksheet'],
+                      ['Graduation', 'graduationMarksheet'], ['Post-Graduation', 'postGraduationMarksheet'],
+                      ['Salary Slip 1', 'salarySlip1'], ['Salary Slip 2', 'salarySlip2'], ['Salary Slip 3', 'salarySlip3']
+                    ].map(([lbl, key]) => {
+                      const f = selectedBgvEmp.bgv_data[key];
+                      if (!f?.fileData) return null;
+                      return (
+                        <a
+                          key={key}
+                          href={f.fileData}
+                          download={f.fileName || `${key}.png`}
+                          className="btn-mini-approve"
+                          style={{ textDecoration: 'none' }}
+                        >
+                          ⬇ {lbl}
+                        </a>
+                      );
+                    })}
                   </div>
                 </div>
               )}
+            </div>
+          </div>
+        )}
 
-              {/* STEP 2: EMPLOYEE POSITION (ALL EXACT FIELDS FROM PROMPT) */}
-              {wizardStep === 2 && (
-                <div>
-                  <h3 className="wizard-step-title">Step 2: Employee Position</h3>
-                  <p className="pane-desc">Company, Location, and Attendance Scheme are mandatory fields (*).</p>
+        {/* ==================== 2B. EDIT EMPLOYEE (VENDOR / CLIENT & PAYMENT MODE) ==================== */}
+        {activeTab === 'edit-employee' && (() => {
+          const vcMode = editEmpForm.vendorOrClientType;
+          const isClient = vcMode === 'client';
+          const rolePrefix = isClient ? 'Client' : 'Vendor';
+          const vcFields = [
+            ['vendorOrClientName', `${rolePrefix} or Company Name`, `Enter ${rolePrefix} Company Name`],
+            ['contactPersonName', 'Contact Person Name', 'Enter Contact Person Name'],
+            ['contactPersonDesignation', 'Designation of Contact Person', 'Enter Designation'],
+            ['phoneNumber', 'Phone Number', 'Enter Phone Number'],
+            ['emailAddress', 'Email Address', 'Enter Email Address'],
+            ['registeredOfficeAddress', 'Registered Office Address', 'Enter Registered Office Address'],
+            [isClient ? 'clientBank' : 'vendorBank', `${rolePrefix} Bank`, `Enter ${rolePrefix} Bank`],
+            [isClient ? 'clientAccountHolderName' : 'vendorAccountHolderName', `${rolePrefix} Account Holder Name`, `Enter ${rolePrefix} Account Holder Name`],
+            [isClient ? 'clientIfscCode' : 'vendorIfscCode', `${rolePrefix} IFSC Code`, `Enter ${rolePrefix} IFSC Code`],
+            [isClient ? 'vendorBank' : 'clientBank', `${isClient ? 'Vendor' : 'Client'} Bank`, `Enter ${isClient ? 'Vendor' : 'Client'} Bank`],
+            ['clientDetails', `${isClient ? 'Vendor' : 'Client'} Details`, `Enter ${isClient ? 'Vendor' : 'Client'} Details`],
+            [isClient ? 'vendorAccountHolderName' : 'clientAccountHolderName', `${isClient ? 'Vendor' : 'Client'} Account Holder Name`, `Enter ${isClient ? 'Vendor' : 'Client'} Account Holder Name`],
+            [isClient ? 'vendorIfscCode' : 'clientIfscCode', `${isClient ? 'Vendor' : 'Client'} IFSC Code`, `Enter ${isClient ? 'Vendor' : 'Client'} IFSC Code`],
+            ['swift', 'SWIFT', 'Enter SWIFT Code'],
+            ['registrationLegalDetails', 'Registration and Legal Details', 'Enter Registration & Legal Details'],
+            ['panNumber', 'PAN Number', 'Enter PAN Number'],
+            ['gstNumber', 'GST Number', 'Enter GST Number'],
+            ['tanNumber', 'TAN Number (if applicable)', 'Enter TAN Number'],
+            ['msmeNumber', 'MSME Registration Number (if applicable)', 'Enter MSME Number'],
+            ['cinNumber', 'CIN Number (if applicable)', 'Enter CIN Number']
+          ];
+
+          return (
+            <div className="admin-wizard-container">
+              <div className="admin-card-box">
+                <div className="ov-card-header" style={{ marginBottom: '16px' }}>
+                  <div>
+                    <h3 className="wizard-step-title" style={{ margin: 0 }}>Edit Employee — Vendor / Client &amp; Payment Mode</h3>
+                    <p className="pane-desc" style={{ margin: '4px 0 0 0' }}>
+                      Select an employee, choose Vendor or Client if applicable, and configure their Payment Mode.
+                    </p>
+                  </div>
+                  <div className="welcome-dashboard-switcher" style={{ margin: 0 }}>
+                    <button type="button" className={`wd-pill ${editEmpStep === 1 ? 'active' : ''}`} onClick={() => setEditEmpStep(1)}>
+                      1. Vendor / Client Details
+                    </button>
+                    <button type="button" className={`wd-pill ${editEmpStep === 2 ? 'active' : ''}`} onClick={() => setEditEmpStep(2)}>
+                      2. Payment Mode
+                    </button>
+                  </div>
+                </div>
+
+                <div className="profile-edit-form-grid" style={{ marginBottom: '18px' }}>
+                  <div className="edit-field">
+                    <label>Select Employee <span className="req">*</span></label>
+                    <select value={editEmpId} onChange={(e) => handleSelectEditEmployee(e.target.value)} className="reg-select">
+                      <option value="">-- Select Employee --</option>
+                      {employees.map(emp => (
+                        <option key={emp.employee_id} value={emp.employee_id}>
+                          {emp.name} (#{emp.employee_id})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {editEmpStep === 1 && (
+                    <div className="edit-field">
+                      <label>Select Vendor or Client (if applicable)</label>
+                      <select
+                        value={editEmpForm.vendorOrClientType}
+                        onChange={(e) => setEditEmpForm({ ...editEmpForm, vendorOrClientType: e.target.value })}
+                        className="reg-select"
+                      >
+                        <option value="none">Not Applicable</option>
+                        <option value="vendor">Vendor</option>
+                        <option value="client">Client</option>
+                      </select>
+                    </div>
+                  )}
+                </div>
+
+                {editEmpId && editEmpStep === 1 && (vcMode === 'vendor' || vcMode === 'client') && (
                   <div className="position-fields-grid">
-                    <div className="pos-field">
-                      <label>Company <span className="req">*</span></label>
-                      <select value={empForm.company} onChange={(e) => setEmpForm({ ...empForm, company: e.target.value })} required>
-                        <option value="">Select Company</option>
-                        <option value="Torno Solution">Torno Solution</option>
-                        <option value="Steady Rabbit">Steady Rabbit</option>
-                        <option value="NowModernize">NowModernize</option>
-                      </select>
-                    </div>
-
-                    <div className="pos-field">
-                      <label>Location <span className="req">*</span></label>
-                      <select value={empForm.location} onChange={(e) => setEmpForm({ ...empForm, location: e.target.value })} required>
-                        <option value="">Select Location</option>
-                        <option value="Delhi">Delhi</option>
-                        <option value="Noida">Noida</option>
-                        <option value="Ghaziabad">Ghaziabad</option>
-                        <option value="Gurgaon">Gurgaon</option>
-                        <option value="Hyderabad">Hyderabad</option>
-                        <option value="Bengaluru">Bengaluru</option>
-                        <option value="Mumbai">Mumbai</option>
-                        <option value="Pune">Pune</option>
-                        <option value="Chennai">Chennai</option>
-                        <option value="Kolkata">Kolkata</option>
-                        <option value="Remote">Remote</option>
-                      </select>
-                    </div>
-
-                    <div className="pos-field">
-                      <label>Attendance scheme <span className="req">*</span></label>
-                      <select value={empForm.attendanceScheme} onChange={(e) => setEmpForm({ ...empForm, attendanceScheme: e.target.value })} required>
-                        <option value="">Select Attendance scheme</option>
-                        <option value="10:00 AM to 07:00 PM (GEN1)">10:00 AM to 07:00 PM (GEN1)</option>
-                        <option value="09:30 AM to 06:30 PM (GEN2)">09:30 AM to 06:30 PM (GEN2)</option>
-                        <option value="09:00 AM to 06:00 PM (EARLY)">09:00 AM to 06:00 PM (EARLY)</option>
-                        <option value="11:00 AM to 08:00 PM (FLEX)">11:00 AM to 08:00 PM (FLEX)</option>
-                        <option value="Rotational Shift (ROT)">Rotational Shift (ROT)</option>
-                        <option value="Remote / Flexible Scheme">Remote / Flexible Scheme</option>
-                      </select>
-                    </div>
-
-                    <div className="pos-field">
-                      <label>Division</label>
-                      <select value={empForm.division} onChange={(e) => setEmpForm({ ...empForm, division: e.target.value })}>
-                        <option value="">Select Division</option>
-                        <option value="Technology">Technology</option>
-                        <option value="Operations">Operations</option>
-                        <option value="Marketing & Growth">Marketing &amp; Growth</option>
-                        <option value="HR & Admin">HR &amp; Admin</option>
-                        <option value="Finance">Finance</option>
-                        <option value="Sales">Sales</option>
-                      </select>
-                    </div>
-
-                    <div className="pos-field">
-                      <label>Cost Center</label>
-                      <select value={empForm.costCenter} onChange={(e) => setEmpForm({ ...empForm, costCenter: e.target.value })}>
-                        <option value="">Select Cost Center</option>
-                        <option value="CC-TECH-01">CC-TECH-01</option>
-                        <option value="CC-OPS-02">CC-OPS-02</option>
-                        <option value="CC-MKT-03">CC-MKT-03</option>
-                        <option value="CC-HR-04">CC-HR-04</option>
-                        <option value="CC-FIN-05">CC-FIN-05</option>
-                      </select>
-                    </div>
-
-                    <div className="pos-field">
-                      <label>Grade</label>
-                      <select value={empForm.grade} onChange={(e) => setEmpForm({ ...empForm, grade: e.target.value })}>
-                        <option value="">Select Grade</option>
-                        <option value="G1 - Intern / Trainee">G1 - Intern / Trainee</option>
-                        <option value="G2 - Associate">G2 - Associate</option>
-                        <option value="G3 - Engineer / Specialist">G3 - Engineer / Specialist</option>
-                        <option value="G4 - Senior / Lead">G4 - Senior / Lead</option>
-                        <option value="G5 - Manager">G5 - Manager</option>
-                        <option value="G6 - Leadership">G6 - Leadership</option>
-                      </select>
-                    </div>
-
-                    <div className="pos-field">
-                      <label>Designation</label>
-                      <select value={empForm.designation} onChange={(e) => setEmpForm({ ...empForm, designation: e.target.value })}>
-                        <option value="">Select Designation</option>
-                        <option value="Software Associate">Software Associate</option>
-                        <option value="Software Engineer">Software Engineer</option>
-                        <option value="Senior Software Engineer">Senior Software Engineer</option>
-                        <option value="Tech Lead">Tech Lead</option>
-                        <option value="Devops Engineer">Devops Engineer</option>
-                        <option value="Data Engineer">Data Engineer</option>
-                        <option value="Quality Engineer">Quality Engineer</option>
-                        <option value="Marketing Manager">Marketing Manager</option>
-                        <option value="HR Executive">HR Executive</option>
-                        <option value="HR Head">HR Head</option>
-                        <option value="Accounts Head">Accounts Head</option>
-                      </select>
-                    </div>
-
-                    <div className="pos-field">
-                      <label>Department</label>
-                      <select value={empForm.department} onChange={(e) => setEmpForm({ ...empForm, department: e.target.value })}>
-                        <option value="">Select Department</option>
-                        <option value="Engineering & Product">Engineering &amp; Product</option>
-                        <option value="Human Resources">Human Resources</option>
-                        <option value="Marketing">Marketing</option>
-                        <option value="Finance">Finance</option>
-                        <option value="Operations">Operations</option>
-                        <option value="Leadership">Leadership</option>
-                      </select>
-                    </div>
-
-                    <div className="pos-field">
-                      <label>Vendor or Client Name_Company Name</label>
-                      <input type="text" placeholder="Enter Vendor or Client Company Name" value={empForm.vendorOrClientName} onChange={(e) => setEmpForm({ ...empForm, vendorOrClientName: e.target.value })} />
-                    </div>
-
-                    <div className="pos-field">
-                      <label>Contact Person Name</label>
-                      <input type="text" placeholder="Enter Contact Person Name" value={empForm.contactPersonName} onChange={(e) => setEmpForm({ ...empForm, contactPersonName: e.target.value })} />
-                    </div>
-
-                    <div className="pos-field">
-                      <label>Designation of Contact Person</label>
-                      <input type="text" placeholder="Enter Designation" value={empForm.contactPersonDesignation} onChange={(e) => setEmpForm({ ...empForm, contactPersonDesignation: e.target.value })} />
-                    </div>
-
-                    <div className="pos-field">
-                      <label>Phone Number</label>
-                      <input type="text" placeholder="Enter Phone Number" value={empForm.phoneNumber} onChange={(e) => setEmpForm({ ...empForm, phoneNumber: e.target.value })} />
-                    </div>
-
-                    <div className="pos-field">
-                      <label>Email Address</label>
-                      <input type="email" placeholder="Enter Email Address" value={empForm.emailAddress} onChange={(e) => setEmpForm({ ...empForm, emailAddress: e.target.value })} />
-                    </div>
-
-                    <div className="pos-field">
-                      <label>Registered Office Address</label>
-                      <input type="text" placeholder="Enter Registered Office Address" value={empForm.registeredOfficeAddress} onChange={(e) => setEmpForm({ ...empForm, registeredOfficeAddress: e.target.value })} />
-                    </div>
-
-                    <div className="pos-field">
-                      <label>Vendor Bank</label>
-                      <input type="text" placeholder="Enter Vendor Bank" value={empForm.vendorBank} onChange={(e) => setEmpForm({ ...empForm, vendorBank: e.target.value })} />
-                    </div>
-
-                    <div className="pos-field">
-                      <label>Vendor Account Holder Name</label>
-                      <input type="text" placeholder="Enter Vendor Account Holder Name" value={empForm.vendorAccountHolderName} onChange={(e) => setEmpForm({ ...empForm, vendorAccountHolderName: e.target.value })} />
-                    </div>
-
-                    <div className="pos-field">
-                      <label>Vendor IFSC Code</label>
-                      <input type="text" placeholder="Enter Vendor IFSC Code" value={empForm.vendorIfscCode} onChange={(e) => setEmpForm({ ...empForm, vendorIfscCode: e.target.value })} />
-                    </div>
-
-                    <div className="pos-field">
-                      <label>Client Bank</label>
-                      <input type="text" placeholder="Enter Client Bank" value={empForm.clientBank} onChange={(e) => setEmpForm({ ...empForm, clientBank: e.target.value })} />
-                    </div>
-
-                    <div className="pos-field">
-                      <label>Client Details</label>
-                      <input type="text" placeholder="Enter Client Details" value={empForm.clientDetails} onChange={(e) => setEmpForm({ ...empForm, clientDetails: e.target.value })} />
-                    </div>
-
-                    <div className="pos-field">
-                      <label>Client Account Holder Name</label>
-                      <input type="text" placeholder="Enter Client Account Holder Name" value={empForm.clientAccountHolderName} onChange={(e) => setEmpForm({ ...empForm, clientAccountHolderName: e.target.value })} />
-                    </div>
-
-                    <div className="pos-field">
-                      <label>Client IFSC Code</label>
-                      <input type="text" placeholder="Enter Client IFSC Code" value={empForm.clientIfscCode} onChange={(e) => setEmpForm({ ...empForm, clientIfscCode: e.target.value })} />
-                    </div>
-
-                    <div className="pos-field">
-                      <label>SWIFT</label>
-                      <input type="text" placeholder="Enter SWIFT Code" value={empForm.swift} onChange={(e) => setEmpForm({ ...empForm, swift: e.target.value })} />
-                    </div>
-
-                    <div className="pos-field">
-                      <label>Registration and Legal Details</label>
-                      <input type="text" placeholder="Enter Registration & Legal Details" value={empForm.registrationLegalDetails} onChange={(e) => setEmpForm({ ...empForm, registrationLegalDetails: e.target.value })} />
-                    </div>
-
-                    <div className="pos-field">
-                      <label>PAN Number</label>
-                      <input type="text" placeholder="Enter PAN Number" value={empForm.positionPanNumber} onChange={(e) => setEmpForm({ ...empForm, positionPanNumber: e.target.value })} />
-                    </div>
-
-                    <div className="pos-field">
-                      <label>GST Number</label>
-                      <input type="text" placeholder="Enter GST Number" value={empForm.gstNumber} onChange={(e) => setEmpForm({ ...empForm, gstNumber: e.target.value })} />
-                    </div>
-
-                    <div className="pos-field">
-                      <label>TAN Number_if applicable</label>
-                      <input type="text" placeholder="Enter TAN Number" value={empForm.tanNumber} onChange={(e) => setEmpForm({ ...empForm, tanNumber: e.target.value })} />
-                    </div>
-
-                    <div className="pos-field">
-                      <label>MSME Registration Number_if applicable</label>
-                      <input type="text" placeholder="Enter MSME Number" value={empForm.msmeNumber} onChange={(e) => setEmpForm({ ...empForm, msmeNumber: e.target.value })} />
-                    </div>
-
-                    <div className="pos-field">
-                      <label>CIN Number_if applicable</label>
-                      <input type="text" placeholder="Enter CIN Number" value={empForm.cinNumber} onChange={(e) => setEmpForm({ ...empForm, cinNumber: e.target.value })} />
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* STEP 3: STATUTORY INFO (SCREENSHOT 3) */}
-              {wizardStep === 3 && (
-                <div>
-                  <h3 className="wizard-step-title">Step 3: Statutory Info</h3>
-                  <div className="statutory-form-wrap">
-                    <div className="w-field-row" style={{ maxWidth: '420px' }}>
-                      <label>PAN Number</label>
-                      <input
-                        type="text"
-                        placeholder="ABCDE1234F"
-                        value={empForm.statutoryPanNumber}
-                        onChange={(e) => setEmpForm({ ...empForm, statutoryPanNumber: e.target.value.toUpperCase() })}
-                      />
-                    </div>
-
-                    <div className="statutory-checkboxes-row">
-                      <label className="checkbox-opt">
-                        <input type="checkbox" checked={empForm.includePf} onChange={(e) => setEmpForm({ ...empForm, includePf: e.target.checked })} /> Include PF
-                      </label>
-                      <label className="checkbox-opt">
-                        <input type="checkbox" checked={empForm.includeEsi} onChange={(e) => setEmpForm({ ...empForm, includeEsi: e.target.checked })} /> Include ESI
-                      </label>
-                      <label className="checkbox-opt">
-                        <input type="checkbox" checked={empForm.includeLwf} onChange={(e) => setEmpForm({ ...empForm, includeLwf: e.target.checked })} /> Include LWF
-                      </label>
-                    </div>
-
-                    <div className="w-field-row" style={{ maxWidth: '500px' }}>
-                      <label>PF Number</label>
-                      <div>
+                    {vcFields.map(([key, label, placeholder]) => (
+                      <div key={key} className="pos-field">
+                        <label>{label}</label>
                         <input
-                          type="text"
-                          placeholder="HR/FBD/0003256/000/0000125"
-                          value={empForm.pfNumber}
-                          onChange={(e) => setEmpForm({ ...empForm, pfNumber: e.target.value })}
+                          type={key === 'emailAddress' ? 'email' : 'text'}
+                          placeholder={placeholder}
+                          value={editEmpForm[key] || ''}
+                          onChange={(e) => setEditEmpForm({ ...editEmpForm, [key]: e.target.value })}
                         />
-                        <div style={{ fontSize: '11px', color: '#7a869a', marginTop: '4px' }}>
-                          Format: (Region Code/Office Code/Est Code/Extn No/Member Acc No) Example HR/FBD/0003256/000/0000125
-                        </div>
                       </div>
-                    </div>
-
-                    <div className="w-field-row" style={{ maxWidth: '420px' }}>
-                      <label>UAN Number</label>
-                      <input
-                        type="text"
-                        placeholder="12-digit UAN"
-                        value={empForm.uanNumber}
-                        onChange={(e) => setEmpForm({ ...empForm, uanNumber: e.target.value })}
-                      />
-                    </div>
-
-                    <div className="w-field-row">
-                      <label>PF Excess Contribution</label>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                        <label className="radio-opt">
-                          <input
-                            type="radio"
-                            name="pfExcess"
-                            checked={empForm.pfExcessContribution.includes('within') || empForm.pfExcessContribution.includes('with in')}
-                            onChange={() => setEmpForm({ ...empForm, pfExcessContribution: 'Employee & Employer contribution - 12% with in wage ceiling (Max Rs.1800)' })}
-                          /> Employee &amp; Employer contribution - 12% with in wage ceiling (Max Rs.1800)
-                        </label>
-                        <label className="radio-opt">
-                          <input
-                            type="radio"
-                            name="pfExcess"
-                            checked={empForm.pfExcessContribution.includes('over and above')}
-                            onChange={() => setEmpForm({ ...empForm, pfExcessContribution: 'Employee contribution - 12% over and above wage ceiling (In excess to Rs.1800)' })}
-                          /> Employee contribution - 12% over and above wage ceiling (In excess to Rs.1800)
-                        </label>
-                      </div>
-                    </div>
+                    ))}
                   </div>
-                </div>
-              )}
+                )}
 
-              {/* STEP 4: PAYMENT MODE (SCREENSHOTS 4 & 5) */}
-              {wizardStep === 4 && (
-                <div>
-                  <h3 className="wizard-step-title">Step 4: Payment Mode</h3>
-                  <div className="statutory-form-wrap" style={{ maxWidth: '520px' }}>
+                {editEmpId && editEmpStep === 2 && (
+                  <div className="statutory-form-wrap" style={{ maxWidth: '540px' }}>
+                    <h4 style={{ marginBottom: '12px', color: '#1e293b' }}>Step 2: Payment Mode</h4>
                     <div className="w-field-row">
                       <label>Payment Type</label>
-                      <select value={empForm.paymentType} onChange={(e) => setEmpForm({ ...empForm, paymentType: e.target.value })}>
-                        <option value="">--Select--</option>
-                        <option value="Cash">Cash</option>
+                      <select
+                        value={editEmpForm.paymentType}
+                        onChange={(e) => setEditEmpForm({ ...editEmpForm, paymentType: e.target.value })}
+                      >
                         <option value="Bank Transfer">Bank Transfer</option>
+                        <option value="Cash">Cash</option>
                         <option value="Cheque">Cheque</option>
                         <option value="Demand Draft">Demand Draft</option>
                       </select>
                     </div>
 
-                    {empForm.paymentType === 'Bank Transfer' && (
+                    {editEmpForm.paymentType === 'Bank Transfer' && (
                       <>
                         <div className="w-field-row">
                           <label>Bank Name</label>
-                          <input type="text" placeholder="e.g. HDFC Bank" value={empForm.bankName} onChange={(e) => setEmpForm({ ...empForm, bankName: e.target.value })} />
+                          <input
+                            type="text"
+                            placeholder="e.g. HDFC Bank"
+                            value={editEmpForm.bankName}
+                            onChange={(e) => setEditEmpForm({ ...editEmpForm, bankName: e.target.value })}
+                          />
                         </div>
                         <div className="w-field-row">
                           <label>Account Number</label>
-                          <input type="text" placeholder="Bank Account No." value={empForm.accountNumber} onChange={(e) => setEmpForm({ ...empForm, accountNumber: e.target.value })} />
+                          <input
+                            type="text"
+                            placeholder="Bank Account No."
+                            value={editEmpForm.accountNumber}
+                            onChange={(e) => setEditEmpForm({ ...editEmpForm, accountNumber: e.target.value })}
+                          />
                         </div>
                         <div className="w-field-row">
                           <label>IFSC Code</label>
-                          <input type="text" placeholder="e.g. HDFC0001234" value={empForm.ifscCode} onChange={(e) => setEmpForm({ ...empForm, ifscCode: e.target.value.toUpperCase() })} />
+                          <input
+                            type="text"
+                            placeholder="e.g. HDFC0001234"
+                            value={editEmpForm.ifscCode}
+                            onChange={(e) => setEditEmpForm({ ...editEmpForm, ifscCode: e.target.value.toUpperCase() })}
+                          />
                         </div>
                       </>
                     )}
                   </div>
-                </div>
-              )}
-
-              {/* Wizard Footer Buttons */}
-              <div className="wizard-bottom-bar">
-                <button
-                  type="button"
-                  className="btn-wizard-outline"
-                  disabled={wizardStep === 1}
-                  onClick={() => setWizardStep(s => Math.max(1, s - 1))}
-                >
-                  ← Previous
-                </button>
-
-                {wizardStep < 4 ? (
-                  <button
-                    key="wizard-next-btn"
-                    type="button"
-                    className="btn-wizard-primary"
-                    onClick={handleNextStep}
-                  >
-                    Next →
-                  </button>
-                ) : (
-                  <button
-                    key="wizard-save-btn"
-                    type="button"
-                    className="btn-wizard-save"
-                    disabled={savingEmp}
-                    onClick={handleSaveEmployee}
-                  >
-                    {savingEmp ? 'Saving Employee...' : '✓ Save Employee'}
-                  </button>
                 )}
 
-                <button
-                  type="button"
-                  className="btn-wizard-outline"
-                  onClick={() => { setEmpForm(initialEmpForm); setWizardStep(1); setActiveTab('welcome'); }}
-                >
-                  Cancel
-                </button>
+                <div className="wizard-bottom-bar" style={{ marginTop: '20px' }}>
+                  <button
+                    type="button"
+                    className="btn-wizard-outline"
+                    disabled={editEmpStep === 1}
+                    onClick={() => setEditEmpStep(1)}
+                  >
+                    ← Previous
+                  </button>
+
+                  {editEmpStep === 1 ? (
+                    <>
+                      <button
+                        type="button"
+                        className="btn-wizard-primary"
+                        disabled={!editEmpId}
+                        onClick={() => setEditEmpStep(2)}
+                      >
+                        Next →
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-wizard-save"
+                        disabled={savingEditEmp || !editEmpId}
+                        onClick={handleSaveEditEmployee}
+                      >
+                        {savingEditEmp ? 'Saving...' : '✓ Save Employee Details'}
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      className="btn-wizard-save"
+                      disabled={savingEditEmp || !editEmpId}
+                      onClick={handleSaveEditEmployee}
+                    >
+                      {savingEditEmp ? 'Saving...' : '✓ Save Employee Details'}
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    className="btn-wizard-outline"
+                    onClick={() => { setEditEmpId(''); setEditEmpStep(1); setEditEmpForm(initialEditEmpForm); setActiveTab('welcome'); }}
+                  >
+                    Cancel
+                  </button>
+                </div>
               </div>
-            </form>
-          </div>
-        )}
+            </div>
+          );
+        })()}
 
         {/* ==================== 3. SEPARATION PAGE (SCREENSHOT 6) ==================== */}
         {activeTab === 'separation' && (
@@ -1633,16 +1516,25 @@ function AdminPortal() {
                   <input
                     type="date"
                     value={sepForm.resignationDate}
-                    onChange={(e) => setSepForm({ ...sepForm, resignationDate: e.target.value })}
+                    onChange={(e) => {
+                      const nextDate = e.target.value;
+                      setSepForm({
+                        ...sepForm,
+                        resignationDate: nextDate,
+                        lastWorkingDay: addDaysToIso(nextDate, sepForm.noticePeriod)
+                      });
+                    }}
                   />
                 </div>
 
                 <div className="edit-field">
-                  <label>Last Working Day (LWD)</label>
+                  <label>Last Working Day (LWD) — Auto-calculated</label>
                   <input
                     type="date"
                     value={sepForm.lastWorkingDay}
-                    onChange={(e) => setSepForm({ ...sepForm, lastWorkingDay: e.target.value })}
+                    readOnly
+                    disabled
+                    style={{ background: '#f1f5f9', color: '#334155', cursor: 'not-allowed', fontWeight: '600' }}
                   />
                 </div>
 
@@ -1651,7 +1543,14 @@ function AdminPortal() {
                   <input
                     type="number"
                     value={sepForm.noticePeriod}
-                    onChange={(e) => setSepForm({ ...sepForm, noticePeriod: e.target.value })}
+                    onChange={(e) => {
+                      const nextNotice = e.target.value;
+                      setSepForm({
+                        ...sepForm,
+                        noticePeriod: nextNotice,
+                        lastWorkingDay: addDaysToIso(sepForm.resignationDate, nextNotice)
+                      });
+                    }}
                   />
                 </div>
 
@@ -1775,7 +1674,7 @@ function AdminPortal() {
             <div className="reg-top-bar" style={{ flexWrap: 'wrap', gap: '12px' }}>
               <div className="reg-title-tag">
                 <span className="purple-indicator-square"></span>
-                <h2>Employee Activity — Daily (10:00 AM – 07:00 PM) &amp; Monthly Attendance</h2>
+                <h2>Employee Attendance — Daily (10:00 AM – 07:00 PM) &amp; Monthly Attendance</h2>
               </div>
               <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
                 <div className="welcome-dashboard-switcher" style={{ margin: 0 }}>
@@ -2197,6 +2096,144 @@ function AdminPortal() {
               </div>
             )}
 
+            {/* All Employee Data Inspector (Dropdown) */}
+            <div className="admin-card-box" style={{ padding: '20px 24px', border: '1.5px solid #cbd5e1' }}>
+              <div className="ov-card-header" style={{ flexWrap: 'wrap', gap: '14px', marginBottom: 0 }}>
+                <div>
+                  <div style={{ fontSize: '20px', fontWeight: '700', color: '#0f172a', letterSpacing: '-0.01em' }}>
+                    Inspect Complete Employee Data
+                  </div>
+                  <div style={{ fontSize: '13.5px', fontWeight: '500', color: '#475569', marginTop: '3px' }}>
+                    Select any employee to view all Basic, Position, Vendor/Client, Payment, and BGV details
+                  </div>
+                </div>
+                <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
+                  <select
+                    value={overviewInspectEmpId}
+                    onChange={(e) => setOverviewInspectEmpId(e.target.value)}
+                    className="reg-select"
+                    style={{ minWidth: '340px', fontSize: '15px', fontWeight: '600', padding: '10px 14px', border: '1.5px solid #94a3b8' }}
+                  >
+                    <option value="">-- Select Employee to View All Data --</option>
+                    {employees.map(emp => (
+                      <option key={emp.employee_id} value={emp.employee_id}>
+                        {emp.name} (#{emp.employee_id})
+                      </option>
+                    ))}
+                  </select>
+                  {overviewInspectEmpId && (
+                    <button
+                      type="button"
+                      className="btn-mini-approve"
+                      onClick={() => {
+                        handleSelectEditEmployee(overviewInspectEmpId);
+                        setActiveTab('edit-employee');
+                      }}
+                    >
+                      ✏️ Edit Vendor / Payment
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {(() => {
+                const emp = employees.find(e => e.employee_id === overviewInspectEmpId);
+                if (!emp) return null;
+                const basic = emp.onboarding_details?.basic || {};
+                const vcType = emp.onboarding_details?.vendorOrClientType || 'none';
+                const vc = emp.onboarding_details?.vendorClient || emp.onboarding_details?.position || {};
+                const pay = emp.onboarding_details?.payment || {};
+                const bgv = emp.bgv_data || null;
+
+                return (
+                  <div className="salary-inspect-box" style={{ marginTop: '14px' }}>
+                    <div className="inspect-header-bar">
+                      <strong>{emp.name} (#{emp.employee_id}) — {emp.employment_status}</strong>
+                      <span className="status-chip approved">{emp.company} · {emp.location}</span>
+                    </div>
+
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '10px', fontSize: '12.5px', marginTop: '12px' }}>
+                      <div><strong>Official Email:</strong> {emp.email || '--'}</div>
+                      <div><strong>Mobile:</strong> {emp.mobile || basic.mobileNumber || '--'}</div>
+                      <div><strong>Date of Birth:</strong> {emp.dob || '--'}</div>
+                      <div><strong>Gender:</strong> {emp.gender || basic.gender || '--'}</div>
+                      <div><strong>Blood Group:</strong> {emp.blood_group || '--'}</div>
+                      <div><strong>Aadhaar Number:</strong> {basic.aadhaarNumber || '--'}</div>
+                      <div><strong>Date of Joining:</strong> {emp.date_of_joining || '--'}</div>
+                      <div><strong>Probation Period:</strong> {basic.probationPeriod || '90'} Days</div>
+                      <div><strong>Department:</strong> {emp.department || '--'}</div>
+                      <div><strong>Designation:</strong> {emp.designation || '--'}</div>
+                      <div><strong>Attendance Scheme:</strong> {emp.attendance_scheme || '--'}</div>
+                      <div><strong>Extension No:</strong> {emp.extension_no || '--'}</div>
+                      <div><strong>Father&apos;s Name:</strong> {emp.father_name || basic.fatherName || '--'}</div>
+                      <div><strong>Spouse Name:</strong> {emp.spouse_name || basic.spouseName || '--'}</div>
+                      <div><strong>Emergency Contact:</strong> {emp.emergency_contact_name || '--'} ({emp.emergency_contact || '--'})</div>
+                      <div><strong>Address:</strong> {emp.address || '--'}</div>
+                    </div>
+
+                    <div style={{ borderTop: '1px solid #e2e8f0', marginTop: '12px', paddingTop: '10px', fontSize: '12.5px' }}>
+                      <strong>Payment Mode:</strong> {pay.paymentType || 'Bank Transfer'} · <strong>Bank:</strong> {pay.bankName || '--'} · <strong>A/C:</strong> {pay.accountNumber || '--'} · <strong>IFSC:</strong> {pay.ifscCode || '--'}
+                    </div>
+
+                    {(vcType === 'vendor' || vcType === 'client') && (
+                      <div style={{ borderTop: '1px solid #e2e8f0', marginTop: '10px', paddingTop: '10px' }}>
+                        <strong style={{ fontSize: '12.5px', color: '#1e3a8a' }}>{vcType.toUpperCase()} Details:</strong>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '8px', fontSize: '12px', marginTop: '6px' }}>
+                          <div><strong>Company Name:</strong> {vc.vendorOrClientName || '--'}</div>
+                          <div><strong>Contact Person:</strong> {vc.contactPersonName || '--'} ({vc.contactPersonDesignation || '--'})</div>
+                          <div><strong>Phone / Email:</strong> {vc.phoneNumber || '--'} / {vc.emailAddress || '--'}</div>
+                          <div><strong>Office Address:</strong> {vc.registeredOfficeAddress || '--'}</div>
+                          <div><strong>Vendor Bank / A/C / IFSC:</strong> {vc.vendorBank || '--'} / {vc.vendorAccountHolderName || '--'} / {vc.vendorIfscCode || '--'}</div>
+                          <div><strong>Client Bank / A/C / IFSC:</strong> {vc.clientBank || '--'} / {vc.clientAccountHolderName || '--'} / {vc.clientIfscCode || '--'}</div>
+                          <div><strong>PAN / GST / SWIFT:</strong> {vc.panNumber || '--'} / {vc.gstNumber || '--'} / {vc.swift || '--'}</div>
+                          <div><strong>TAN / MSME / CIN:</strong> {vc.tanNumber || '--'} / {vc.msmeNumber || '--'} / {vc.cinNumber || '--'}</div>
+                        </div>
+                      </div>
+                    )}
+
+                    <div style={{ borderTop: '1px solid #e2e8f0', marginTop: '10px', paddingTop: '10px', fontSize: '12.5px' }}>
+                      <strong>Background Verification (BGV):</strong>{' '}
+                      <span className={`status-chip ${emp.bgv_status === 'Submitted' ? 'approved' : 'pending'}`}>
+                        {emp.bgv_status || 'Not Required'}
+                      </span>
+                      {bgv && (
+                        <>
+                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '8px', fontSize: '12px', marginTop: '8px' }}>
+                            <div><strong>Residential Address:</strong> {bgv.residentialAddress || '--'}</div>
+                            <div><strong>Current Address:</strong> {bgv.currentAddress || '--'}</div>
+                            <div><strong>State &amp; Pin:</strong> {bgv.state || '--'} {bgv.pinCode || ''}</div>
+                            <div><strong>Previous Company:</strong> {bgv.prevCompanyName || '--'} ({bgv.prevEmployeeId || '--'})</div>
+                            <div><strong>Job Title / Remuneration:</strong> {bgv.jobTitle || '--'} / {bgv.remuneration || '--'}</div>
+                            <div><strong>Supervisor:</strong> {bgv.supervisorName || '--'} ({bgv.supervisorPhone || '--'}, {bgv.supervisorEmail || '--'})</div>
+                            <div><strong>HR Manager:</strong> {bgv.hrName || '--'} ({bgv.hrPhone || '--'}, {bgv.hrEmail || '--'})</div>
+                            <div><strong>Reason for Leaving:</strong> {bgv.reasonForLeaving || '--'}</div>
+                          </div>
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '10px' }}>
+                            {[
+                              ['Aadhaar Front', 'aadhaarFront'], ['Aadhaar Back', 'aadhaarBack'],
+                              ['PAN Front', 'panFront'], ['PAN Back', 'panBack'],
+                              ['Passport Photo', 'passportPhoto'], ['Signature', 'scannedSignature'],
+                              ['10th Marksheet', 'tenthMarksheet'], ['12th Marksheet', 'twelfthMarksheet'],
+                              ['Graduation', 'graduationMarksheet'], ['Post-Graduation', 'postGraduationMarksheet'],
+                              ['Salary Slip 1', 'salarySlip1'], ['Salary Slip 2', 'salarySlip2'], ['Salary Slip 3', 'salarySlip3']
+                            ].map(([lbl, key]) => {
+                              const f = bgv[key];
+                              if (!f?.fileData) return null;
+                              return (
+                                <a key={key} href={f.fileData} download={f.fileName || `${key}.png`} className="btn-mini-approve" style={{ textDecoration: 'none' }}>
+                                  ⬇ {lbl}
+                                </a>
+                              );
+                            })}
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+
             {/* Top Charts Row */}
             <div className="ov-top-row">
               <div className="admin-card-box ov-headcount-card">
@@ -2432,94 +2469,55 @@ function AdminPortal() {
               })}
             </div>
 
-            {/* Type of Leaves Taken Card */}
+            {/* Employee Leave Balance & Status Table (12 - Taken = Remaining/12) */}
             <div className="admin-card-box" style={{ marginBottom: '18px' }}>
               <div className="ov-card-header">
-                <strong>Type of leaves taken ({['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][overviewMonth - 1]} {overviewYear})</strong>
+                <strong>Employee Leave Balance &amp; Status (Quota: 12 Leaves)</strong>
                 <select
                   value={leaveCategoryFilter}
                   onChange={(e) => setLeaveCategoryFilter(e.target.value)}
                   className="reg-select"
-                  style={{ width: '160px' }}
+                  style={{ width: '180px' }}
                 >
-                  <option value="All">Category: All</option>
+                  <option value="All">Department: All</option>
                   <option value="Engineering & Product">Engineering &amp; Product</option>
                   <option value="Human Resources">Human Resources</option>
                   <option value="Marketing">Marketing</option>
                 </select>
               </div>
 
-              <div className="lv-donut-breakdown-row">
-                <div className="lv-donut-center-wrap">
-                  <svg viewBox="0 0 36 36" className="circular-chart" style={{ width: '100px', height: '100px' }}>
-                    <path className="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                    <path
-                      className="circle-val"
-                      style={{ stroke: '#e57373' }}
-                      strokeDasharray={`${overviewData.leaveOverview.totalMonthLeaveDays > 0 ? 100 : 0}, 100`}
-                      d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                    />
-                  </svg>
-                  <div className="lv-donut-label">
-                    <strong>{overviewData.leaveOverview.totalMonthLeaveDays}</strong>
-                    <span>Leaves taken</span>
-                  </div>
-                </div>
-
-                <div className="lv-types-legend-grid">
-                  {overviewData.leaveOverview.leaveTypesBreakdown.map(lt => (
-                    <div key={lt.code} className="lv-type-legend-item">
-                      <span className="dot dot-purple"></span>
-                      <span>{lt.code}: <strong>{lt.days}</strong></span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* Yearly Bar Chart + RH Card */}
-            <div className="lv-charts-two-col">
-              <div className="admin-card-box">
-                <div className="ov-card-header">
-                  <strong>Total leaves taken this year ({overviewYear})</strong>
-                </div>
-                <div className="lv-yearly-bars-row">
-                  {(() => {
-                    const maxDays = Math.max(1, ...overviewData.leaveOverview.yearlyLeavesByMonth.map(m => m.days));
-                    return overviewData.leaveOverview.yearlyLeavesByMonth.map(m => (
-                      <div key={m.month} className="lv-bar-col">
-                        <div className="lv-bar-val">{m.days > 0 ? m.days : ''}</div>
-                        <div className="lv-bar-track">
-                          <div
-                            className="lv-bar-fill"
-                            style={{ height: `${Math.round((m.days / maxDays) * 100)}%` }}
-                          ></div>
-                        </div>
-                        <div className="lv-bar-lbl">{m.month}</div>
-                      </div>
-                    ));
-                  })()}
-                </div>
-              </div>
-
-              <div className="admin-card-box">
-                <div className="ov-card-header">
-                  <strong>Number of Employees on Leave for each RH</strong>
-                </div>
-                {overviewData.leaveOverview.rhLeaves.length === 0 ? (
-                  <div className="ov-empty-box" style={{ padding: '44px 10px' }}>No records found</div>
-                ) : (
-                  <div className="ov-list">
-                    {overviewData.leaveOverview.rhLeaves.map(r => (
-                      <div key={r.id} className="ov-list-item">
-                        <div className="ov-item-main">
-                          <strong>{r.employee_name}</strong> (#{r.employee_id})
-                          <div>{r.from_date} · {r.status}</div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
+              <div style={{ overflowX: 'auto', marginTop: '10px' }}>
+                <table className="leave-data-table">
+                  <thead>
+                    <tr>
+                      <th>Employee</th>
+                      <th>Department</th>
+                      <th>Annual Quota</th>
+                      <th>Leave Taken</th>
+                      <th>Remaining Leave Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(overviewData.leaveOverview.employeeLeaveStatuses || [])
+                      .filter(emp => leaveCategoryFilter === 'All' || emp.department === leaveCategoryFilter)
+                      .map(emp => (
+                        <tr key={emp.employee_id}>
+                          <td>
+                            <strong>{emp.name}</strong>
+                            <div style={{ fontSize: '11px', color: '#7a869a' }}>#{emp.employee_id}</div>
+                          </td>
+                          <td>{emp.department}</td>
+                          <td>{emp.quota}</td>
+                          <td>{emp.takenDays}</td>
+                          <td>
+                            <span className={`status-chip ${emp.remainingDays <= 3 ? 'rejected' : emp.takenDays > 0 ? 'pending' : 'approved'}`}>
+                              {emp.formulaLabel}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
               </div>
             </div>
 
@@ -2568,210 +2566,6 @@ function AdminPortal() {
             </div>
           </div>
         )}
-
-        {/* ==================== 8. ADMIN DASHBOARD CHARTS (IMAGES 2 & 3) ==================== */}
-        {activeTab === 'dashboard' && dashboardData && (() => {
-          const gTotal = (dashboardData.genderDistribution.Male || 0) + (dashboardData.genderDistribution.Female || 0) + (dashboardData.genderDistribution['Not Available'] || 0) || 1;
-          const malePct = Math.round(((dashboardData.genderDistribution.Male || 0) / gTotal) * 100);
-          const femalePct = Math.round(((dashboardData.genderDistribution.Female || 0) / gTotal) * 100);
-          const maxLocCount = Math.max(1, ...dashboardData.countByLocation.map(l => l.count));
-          const maxCtcVal = Math.max(1, ...dashboardData.last6MonthsCtc.map(m => m.totalCtc));
-
-          return (
-            <div className="admin-dashboard-charts-grid">
-              {/* Row 1 Left: Years In Service Distribution */}
-              <div className="admin-card-box dash-chart-card">
-                <h3 className="dash-chart-title">Years In Service Distribution</h3>
-                <DashLineChart
-                  labels={dashboardData.yearsInService.map(d => d.label)}
-                  series={[{ name: 'Employees', color: '#0ea5a4', values: dashboardData.yearsInService.map(d => d.count) }]}
-                  yLabel="Employees"
-                  xLabel="Years"
-                />
-              </div>
-
-              {/* Row 1 Right: Additions & Attrition */}
-              <div className="admin-card-box dash-chart-card">
-                <h3 className="dash-chart-title">Additions &amp; Attrition</h3>
-                <div className="dash-chart-sub">January {overviewYear} to December {overviewYear}</div>
-                <DashLineChart
-                  labels={dashboardData.additionsAttrition.map(d => d.month)}
-                  series={[
-                    { name: 'Joined', color: '#0ea5a4', values: dashboardData.additionsAttrition.map(d => d.joined) },
-                    { name: 'Resigned', color: '#be185d', values: dashboardData.additionsAttrition.map(d => d.resigned) }
-                  ]}
-                  yLabel="Employees"
-                />
-                <div className="dash-legend-inline">
-                  <span><i className="dot" style={{ background: '#0ea5a4' }} /> Joined</span>
-                  <span><i className="dot" style={{ background: '#be185d' }} /> Resigned</span>
-                </div>
-              </div>
-
-              {/* Row 2 Left: Employee Count by Location */}
-              <div className="admin-card-box dash-chart-card">
-                <h3 className="dash-chart-title">Employee Count by Location</h3>
-                <div className="dash-hbars">
-                  {dashboardData.countByLocation.slice(0, 10).map(row => (
-                    <div key={row.location} className="dash-hbar-row">
-                      <span className="dash-hbar-lbl" title={row.location}>{row.location}</span>
-                      <div className="dash-hbar-track">
-                        <div
-                          className="dash-hbar-fill"
-                          style={{ width: `${Math.max(4, Math.round((row.count / maxLocCount) * 100))}%` }}
-                        />
-                        <span className="dash-hbar-num">{row.count}</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Row 2 Right: Age Distribution */}
-              <div className="admin-card-box dash-chart-card">
-                <h3 className="dash-chart-title">Age Distribution</h3>
-                <DashLineChart
-                  labels={dashboardData.ageDistribution.map(d => d.label)}
-                  series={[{ name: 'Employees', color: '#0ea5a4', values: dashboardData.ageDistribution.map(d => d.count) }]}
-                  yLabel="Employees"
-                  xLabel="Age"
-                />
-              </div>
-
-              {/* Row 3 Left: Salary Revision Frequency */}
-              <div className="admin-card-box dash-chart-card">
-                <h3 className="dash-chart-title">Salary Revision Frequency</h3>
-                <DashLineChart
-                  labels={dashboardData.salaryRevisionFrequency.map(d => d.label)}
-                  series={[{ name: 'Employees', color: '#0ea5a4', values: dashboardData.salaryRevisionFrequency.map(d => d.count) }]}
-                  yLabel="Employees"
-                  xLabel="Month"
-                />
-              </div>
-
-              {/* Row 3 Right: Gender Distribution - Current Employees */}
-              <div className="admin-card-box dash-chart-card">
-                <h3 className="dash-chart-title">Gender Distribution - Current Employees</h3>
-                <div className="dash-gender-donut-wrap">
-                  <svg viewBox="0 0 36 36" className="circular-chart" style={{ width: '130px', height: '130px' }}>
-                    <circle className="circle-bg" cx="18" cy="18" r="15.915" style={{ stroke: '#be3b64', strokeWidth: '4.5' }} />
-                    <circle
-                      className="circle-val"
-                      cx="18"
-                      cy="18"
-                      r="15.915"
-                      strokeDasharray={`${malePct} ${100 - malePct}`}
-                      style={{ stroke: '#1d8c9e', strokeWidth: '4.5' }}
-                    />
-                  </svg>
-                  <div className="dash-legend-inline" style={{ marginTop: '10px' }}>
-                    <span><i className="dot" style={{ background: '#1d8c9e' }} /> Male ({dashboardData.genderDistribution.Male})</span>
-                    <span><i className="dot" style={{ background: '#be3b64' }} /> Female ({dashboardData.genderDistribution.Female} — {femalePct}%)</span>
-                    <span><i className="dot" style={{ background: '#334155' }} /> Not Available ({dashboardData.genderDistribution['Not Available']})</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Row 4 Left: Last 6 Months MONTHLY CTC */}
-              <div className="admin-card-box dash-chart-card">
-                <h3 className="dash-chart-title">Last 6 Months MONTHLY CTC</h3>
-                <div className="lv-yearly-bars-row" style={{ height: '180px', paddingTop: '28px' }}>
-                  {dashboardData.last6MonthsCtc.map(m => (
-                    <div key={m.month} className="lv-bar-col">
-                      <span className="lv-bar-val" style={{ fontSize: '10px' }}>{m.totalCtc.toLocaleString('en-IN')}</span>
-                      <div className="lv-bar-track" style={{ maxWidth: '30px', height: '115px' }}>
-                        <div
-                          className="lv-bar-fill"
-                          style={{ height: `${Math.max(8, Math.round((m.totalCtc / maxCtcVal) * 100))}%`, background: '#1d8c9e' }}
-                        />
-                      </div>
-                      <span className="lv-bar-lbl">{m.month}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Row 4 Right: MONTHLY CTC By Location */}
-              <div className="admin-card-box dash-chart-card">
-                <h3 className="dash-chart-title">MONTHLY CTC By Location</h3>
-                <div style={{ maxHeight: '220px', overflowY: 'auto' }}>
-                  <table className="leave-data-table dash-mini-table">
-                    <thead>
-                      <tr>
-                        <th>Location</th>
-                        <th style={{ textAlign: 'right' }}>MONTHLY CTC</th>
-                        <th style={{ textAlign: 'right' }}>No of Employees</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {dashboardData.ctcByLocation.map(r => (
-                        <tr key={r.location}>
-                          <td>{r.location}</td>
-                          <td style={{ textAlign: 'right' }}>{Number(r.monthlyCtc).toLocaleString('en-IN')}.00</td>
-                          <td style={{ textAlign: 'right' }}>{r.count}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-
-              {/* Row 5 Left: Ticket Status */}
-              <div className="admin-card-box dash-chart-card">
-                <h3 className="dash-chart-title">Ticket Status</h3>
-                {dashboardData.ticketStatus.total === 0 ? (
-                  <div className="ov-empty-box" style={{ minHeight: '130px', background: '#e5e7eb', color: '#475569' }}>
-                    Data Not Available
-                  </div>
-                ) : (
-                  <div className="att-metrics-grid" style={{ marginBottom: 0 }}>
-                    <div className="metric-box"><div className="metric-title">OPEN</div><div className="metric-value">{dashboardData.ticketStatus.open}</div></div>
-                    <div className="metric-box"><div className="metric-title">IN PROGRESS</div><div className="metric-value">{dashboardData.ticketStatus.inProgress}</div></div>
-                    <div className="metric-box"><div className="metric-title">RESOLVED</div><div className="metric-value">{dashboardData.ticketStatus.resolved}</div></div>
-                  </div>
-                )}
-              </div>
-
-              {/* Row 5 Right: Resolution Time */}
-              <div className="admin-card-box dash-chart-card">
-                <h3 className="dash-chart-title">Resolution Time</h3>
-                <DashLineChart
-                  labels={dashboardData.resolutionTime.map(d => d.label)}
-                  series={[{ name: 'Resolved', color: '#1d8c9e', values: dashboardData.resolutionTime.map(d => d.count) }]}
-                  yLabel="Tickets"
-                />
-                <div className="dash-legend-inline">
-                  <span><i className="dot" style={{ background: '#1d8c9e' }} /> Resolved</span>
-                </div>
-              </div>
-
-              {/* Row 6: Top 5 Leave Takers */}
-              <div className="admin-card-box dash-chart-card">
-                <h3 className="dash-chart-title">Top 5 Leave Takers</h3>
-                <table className="leave-data-table dash-mini-table">
-                  <thead>
-                    <tr>
-                      <th>Emp No</th>
-                      <th>Name</th>
-                      <th style={{ textAlign: 'right' }}>Days</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {dashboardData.top5LeaveTakers.length === 0 ? (
-                      <tr><td colSpan={3} style={{ textAlign: 'center', color: '#94a3b8' }}>No leave records yet</td></tr>
-                    ) : dashboardData.top5LeaveTakers.map(t => (
-                      <tr key={t.employee_id}>
-                        <td>{t.employee_id}</td>
-                        <td>{t.name}</td>
-                        <td style={{ textAlign: 'right' }}><strong>{t.days}</strong></td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          );
-        })()}
 
         {/* ==================== 9. PROCESS PAYROLL TAB ==================== */}
         {activeTab === 'process-payroll' && (

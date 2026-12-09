@@ -593,6 +593,32 @@ app.get('/api/admin/payroll/statement', authenticate, (req, res) => {
   res.json(db.getSalaryStatementForMonth(month));
 });
 
+// =============== CANDIDATE ONBOARDING & BGV ROUTES ===============
+
+app.post('/api/onboarding/save', authenticate, (req, res) => {
+  const result = db.saveCandidateOnboarding(req.user.employeeId, req.body);
+  if (result.error) return res.status(400).json({ error: result.error });
+  res.json(result);
+});
+
+app.post('/api/onboarding/bgv', authenticate, (req, res) => {
+  const { action, bgvData } = req.body;
+  const result = db.saveCandidateBgv(req.user.employeeId, { action, bgvData });
+  if (result.error) return res.status(400).json({ error: result.error });
+  res.json(result);
+});
+
+app.get('/api/admin/bgv', authenticate, (req, res) => {
+  if (!db.isAdmin(req.user.employeeId)) return res.status(403).json({ error: 'Admin access required' });
+  res.json({ list: db.getAdminBgvList() });
+});
+
+app.put('/api/admin/employees/:id/edit', authenticate, (req, res) => {
+  const result = db.adminEditEmployeeDetails(req.params.id, req.body, req.user.employeeId);
+  if (result.error) return res.status(400).json({ error: result.error });
+  res.json(result);
+});
+
 // Serve built frontend in production / hosting
 const distDir = path.join(__dirname, '../dist');
 if (fs.existsSync(distDir)) {

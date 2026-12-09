@@ -64,6 +64,7 @@ function Dashboard() {
   useEffect(() => {
     fetchAttendance();
     fetchApprovals();
+    window.addEventListener('approvals-updated', fetchApprovals);
 
     fetch('/api/holidays', { headers: { 'Authorization': `Bearer ${token}` } })
       .then(r => r.json())
@@ -82,6 +83,8 @@ function Dashboard() {
       .then(r => r.json())
       .then(d => setPayrollSummary(d || null))
       .catch(console.error);
+
+    return () => window.removeEventListener('approvals-updated', fetchApprovals);
   }, [token]);
 
   // Live timer tick
@@ -316,6 +319,26 @@ function Dashboard() {
             </div>
           ) : (
             <div className="review-pending-items" style={{ maxHeight: '290px', overflowY: 'auto' }}>
+              {/* Pending Background Verification task for this user */}
+              {pendingApprovals.myBgvTask && (
+                <div className="mini-approval-item" style={{ background: '#eff6ff', borderColor: '#93c5fd' }}>
+                  <div className="item-badge-row">
+                    <span className="badge-reg" style={{ background: '#dbeafe', color: '#1d4ed8' }}>BGV Required</span>
+                    <span className="item-emp-name">{pendingApprovals.myBgvTask.employee_name}</span>
+                  </div>
+                  <div className="item-detail-text">{pendingApprovals.myBgvTask.title}</div>
+                  <div className="item-action-btns">
+                    <button
+                      type="button"
+                      className="btn-mini-approve"
+                      onClick={() => window.dispatchEvent(new Event('open-bgv-modal'))}
+                    >
+                      Fill &amp; Submit BGV →
+                    </button>
+                  </div>
+                </div>
+              )}
+
               {/* Regularizations awaiting approval */}
               {pendingApprovals.regularizations.map(r => (
                 <div key={`reg-${r.id}`} className="mini-approval-item">

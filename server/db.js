@@ -497,6 +497,12 @@ class DatabaseStore {
       photo: emp.photo || null,
       starred: !!emp.starred,
       profile_completed: !!emp.profile_completed,
+      onboarding_pending: !!emp.onboarding_pending,
+      send_bgv: !!emp.send_bgv,
+      bgv_status: emp.bgv_status || 'Not Required',
+      bgv_submitted_at: emp.bgv_submitted_at || null,
+      bgv_data: emp.bgv_data || null,
+      onboarding_details: emp.onboarding_details || null,
       isAdmin: this.isAdmin(emp.employee_id)
     };
   }
@@ -1235,14 +1241,38 @@ class DatabaseStore {
       .map(enrichReviewer)
       .sort((a, b) => new Date(b.reviewed_on || 0) - new Date(a.reviewed_on || 0));
 
+    const myBgvTask = (emp && emp.send_bgv && emp.bgv_status === 'Pending')
+      ? {
+          id: `bgv-${emp.employee_id}`,
+          employee_id: emp.employee_id,
+          employee_name: emp.name,
+          title: 'Complete Background Verification & Submit Documents',
+          status: 'Pending',
+          created_at: emp.date_of_joining || new Date().toISOString()
+        }
+      : null;
+
+    const myBgvDone = (emp && emp.send_bgv && emp.bgv_status === 'Submitted')
+      ? {
+          id: `bgv-${emp.employee_id}`,
+          employee_id: emp.employee_id,
+          employee_name: emp.name,
+          title: 'Background Verification & Documents',
+          status: 'Submitted',
+          reviewed_on: emp.bgv_submitted_at || new Date().toISOString()
+        }
+      : null;
+
     return {
       leaves: pendingLeaves,
       regularizations: pendingRegs,
-      totalCount: pendingLeaves.length + pendingRegs.length,
+      myBgvTask,
+      totalCount: pendingLeaves.length + pendingRegs.length + (myBgvTask ? 1 : 0),
       done: {
         leaves: doneLeaves,
         regularizations: doneRegs,
-        totalCount: doneLeaves.length + doneRegs.length
+        myBgvDone,
+        totalCount: doneLeaves.length + doneRegs.length + (myBgvDone ? 1 : 0)
       }
     };
   }
@@ -1572,8 +1602,8 @@ class DatabaseStore {
     }
 
     const empNo = (payload.employeeNo || '').trim().toUpperCase().replace(/^#/, '');
-    if (!empNo || !payload.name || !payload.company || !payload.location || !payload.attendanceScheme) {
-      return { error: 'Employee No, Name, Company, Location, and Attendance Scheme are required.' };
+    if (!empNo) {
+      return { error: 'Employee Code / Employee No is required.' };
     }
 
     const exists = this.data.employees.find(e => e.employee_id.toUpperCase() === empNo);
@@ -1582,9 +1612,10 @@ class DatabaseStore {
     }
 
     const newNumericId = (this.data.employees.length > 0 ? Math.max(...this.data.employees.map(e => e.id)) : 0) + 1;
-    const fullName = payload.name.trim();
+    const fullName = (payload.name || '').trim() || empNo;
     const parts = fullName.toLowerCase().split(' ').filter(Boolean);
     const defaultEmail = `${parts[0] || 'emp'}.${parts[parts.length - 1] || newNumericId}@steadyrabbit.in`;
+    const sendBgv = !!payload.sendBgv;
 
     const newEmployee = {
       id: newNumericId,
@@ -1595,17 +1626,16 @@ class DatabaseStore {
       is_password_set: 0,
       department: payload.department || 'Engineering & Product',
       designation: payload.designation || 'Software Associate',
-      location: payload.location,
-      company: payload.company,
-      attendance_scheme: payload.attendanceScheme,
+      location: payload.location || 'Delhi',
+      company: payload.company || 'Steady Rabbit',
+      attendance_scheme: payload.attendanceScheme || '10:00 AM to 07:00 PM (GEN1)',
       division: payload.division || '',
       cost_center: payload.costCenter || '',
       grade: payload.grade || '',
-      dob: payload.dob || '01 Jan',
+      dob: payload.dob || '',
       extension_no: String(2400 + newNumericId),
       date_of_joining: payload.dateOfJoining || getLocalDateStr(),
-      reporting_manager: payload.reportingManager || 'Navya Rastogi (#TN-0011)',
-      employment_status: payload.status || 'Active',
+      employment_status: payload.status || 'Probation',
       mobile: payload.mobileNumber || '',
       gender: payload.gender || '',
       emergency_contact_name: payload.emergencyContactName || '',
@@ -1613,70 +1643,18 @@ class DatabaseStore {
       father_name: payload.fatherName || '',
       spouse_name: payload.spouseName || '',
       address: payload.registeredOfficeAddress || '',
+      onboarding_pending: true,
+      send_bgv: sendBgv,
+      bgv_status: sendBgv ? 'Pending' : 'Not Required',
+      bgv_submitted_at: null,
+      bgv_data: null,
       onboarding_details: {
-        basic: {
-          series: payload.series || '',
-          aadhaarNumber: payload.aadhaarNumber || '',
-          gender: payload.gender || '',
-          probationPeriod: payload.probationPeriod || '90',
-          confirmationDate: payload.confirmationDate || '',
-          mobileNumber: payload.mobileNumber || '',
-          emergencyContactName: payload.emergencyContactName || '',
-          emergencyContactNumber: payload.emergencyContactNumber || '',
-          fatherName: payload.fatherName || '',
-          spouseName: payload.spouseName || '',
-          referredBy: payload.referredBy || '',
-          allowSelfFill: !!payload.allowSelfFill
-        },
-        position: {
-          division: payload.division || '',
-          costCenter: payload.costCenter || '',
-          grade: payload.grade || '',
-          designation: payload.designation || '',
-          location: payload.location || '',
-          department: payload.department || '',
-          company: payload.company || '',
-          attendanceScheme: payload.attendanceScheme || '',
-          vendorIfscCode: payload.vendorIfscCode || '',
-          clientBank: payload.clientBank || '',
-          clientDetails: payload.clientDetails || '',
-          clientIfscCode: payload.clientIfscCode || '',
-          vendorOrClientName: payload.vendorOrClientName || '',
-          contactPersonName: payload.contactPersonName || '',
-          contactPersonDesignation: payload.contactPersonDesignation || '',
-          phoneNumber: payload.phoneNumber || '',
-          emailAddress: payload.emailAddress || '',
-          registeredOfficeAddress: payload.registeredOfficeAddress || '',
-          vendorAccountHolderName: payload.vendorAccountHolderName || '',
-          clientAccountHolderName: payload.clientAccountHolderName || '',
-          swift: payload.swift || '',
-          registrationLegalDetails: payload.registrationLegalDetails || '',
-          panNumber: payload.positionPanNumber || '',
-          gstNumber: payload.gstNumber || '',
-          tanNumber: payload.tanNumber || '',
-          msmeNumber: payload.msmeNumber || '',
-          cinNumber: payload.cinNumber || '',
-          vendorBank: payload.vendorBank || ''
-        },
-        statutory: {
-          panNumber: payload.statutoryPanNumber || '',
-          includePf: !!payload.includePf,
-          includeEsi: !!payload.includeEsi,
-          includeLwf: !!payload.includeLwf,
-          pfNumber: payload.pfNumber || '',
-          uanNumber: payload.uanNumber || '',
-          pfExcessContribution: payload.pfExcessContribution || ''
-        },
-        payment: {
-          paymentType: payload.paymentType || '',
-          bankName: payload.bankName || '',
-          accountNumber: payload.accountNumber || '',
-          ifscCode: payload.ifscCode || ''
-        }
+        basic: { series: payload.series || '' },
+        position: {}
       },
       photo: null,
       starred: false,
-      profile_completed: !!payload.allowSelfFill ? false : true
+      profile_completed: false
     };
 
     this.data.employees.push(newEmployee);
@@ -1998,6 +1976,24 @@ class DatabaseStore {
 
     const rhLeaves = allLeaves.filter(l => l.leave_type_code === 'RH');
 
+    const employeeLeaveStatuses = activeEmps.map(emp => {
+      const empLeaves = allLeaves.filter(l => l.employee_id === emp.employee_id);
+      const takenDays = empLeaves.reduce((s, l) => s + (Number(l.days) || 1), 0);
+      const quota = 12;
+      const remainingDays = Math.max(0, quota - takenDays);
+      return {
+        employee_id: emp.employee_id,
+        name: emp.name,
+        department: emp.department || 'Engineering & Product',
+        designation: emp.designation || '',
+        quota,
+        takenDays,
+        remainingDays,
+        leaveBalanceLabel: `${remainingDays}/${quota}`,
+        formulaLabel: takenDays > 0 ? `12 - ${takenDays} = (${remainingDays}/${quota})` : `${quota}/${quota}`
+      };
+    });
+
     return {
       employeeOverview: {
         totalHeadcount: activeEmps.length,
@@ -2019,6 +2015,7 @@ class DatabaseStore {
         leaveTypesBreakdown: Object.values(leaveTypesMap),
         yearlyLeavesByMonth,
         rhLeaves,
+        employeeLeaveStatuses,
         teamOnLeave: monthLeaves.map(l => {
           const emp = this.data.employees.find(e => e.employee_id === l.employee_id);
           return {
@@ -2477,6 +2474,166 @@ class DatabaseStore {
       resolutionTime,
       top5LeaveTakers
     };
+  }
+
+  // =============== CANDIDATE ONBOARDING & BACKGROUND VERIFICATION (BGV) ===============
+
+  saveCandidateOnboarding(employeeId, payload) {
+    const cleanId = String(employeeId || '').trim().toUpperCase().replace(/^#/, '');
+    const emp = this.data.employees.find(e => e.employee_id.toUpperCase() === cleanId);
+    if (!emp) return { error: 'Employee not found.' };
+
+    if (payload.name && payload.name.trim()) emp.name = payload.name.trim();
+    if (payload.email && payload.email.trim()) emp.email = payload.email.trim().toLowerCase();
+    if (payload.dob !== undefined) emp.dob = payload.dob;
+    if (payload.gender !== undefined) emp.gender = payload.gender;
+    if (payload.status !== undefined) emp.employment_status = payload.status;
+    if (payload.dateOfJoining !== undefined) emp.date_of_joining = payload.dateOfJoining;
+    if (payload.mobileNumber !== undefined) emp.mobile = payload.mobileNumber;
+    if (payload.emergencyContactName !== undefined) emp.emergency_contact_name = payload.emergencyContactName;
+    if (payload.emergencyContactNumber !== undefined) emp.emergency_contact = payload.emergencyContactNumber;
+    if (payload.fatherName !== undefined) emp.father_name = payload.fatherName;
+    if (payload.spouseName !== undefined) emp.spouse_name = payload.spouseName;
+
+    if (payload.company) emp.company = payload.company;
+    if (payload.location) emp.location = payload.location;
+    if (payload.attendanceScheme) emp.attendance_scheme = payload.attendanceScheme;
+    if (payload.division !== undefined) emp.division = payload.division;
+    if (payload.costCenter !== undefined) emp.cost_center = payload.costCenter;
+    if (payload.grade !== undefined) emp.grade = payload.grade;
+    if (payload.designation !== undefined) emp.designation = payload.designation;
+    if (payload.department !== undefined) emp.department = payload.department;
+
+    emp.onboarding_details = {
+      ...(emp.onboarding_details || {}),
+      basic: {
+        series: payload.series || emp.onboarding_details?.basic?.series || '',
+        aadhaarNumber: payload.aadhaarNumber || '',
+        gender: payload.gender || '',
+        probationPeriod: payload.probationPeriod || '90',
+        referredBy: payload.referredBy || '',
+        mobileNumber: payload.mobileNumber || '',
+        emergencyContactName: payload.emergencyContactName || '',
+        emergencyContactNumber: payload.emergencyContactNumber || '',
+        fatherName: payload.fatherName || '',
+        spouseName: payload.spouseName || ''
+      },
+      position: {
+        company: payload.company || emp.company,
+        location: payload.location || emp.location,
+        attendanceScheme: payload.attendanceScheme || emp.attendance_scheme,
+        division: payload.division || '',
+        costCenter: payload.costCenter || '',
+        grade: payload.grade || '',
+        designation: payload.designation || '',
+        department: payload.department || ''
+      }
+    };
+
+    emp.profile_completed = true;
+    // If BGV is not required, mark onboarding completely finished; if BGV is required, keep modal open on BGV step until submit or remind_later
+    if (!emp.send_bgv || payload.completeOnboarding) {
+      emp.onboarding_pending = false;
+    }
+
+    this.save();
+    return { success: true, employee: this.sanitizeEmployee(emp) };
+  }
+
+  saveCandidateBgv(employeeId, { action, bgvData }) {
+    const cleanId = String(employeeId || '').trim().toUpperCase().replace(/^#/, '');
+    const emp = this.data.employees.find(e => e.employee_id.toUpperCase() === cleanId);
+    if (!emp) return { error: 'Employee not found.' };
+
+    if (action === 'remind_later') {
+      emp.bgv_status = 'Pending';
+      emp.bgv_remind_later = true;
+      emp.onboarding_pending = false;
+      if (bgvData) emp.bgv_data = { ...(emp.bgv_data || {}), ...bgvData };
+      this.save();
+      return { success: true, deferred: true, employee: this.sanitizeEmployee(emp) };
+    }
+
+    emp.bgv_data = bgvData || {};
+    if (bgvData?.residentialAddress) {
+      emp.address = bgvData.residentialAddress;
+    }
+    emp.bgv_status = 'Submitted';
+    emp.bgv_remind_later = false;
+    emp.bgv_submitted_at = new Date().toISOString();
+    emp.onboarding_pending = false;
+    emp.profile_completed = true;
+
+    this.save();
+    return { success: true, employee: this.sanitizeEmployee(emp) };
+  }
+
+  getAdminBgvList() {
+    return this.data.employees
+      .filter(e => e.send_bgv || e.bgv_status === 'Submitted' || e.bgv_status === 'Pending')
+      .map(e => ({
+        employee_id: e.employee_id,
+        name: e.name,
+        email: e.email,
+        company: e.company || 'Steady Rabbit',
+        location: e.location || 'Delhi',
+        send_bgv: !!e.send_bgv,
+        bgv_status: e.bgv_status || 'Pending',
+        bgv_submitted_at: e.bgv_submitted_at || null,
+        bgv_data: e.bgv_data || null
+      }));
+  }
+
+  adminEditEmployeeDetails(employeeId, payload, adminId) {
+    if (!this.isAdmin(adminId)) return { error: 'Admin access required.' };
+    const cleanId = String(employeeId || '').trim().toUpperCase().replace(/^#/, '');
+    const emp = this.data.employees.find(e => e.employee_id.toUpperCase() === cleanId);
+    if (!emp) return { error: 'Employee not found.' };
+
+    emp.onboarding_details = {
+      ...(emp.onboarding_details || {}),
+      vendorOrClientType: payload.vendorOrClientType || 'none',
+      vendorClient: {
+        vendorOrClientName: payload.vendorOrClientName || '',
+        contactPersonName: payload.contactPersonName || '',
+        contactPersonDesignation: payload.contactPersonDesignation || '',
+        phoneNumber: payload.phoneNumber || '',
+        emailAddress: payload.emailAddress || '',
+        registeredOfficeAddress: payload.registeredOfficeAddress || '',
+        vendorBank: payload.vendorBank || '',
+        vendorAccountHolderName: payload.vendorAccountHolderName || '',
+        vendorIfscCode: payload.vendorIfscCode || '',
+        clientBank: payload.clientBank || '',
+        clientDetails: payload.clientDetails || '',
+        clientAccountHolderName: payload.clientAccountHolderName || '',
+        clientIfscCode: payload.clientIfscCode || '',
+        swift: payload.swift || '',
+        registrationLegalDetails: payload.registrationLegalDetails || '',
+        panNumber: payload.panNumber || '',
+        gstNumber: payload.gstNumber || '',
+        tanNumber: payload.tanNumber || '',
+        msmeNumber: payload.msmeNumber || '',
+        cinNumber: payload.cinNumber || ''
+      },
+      payment: {
+        paymentType: payload.paymentType || 'Bank Transfer',
+        bankName: payload.bankName || '',
+        accountNumber: payload.accountNumber || '',
+        ifscCode: payload.ifscCode || ''
+      }
+    };
+
+    if (!this.data.payroll_profiles) this.data.payroll_profiles = {};
+    const prevPay = this._getPayrollProfile(emp);
+    this.data.payroll_profiles[emp.employee_id] = {
+      ...prevPay,
+      bank_name: payload.bankName || prevPay.bank_name,
+      account_number: payload.accountNumber || prevPay.account_number,
+      ifsc_code: payload.ifscCode || prevPay.ifsc_code
+    };
+
+    this.save();
+    return { success: true, employee: this.sanitizeEmployee(emp) };
   }
 }
 

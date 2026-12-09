@@ -22,6 +22,8 @@ function ToDo() {
 
   useEffect(() => {
     fetchApprovals();
+    window.addEventListener('approvals-updated', fetchApprovals);
+    return () => window.removeEventListener('approvals-updated', fetchApprovals);
   }, [token]);
 
   const handleApproveLeave = async (id) => {
@@ -239,6 +241,44 @@ function ToDo() {
         </div>
       ) : (
         <div className="todo-approval-cards-list">
+          {/* Pending Background Verification Task */}
+          {activeTab === 'all' && approvals.myBgvTask && (
+            <div className="todo-approval-card" style={{ borderLeft: '4px solid #2563eb' }}>
+              <div className="card-badge-header">
+                <span className="tag-type tag-reg" style={{ background: '#dbeafe', color: '#1d4ed8' }}>Background Verification (BGV)</span>
+                <span className="status-chip pending">Pending Submission</span>
+              </div>
+              <div className="card-main-grid">
+                <div className="user-info-section">
+                  <div className="emp-avatar-circle blue-theme">🛡️</div>
+                  <div>
+                    <h4 className="emp-full-name">{approvals.myBgvTask.employee_name}</h4>
+                    <span className="emp-code">#{approvals.myBgvTask.employee_id}</span>
+                  </div>
+                </div>
+                <div className="request-details-section">
+                  <div className="detail-line">
+                    <span className="line-label">Task:</span>
+                    <strong className="line-val">{approvals.myBgvTask.title}</strong>
+                  </div>
+                  <div className="detail-line">
+                    <span className="line-label">Action Needed:</span>
+                    <span className="line-val">Upload Aadhaar/PAN, Passport Photo, Marksheets, Signature &amp; Previous Employment / 3-Month Salary Slips.</span>
+                  </div>
+                </div>
+                <div className="card-actions-section">
+                  <button
+                    type="button"
+                    className="btn-action-approve"
+                    onClick={() => window.dispatchEvent(new Event('open-bgv-modal'))}
+                  >
+                    Fill &amp; Submit BGV →
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Regularizations */}
           {(activeTab === 'all' || activeTab === 'regularization') && approvals.regularizations.map(r => (
             <div key={`reg-${r.id}`} className="todo-approval-card">
