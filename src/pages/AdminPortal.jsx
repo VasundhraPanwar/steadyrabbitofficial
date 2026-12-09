@@ -1149,8 +1149,6 @@ function AdminPortal() {
                   <select value={empForm.series} onChange={(e) => setEmpForm({ ...empForm, series: e.target.value })}>
                     <option value="SR-">SR- (Steady Rabbit)</option>
                     <option value="TN-">TN- (Torno Solution)</option>
-                    <option value="NM-">NM- (NowModernize)</option>
-                    <option value="">Custom</option>
                   </select>
                 </div>
 
@@ -1590,24 +1588,13 @@ function AdminPortal() {
 
                 <div className="edit-field">
                   <label>Reason for Leaving <span className="req">*</span></label>
-                  <select
+                  <input
+                    type="text"
                     value={sepForm.reason}
                     onChange={(e) => setSepForm({ ...sepForm, reason: e.target.value })}
-                    className="reg-select"
+                    placeholder="Enter reason for leaving"
                     required
-                  >
-                    <option value="">Select Reason</option>
-                    <option value="Better Opportunity">Better Opportunity</option>
-                    <option value="Higher Studies">Higher Studies</option>
-                    <option value="Relocation">Relocation</option>
-                    <option value="Personal / Family Reasons">Personal / Family Reasons</option>
-                    <option value="Health Reasons">Health Reasons</option>
-                    <option value="Career Change">Career Change</option>
-                    <option value="Compensation">Compensation</option>
-                    <option value="Performance / Policy">Performance / Policy</option>
-                    <option value="Contract Completion">Contract Completion</option>
-                    <option value="Other">Other</option>
-                  </select>
+                  />
                 </div>
 
                 <div className="edit-field">
