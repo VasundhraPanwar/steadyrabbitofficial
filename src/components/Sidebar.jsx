@@ -157,21 +157,6 @@ function Sidebar({ onOpenProfile }) {
           <span className="menu-label">People</span>
         </NavLink>
 
-        <div className="sidebar-link disabled-link">
-          <span className="menu-icon">ℹ</span>
-          <span className="menu-label">Helpdesk</span>
-        </div>
-
-        <div className="sidebar-link disabled-link">
-          <span className="menu-icon">📑</span>
-          <span className="menu-label">Request Hub</span>
-        </div>
-
-        <div className="sidebar-link disabled-link">
-          <span className="menu-icon">🔄</span>
-          <span className="menu-label">Workflow Delegates</span>
-        </div>
-
         {(user?.isAdmin || ['TN-0011', 'SR-0047', 'SR-0030'].includes(String(user?.employee_id || user?.employeeId || '').toUpperCase())) && (
           <NavLink to="/admin" className={({ isActive }) => `sidebar-link admin-sidebar-link ${isActive ? 'active' : ''}`}>
             <span className="menu-icon">🛡️</span>

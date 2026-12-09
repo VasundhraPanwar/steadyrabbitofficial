@@ -2102,27 +2102,14 @@ class DatabaseStore {
     const existing = this.data.payroll_profiles[emp.employee_id];
     if (existing) return existing;
 
-    // Deterministic clean baseline monthly structure by role/designation
-    const des = (emp.designation || '').toLowerCase();
-    let defaultCtc = 55000;
-    if (des.includes('ceo') || des.includes('coo') || des.includes('cto')) defaultCtc = 250000;
-    else if (des.includes('head') || des.includes('director') || des.includes('vp')) defaultCtc = 150000;
-    else if (des.includes('lead') || des.includes('manager') || des.includes('sr.')) defaultCtc = 95000;
-    else if (des.includes('associate') || des.includes('intern')) defaultCtc = 40000;
-
-    const basic = Math.round(defaultCtc * 0.5);
-    const hra = Math.round(defaultCtc * 0.2);
-    const special = defaultCtc - basic - hra;
-    const pf = 1800;
-    const pt = 200;
-
+    // Default salary is 0 until updated from Admin Portal
     return {
-      monthly_ctc: defaultCtc,
-      basic,
-      hra,
-      special_allowance: special,
-      pf_deduction: pf,
-      tds_pt: pt,
+      monthly_ctc: 0,
+      basic: 0,
+      hra: 0,
+      special_allowance: 0,
+      pf_deduction: 0,
+      tds_pt: 0,
       bank_name: emp.onboarding_details?.payment?.bankName || 'HDFC Bank',
       account_number: emp.onboarding_details?.payment?.accountNumber || '',
       ifsc_code: emp.onboarding_details?.payment?.ifscCode || '',
