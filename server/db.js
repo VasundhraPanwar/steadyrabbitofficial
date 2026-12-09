@@ -69,12 +69,8 @@ const MANAGERS_LIST = [
 ];
 
 const INITIAL_LEAVE_TYPES = [
-  { id: 1, name: 'Casual Leave', code: 'CL', default_balance: 10 },
-  { id: 2, name: 'Sick Leave', code: 'SL', default_balance: 6 },
-  { id: 3, name: 'Earned Leave', code: 'EL', default_balance: 15 },
-  { id: 4, name: 'Compensatory Off', code: 'CO', default_balance: 0 },
-  { id: 5, name: 'Restricted Holiday', code: 'RH', default_balance: 2 },
-  { id: 6, name: 'Leave Without Pay', code: 'LWP', default_balance: 0 }
+  { id: 1, name: 'Annual Leave', code: 'AL', default_balance: 10 },
+  { id: 2, name: 'Loss of Pay', code: 'LOP', default_balance: 0 }
 ];
 
 const INITIAL_HOLIDAYS_2026 = [
@@ -172,8 +168,8 @@ const INITIAL_LEAVE_REQUESTS = [
     manager_id: 'TN-0011',
     manager_name: 'Navya Rastogi',
     leave_type_id: 1,
-    leave_type_name: 'Casual Leave',
-    leave_type_code: 'CL',
+    leave_type_name: 'Annual Leave',
+    leave_type_code: 'AL',
     from_date: '2026-11-26',
     to_date: '2026-11-27',
     from_session: 'Session 1',
@@ -190,9 +186,9 @@ const INITIAL_LEAVE_REQUESTS = [
     employee_name: 'Aastha Dhanai',
     manager_id: 'SR-0032',
     manager_name: 'Sachin Bansal',
-    leave_type_id: 2,
-    leave_type_name: 'Sick Leave',
-    leave_type_code: 'SL',
+    leave_type_id: 1,
+    leave_type_name: 'Annual Leave',
+    leave_type_code: 'AL',
     from_date: '2026-11-25',
     to_date: '2026-11-25',
     from_session: 'Session 1',
@@ -237,7 +233,7 @@ function generateDefaultData() {
         leave_type_id: lt.id,
         total: lt.default_balance,
         used: 0,
-        pending: emp.employee_id === 'TN-0002' && lt.id === 1 ? 2 : (emp.employee_id === 'SR-0005' && lt.id === 2 ? 1 : 0)
+        pending: emp.employee_id === 'TN-0002' && lt.id === 1 ? Number((2 * 0.83).toFixed(2)) : (emp.employee_id === 'SR-0005' && lt.id === 1 ? 0.83 : 0)
       });
     }
   }
@@ -300,21 +296,36 @@ class DatabaseStore {
         if (!this.data.leave_requests || this.data.leave_requests.length === 0) {
           this.data.leave_requests = INITIAL_LEAVE_REQUESTS;
         }
-        // Grant 10 Casual Leaves initially and normalize leave_balances precision
-        if (Array.isArray(this.data.leave_types)) {
-          const clType = this.data.leave_types.find(t => t.id === 1);
-          if (clType && clType.default_balance === 12) {
-            clType.default_balance = 10;
-          }
-        }
+        // Only keep 2 leave types: Annual Leave (10) and Loss of Pay (0)
+        this.data.leave_types = [...INITIAL_LEAVE_TYPES];
         if (Array.isArray(this.data.leave_balances)) {
-          for (const b of this.data.leave_balances) {
-            if (b.leave_type_id === 1 && b.total === 12) {
-              b.total = 10;
-            }
-            if (typeof b.used === 'number') b.used = Number(b.used.toFixed(2));
-            if (typeof b.pending === 'number') b.pending = Number(b.pending.toFixed(2));
+          const validBalances = [];
+          let maxBalId = this.data.leave_balances.length > 0 ? Math.max(...this.data.leave_balances.map(b => b.id || 0)) : 0;
+          const employeesList = Array.isArray(this.data.employees) ? this.data.employees : [];
+          for (const emp of employeesList) {
+            const empBals = this.data.leave_balances.filter(b => b.employee_id === emp.employee_id);
+            const al = empBals.find(b => b.leave_type_id === 1);
+            validBalances.push({
+              id: al?.id || ++maxBalId,
+              employee_id: emp.employee_id,
+              leave_type_id: 1,
+              total: 10,
+              used: Number((al?.used || 0).toFixed(2)),
+              pending: Number((al?.pending || 0).toFixed(2))
+            });
+            const oldLwp = empBals.find(b => b.leave_type_id === 6);
+            const existingLop = empBals.find(b => b.leave_type_id === 2 && b.total === 0);
+            const lopSource = existingLop || oldLwp;
+            validBalances.push({
+              id: lopSource?.id || ++maxBalId,
+              employee_id: emp.employee_id,
+              leave_type_id: 2,
+              total: 0,
+              used: Number((lopSource?.used || 0).toFixed(2)),
+              pending: Number((lopSource?.pending || 0).toFixed(2))
+            });
           }
+          this.data.leave_balances = validBalances;
         }
         if (!this.data.holidays || this.data.holidays.length < 15) {
           this.data.holidays = [...INITIAL_HOLIDAYS_2026, ...INITIAL_HOLIDAYS_2027];
