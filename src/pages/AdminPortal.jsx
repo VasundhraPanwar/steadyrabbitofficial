@@ -900,34 +900,109 @@ function AdminPortal() {
 
   return (
     <div className="admin-portal-root">
-      {/* Clean 2-Row Admin Navigation Bar */}
-      <header className="admin-topbar">
-        <div className="admin-topbar-row">
-          <div className="admin-topbar-left">
-            <img
-              src="/steadyrabbit-logo.png"
-              alt="SteadyRabbit"
-              className="admin-topbar-logo"
-              onClick={() => setActiveTab('welcome')}
+      {/* Left Sidebar Navigation */}
+      <aside className="admin-sidebar">
+        <div className="admin-sidebar-brand" onClick={() => { stopSalaryInspection(); setActiveTab('welcome'); }}>
+          <span className="admin-sr-badge">SR</span>
+          <span className="admin-brand-title">Admin Portal</span>
+        </div>
+
+        <nav className="admin-side-nav">
+          <button
+            className={`admin-nav-pill ${activeTab === 'welcome' ? 'active' : ''}`}
+            onClick={() => { stopSalaryInspection(); setActiveTab('welcome'); }}
+          >
+            <span>Welcome</span>
+          </button>
+          <button
+            className={`admin-nav-pill ${activeTab === 'employee-overview' ? 'active' : ''}`}
+            onClick={() => { stopSalaryInspection(); setActiveTab('employee-overview'); }}
+          >
+            <span>Overview</span>
+          </button>
+
+          <div className="admin-sidebar-section-label">PEOPLE</div>
+          <button
+            className={`admin-nav-pill ${activeTab === 'add-employee' ? 'active' : ''}`}
+            onClick={() => { stopSalaryInspection(); setActiveTab('add-employee'); }}
+          >
+            <span>Add Employee</span>
+          </button>
+          <button
+            className={`admin-nav-pill ${activeTab === 'edit-employee' ? 'active' : ''}`}
+            onClick={() => { stopSalaryInspection(); setActiveTab('edit-employee'); }}
+          >
+            <span>Edit Employee</span>
+          </button>
+          <button
+            className={`admin-nav-pill ${activeTab === 'leave-overview' ? 'active' : ''}`}
+            onClick={() => { stopSalaryInspection(); setActiveTab('leave-overview'); }}
+          >
+            <span>Leave Granted</span>
+          </button>
+          <button
+            className={`admin-nav-pill ${activeTab === 'activity' ? 'active' : ''}`}
+            onClick={() => { stopSalaryInspection(); setActiveTab('activity'); }}
+          >
+            <span>Attendance</span>
+            {regularizationAlerts.length > 0 && (
+              <span className="nav-alert-count">{regularizationAlerts.length}</span>
+            )}
+          </button>
+          <button
+            className={`admin-nav-pill ${activeTab === 'separation' ? 'active' : ''}`}
+            onClick={() => { stopSalaryInspection(); setActiveTab('separation'); }}
+          >
+            <span>Separation</span>
+          </button>
+
+          <div className="admin-sidebar-section-label">PAYROLL</div>
+          <button
+            className={`admin-nav-pill ${activeTab === 'process-payroll' ? 'active' : ''}`}
+            onClick={() => { stopSalaryInspection(); setActiveTab('process-payroll'); }}
+          >
+            <span>Process Payroll</span>
+          </button>
+          <button
+            className={`admin-nav-pill ${activeTab === 'update-payroll' ? 'active' : ''}`}
+            onClick={() => { stopSalaryInspection(); setActiveTab('update-payroll'); }}
+          >
+            <span>Update Payroll</span>
+          </button>
+          <button
+            className={`admin-nav-pill ${activeTab === 'salary-statement' ? 'active' : ''}`}
+            onClick={() => { stopSalaryInspection(); setActiveTab('salary-statement'); }}
+          >
+            <span>Salary Statement</span>
+          </button>
+          <button
+            className={`admin-nav-pill ${activeTab === 'salary-tracker' ? 'active' : ''}`}
+            onClick={() => setActiveTab('salary-tracker')}
+          >
+            <span>Salary Tracker</span>
+          </button>
+        </nav>
+      </aside>
+
+      {/* Right Main Shell */}
+      <div className="admin-content-shell">
+        <header className="admin-topbar-utility">
+          <div className="admin-search-pill">
+            <input
+              type="text"
+              placeholder="Search employee"
+              value={globalSearch}
+              onChange={(e) => {
+                setGlobalSearch(e.target.value);
+                setActivitySearch(e.target.value);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') setActiveTab('activity');
+              }}
             />
-            <span style={{ fontSize: '15px', fontWeight: '700', color: '#ffffff', letterSpacing: '0.2px' }}>Admin Portal</span>
           </div>
 
           <div className="admin-topbar-right">
-            <div className="admin-search-pill">
-              <input
-                type="text"
-                placeholder="Search Employee..."
-                value={globalSearch}
-                onChange={(e) => {
-                  setGlobalSearch(e.target.value);
-                  setActivitySearch(e.target.value);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') setActiveTab('activity');
-                }}
-              />
-            </div>
             <button className="btn-back-ess" onClick={() => navigate('/')}>
               Back to ESS Portal
             </button>
@@ -935,210 +1010,122 @@ function AdminPortal() {
               Logout
             </button>
           </div>
-        </div>
+        </header>
 
-        <nav className="admin-top-nav">
-          <button
-            className={`admin-nav-pill ${activeTab === 'welcome' ? 'active' : ''}`}
-            onClick={() => { stopSalaryInspection(); setActiveTab('welcome'); }}
-          >
-            Welcome
-          </button>
-          <button
-            className={`admin-nav-pill ${activeTab === 'employee-overview' ? 'active' : ''}`}
-            onClick={() => { stopSalaryInspection(); setActiveTab('employee-overview'); }}
-          >
-            Overview
-          </button>
-          <button
-            className={`admin-nav-pill ${activeTab === 'leave-overview' ? 'active' : ''}`}
-            onClick={() => { stopSalaryInspection(); setActiveTab('leave-overview'); }}
-          >
-            Leave Granted
-          </button>
-          <button
-            className={`admin-nav-pill ${activeTab === 'add-employee' ? 'active' : ''}`}
-            onClick={() => { stopSalaryInspection(); setActiveTab('add-employee'); }}
-          >
-            Add Employee
-          </button>
-          <button
-            className={`admin-nav-pill ${activeTab === 'edit-employee' ? 'active' : ''}`}
-            onClick={() => { stopSalaryInspection(); setActiveTab('edit-employee'); }}
-          >
-            Edit Employee
-          </button>
-          <button
-            className={`admin-nav-pill ${activeTab === 'separation' ? 'active' : ''}`}
-            onClick={() => { stopSalaryInspection(); setActiveTab('separation'); }}
-          >
-            Separation
-          </button>
-          <button
-            className={`admin-nav-pill ${activeTab === 'activity' ? 'active' : ''}`}
-            onClick={() => { stopSalaryInspection(); setActiveTab('activity'); }}
-          >
-            Attendance
-            {regularizationAlerts.length > 0 && (
-              <span className="nav-alert-count">{regularizationAlerts.length}</span>
-            )}
-          </button>
-          <button
-            className={`admin-nav-pill ${activeTab === 'process-payroll' ? 'active' : ''}`}
-            onClick={() => { stopSalaryInspection(); setActiveTab('process-payroll'); }}
-          >
-            Process Payroll
-          </button>
-          <button
-            className={`admin-nav-pill ${activeTab === 'update-payroll' ? 'active' : ''}`}
-            onClick={() => { stopSalaryInspection(); setActiveTab('update-payroll'); }}
-          >
-            Update Payroll
-          </button>
-          <button
-            className={`admin-nav-pill ${activeTab === 'salary-statement' ? 'active' : ''}`}
-            onClick={() => { stopSalaryInspection(); setActiveTab('salary-statement'); }}
-          >
-            Salary Statement
-          </button>
-          <button
-            className={`admin-nav-pill ${activeTab === 'salary-tracker' ? 'active' : ''}`}
-            onClick={() => setActiveTab('salary-tracker')}
-          >
-            Salary Tracker
-          </button>
-        </nav>
-      </header>
-
-      {/* Main Content */}
-      <main className="admin-main-body">
-        {bannerMsg.text && (
-          <div className={`status-alert-box ${bannerMsg.type}`} style={{ marginBottom: '16px', maxWidth: '100%' }}>
-            {bannerMsg.text}
-          </div>
-        )}
-
-        {/* ==================== 1. WELCOME TAB (SCREENSHOT 1) ==================== */}
-        {activeTab === 'welcome' && (
-          <div className="admin-welcome-view">
-            <div className="welcome-hero-row">
-              <div>
-                <h1 className="welcome-greeting">{getGreeting()}, {user?.name?.split(' ')[0]}!</h1>
-                <p className="welcome-sub">Let&apos;s do great things together. 🚀 ☀️</p>
-              </div>
-              <div className="welcome-cityscape">🏙️🏢🏛️</div>
+        {/* Main Content */}
+        <main className="admin-main-body">
+          {bannerMsg.text && (
+            <div className={`status-alert-box ${bannerMsg.type}`} style={{ marginBottom: '16px', maxWidth: '100%' }}>
+              {bannerMsg.text}
             </div>
+          )}
 
-            <div className="welcome-split-grid">
-              <div className="welcome-left-col">
-                <div className="admin-card-box">
-                  <h3 className="admin-section-title">My Favourites</h3>
-                  <div className="fav-tiles-row">
-                    <div className="fav-tile tile-blue" onClick={() => setActiveTab('add-employee')}>
-                      <div className="fav-icon">👤</div>
-                      <span>Add Employee</span>
-                    </div>
-                    <div className="fav-tile tile-blue" onClick={() => setActiveTab('edit-employee')}>
-                      <div className="fav-icon">✏️</div>
-                      <span>Edit Employee</span>
-                    </div>
-                    <div className="fav-tile tile-blue" onClick={() => setActiveTab('employee-overview')}>
-                      <div className="fav-icon">👥</div>
-                      <span>Employee Overview</span>
-                    </div>
-                    <div className="fav-tile tile-blue" onClick={() => setActiveTab('leave-overview')}>
-                      <div className="fav-icon">📅</div>
-                      <span>Leave Granted</span>
-                    </div>
-                    <div className="fav-tile tile-peach" onClick={() => setActiveTab('process-payroll')}>
-                      <div className="fav-icon">🛢️</div>
-                      <span>Process Payroll</span>
-                    </div>
-                    <div className="fav-tile tile-peach" onClick={() => setActiveTab('update-payroll')}>
-                      <div className="fav-icon">🛢️</div>
-                      <span>Update Payroll Data</span>
-                    </div>
-                    <div className="fav-tile tile-peach" onClick={() => setActiveTab('salary-statement')}>
-                      <div className="fav-icon">🛢️</div>
-                      <span>Salary statement for a month</span>
-                    </div>
-                    <div className="fav-tile tile-peach" onClick={() => setActiveTab('separation')}>
-                      <div className="fav-icon">🚪</div>
-                      <span>Employee Separation</span>
-                    </div>
-                    <div className="fav-tile tile-peach" onClick={() => setActiveTab('activity')}>
-                      <div className="fav-icon">📊</div>
-                      <span>Employee Attendance</span>
-                    </div>
-                    <div className="fav-tile tile-peach" onClick={() => setActiveTab('salary-tracker')}>
-                      <div className="fav-icon">👁️</div>
-                      <span>Salary View Tracker</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="admin-card-box" style={{ marginTop: '18px' }}>
-                  <h3 className="admin-section-title">My Tasks</h3>
-                  <div className="admin-task-row" onClick={() => setActiveTab('activity')}>
-                    <div className="task-icon-box">🔔</div>
-                    <div className="task-text-col">
-                      <strong>Attendance Regularization &amp; Approvals</strong>
-                      <p>
-                        {regularizationAlerts.length} employee regularization alert(s) &amp; {pendingCount} pending approval(s).
-                      </p>
-                    </div>
-                    <span className="task-monitor-link">Monitor →</span>
-                  </div>
+          {/* ==================== 1. WELCOME TAB ==================== */}
+          {activeTab === 'welcome' && (
+            <div className="admin-welcome-view">
+              <div className="welcome-hero-row">
+                <div>
+                  <div className="welcome-eyebrow">ADMIN DASHBOARD</div>
+                  <h1 className="welcome-greeting">{getGreeting()}, {user?.name?.split(' ')[0]}</h1>
+                  <p className="welcome-sub">Let&apos;s do great things together.</p>
                 </div>
               </div>
 
-              <div className="welcome-right-col">
-                <div className="admin-card-box">
-                  <div className="admin-year-end-header">
-                    <span className="ye-icon">🗂️</span>
-                    <div>
-                      <h3>Admin Overview</h3>
-                      <p>{employees.length} total employees across companies</p>
-                    </div>
-                  </div>
-                  <div className="ye-info-box">
-                    <strong>Active Admins</strong>
-                    <p>Navya Rastogi (#TN-0011) &amp; Vasundhra Panwar (#SR-0047)</p>
-                  </div>
-                  <div className="ye-info-box" style={{ marginTop: '10px' }}>
-                    <strong>HR Auto-Mail Recipient</strong>
-                    <p>hr@steadyrabbit.in (Onboarding &amp; Separation alerts)</p>
-                  </div>
-                </div>
-
-                <div className="admin-card-box" style={{ marginTop: '14px' }}>
-                  <h3 className="admin-section-title">Recent HR Mail Alerts (hr@steadyrabbit.in)</h3>
-                  {emailLogs.length === 0 ? (
-                    <p style={{ fontSize: '12px', color: '#7a869a', marginTop: '8px' }}>
-                      No onboarding or separation emails triggered yet.
-                    </p>
-                  ) : (
-                    <div className="hr-mail-logs-list">
-                      {emailLogs.slice(0, 4).map(m => (
-                        <div key={m.id} className="hr-mail-log-item">
-                          <span className={`status-chip ${m.event_type === 'ONBOARDING' ? 'approved' : 'rejected'}`} style={{ fontSize: '10px' }}>
-                            {m.event_type}
-                          </span>
-                          <div style={{ fontSize: '12px', fontWeight: '600', color: '#1e293b', marginTop: '4px' }}>
-                            {m.subject}
-                          </div>
-                          <div style={{ fontSize: '11px', color: '#64748b' }}>
-                            To: {m.to} · {new Date(m.sent_at).toLocaleString()}
-                          </div>
+              <div className="welcome-split-grid">
+                <div className="welcome-left-col">
+                  <div className="admin-card-box">
+                    <h3 className="admin-section-title">My favourites</h3>
+                    <div className="fav-tiles-row">
+                      <div className="fav-tile" onClick={() => setActiveTab('add-employee')}>
+                        <div className="fav-icon-box blue">
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
                         </div>
-                      ))}
+                        <span>Add Employee</span>
+                      </div>
+                      <div className="fav-tile" onClick={() => setActiveTab('edit-employee')}>
+                        <div className="fav-icon-box blue">
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                        </div>
+                        <span>Edit Employee</span>
+                      </div>
+                      <div className="fav-tile" onClick={() => setActiveTab('employee-overview')}>
+                        <div className="fav-icon-box blue">
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                        </div>
+                        <span>Employee Overview</span>
+                      </div>
+                      <div className="fav-tile" onClick={() => setActiveTab('leave-overview')}>
+                        <div className="fav-icon-box blue">
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                        </div>
+                        <span>Leave Granted</span>
+                      </div>
+                      <div className="fav-tile" onClick={() => setActiveTab('process-payroll')}>
+                        <div className="fav-icon-box amber">
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/></svg>
+                        </div>
+                        <span>Process Payroll</span>
+                      </div>
+                      <div className="fav-tile" onClick={() => setActiveTab('update-payroll')}>
+                        <div className="fav-icon-box amber">
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                        </div>
+                        <span>Update Payroll Data</span>
+                      </div>
+                      <div className="fav-tile" onClick={() => setActiveTab('salary-statement')}>
+                        <div className="fav-icon-box amber">
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                        </div>
+                        <span>Salary Statement</span>
+                      </div>
+                      <div className="fav-tile" onClick={() => setActiveTab('separation')}>
+                        <div className="fav-icon-box amber">
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                        </div>
+                        <span>Employee Separation</span>
+                      </div>
+                      <div className="fav-tile" onClick={() => setActiveTab('activity')}>
+                        <div className="fav-icon-box blue">
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                        </div>
+                        <span>Employee Attendance</span>
+                      </div>
                     </div>
-                  )}
+                  </div>
+                </div>
+
+                <div className="welcome-right-col">
+                  <div className="admin-card-box">
+                    <h3 className="admin-section-title">Admin overview</h3>
+                    <div className="admin-overview-count">
+                      {employees.filter(e => e.employment_status !== 'Separated').length}
+                    </div>
+                    <div className="admin-overview-sub">total employees across companies</div>
+
+                    <div className="admin-overview-divider" />
+                    <div className="admin-overview-label">ACTIVE ADMINS</div>
+                    <div className="admin-chip-pill">
+                      <span className="admin-chip-avatar">NR</span>
+                      <span>Navya Rastogi - #TN-0011</span>
+                    </div>
+                    <div className="admin-chip-pill">
+                      <span className="admin-chip-avatar">VP</span>
+                      <span>Vasundhra Panwar - #SR-0047</span>
+                    </div>
+                    <div className="admin-chip-pill">
+                      <span className="admin-chip-avatar">SK</span>
+                      <span>Shiv Kumar - #SR-0030</span>
+                    </div>
+
+                    <div className="admin-overview-divider" />
+                    <div className="admin-overview-label">HR AUTO-MAIL RECIPIENT</div>
+                    <div style={{ fontSize: '13px', fontWeight: '700', color: '#0f172a' }}>hr@steadyrabbit.in</div>
+                    <div style={{ fontSize: '12px', color: '#64748b', marginTop: '2px' }}>Onboarding and separation alerts</div>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        )}
+          )}
 
         {/* ==================== 2. ADMIN ADD EMPLOYEE (CODE + SEND BGV) ==================== */}
         {activeTab === 'add-employee' && (
@@ -3291,6 +3278,7 @@ function AdminPortal() {
           </div>
         )}
       </main>
+      </div>
     </div>
   );
 }
