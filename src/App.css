@@ -4839,14 +4839,14 @@ button, input, select, textarea {
 }
 
 .admin-topbar {
-  background: #ffffff;
-  border-bottom: 1px solid #e2e8f0;
+  background: #042f2e;
+  border-bottom: 1px solid #064e3b;
   display: flex;
   flex-direction: column;
   position: sticky;
   top: 0;
   z-index: 100;
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+  box-shadow: 0 3px 12px rgba(4, 47, 46, 0.22);
 }
 
 .admin-topbar-row {
@@ -4855,7 +4855,7 @@ button, input, select, textarea {
   justify-content: space-between;
   padding: 10px 24px;
   gap: 16px;
-  background: linear-gradient(135deg, #1e1b4b 0%, #312e81 55%, #4338ca 100%);
+  background: #042f2e;
   color: #ffffff;
 }
 
@@ -4866,52 +4866,50 @@ button, input, select, textarea {
 }
 
 .admin-topbar-logo {
-  height: 34px;
+  height: 32px;
   width: auto;
   cursor: pointer;
   background: #ffffff;
   padding: 3px 8px;
-  border-radius: 8px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+  border-radius: 6px;
 }
 
 .admin-top-nav {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 5px;
-  padding: 8px 24px;
-  background: linear-gradient(90deg, #f8fafc 0%, #eef2ff 50%, #f8fafc 100%);
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  gap: 4px;
+  padding: 6px 24px;
+  background: #053837;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .admin-nav-pill {
-  padding: 6px 11px;
-  border: 1px solid transparent;
-  border-radius: 16px;
+  padding: 6px 12px;
+  border: none;
+  border-radius: 6px;
   background: transparent;
-  color: #475569;
-  font-size: 12px;
-  font-weight: 600;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 12.5px;
+  font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  transition: all 0.18s ease;
+  gap: 6px;
+  transition: all 0.15s ease;
 }
 
 .admin-nav-pill:hover {
-  background: #e0e7ff;
-  color: #3730a3;
-  border-color: #c7d2fe;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
 }
 
 .admin-nav-pill.active {
-  background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+  background: #0d9488;
   color: #ffffff;
-  box-shadow: 0 3px 10px rgba(79, 70, 229, 0.28);
+  font-weight: 600;
 }
 
 .admin-topbar-right {
@@ -4925,8 +4923,8 @@ button, input, select, textarea {
   display: flex;
   align-items: center;
   gap: 6px;
-  background: rgba(255, 255, 255, 0.16);
-  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.22);
   border-radius: 18px;
   padding: 5px 12px;
   color: #ffffff;
@@ -4942,36 +4940,36 @@ button, input, select, textarea {
 }
 
 .admin-search-pill input::placeholder {
-  color: rgba(255, 255, 255, 0.75);
+  color: rgba(255, 255, 255, 0.7);
 }
 
 .btn-back-ess {
-  background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
+  background: #0d9488;
   color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 16px;
   padding: 6px 14px;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;
-  box-shadow: 0 2px 8px rgba(14, 165, 233, 0.35);
 }
 
 .btn-back-ess:hover {
-  filter: brightness(1.08);
+  background: #0f766e;
 }
 
 .btn-admin-logout {
-  background: rgba(255, 255, 255, 0.16);
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  border-radius: 50%;
-  width: 32px;
-  height: 32px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 16px;
+  padding: 6px 12px;
   cursor: pointer;
-  font-size: 14px;
+  font-size: 12px;
+  font-weight: 600;
   color: #ffffff;
+  white-space: nowrap;
 }
 
 .btn-admin-logout:hover {

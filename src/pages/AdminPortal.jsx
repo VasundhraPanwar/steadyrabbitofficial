@@ -911,14 +911,10 @@ function AdminPortal() {
               onClick={() => setActiveTab('welcome')}
             />
             <span style={{ fontSize: '15px', fontWeight: '700', color: '#ffffff', letterSpacing: '0.2px' }}>Admin Portal</span>
-            <span style={{ fontSize: '11px', fontWeight: '600', background: 'rgba(16, 185, 129, 0.22)', color: '#6ee7b7', padding: '2px 8px', borderRadius: '12px', border: '1px solid rgba(16, 185, 129, 0.35)' }}>
-              ● HR &amp; Payroll
-            </span>
           </div>
 
           <div className="admin-topbar-right">
             <div className="admin-search-pill">
-              <span>🔍</span>
               <input
                 type="text"
                 placeholder="Search Employee..."
@@ -933,10 +929,10 @@ function AdminPortal() {
               />
             </div>
             <button className="btn-back-ess" onClick={() => navigate('/')}>
-              ← Back to ESS Portal
+              Back to ESS Portal
             </button>
             <button className="btn-admin-logout" title="Logout" onClick={() => { logout(); navigate('/login'); }}>
-              ⏻
+              Logout
             </button>
           </div>
         </div>
@@ -946,43 +942,43 @@ function AdminPortal() {
             className={`admin-nav-pill ${activeTab === 'welcome' ? 'active' : ''}`}
             onClick={() => { stopSalaryInspection(); setActiveTab('welcome'); }}
           >
-            🏠 Welcome
+            Welcome
           </button>
           <button
             className={`admin-nav-pill ${activeTab === 'employee-overview' ? 'active' : ''}`}
             onClick={() => { stopSalaryInspection(); setActiveTab('employee-overview'); }}
           >
-            👥 Overview
+            Overview
           </button>
           <button
             className={`admin-nav-pill ${activeTab === 'leave-overview' ? 'active' : ''}`}
             onClick={() => { stopSalaryInspection(); setActiveTab('leave-overview'); }}
           >
-            🌴 Leave Granted
+            Leave Granted
           </button>
           <button
             className={`admin-nav-pill ${activeTab === 'add-employee' ? 'active' : ''}`}
             onClick={() => { stopSalaryInspection(); setActiveTab('add-employee'); }}
           >
-            ➕ Add Employee
+            Add Employee
           </button>
           <button
             className={`admin-nav-pill ${activeTab === 'edit-employee' ? 'active' : ''}`}
             onClick={() => { stopSalaryInspection(); setActiveTab('edit-employee'); }}
           >
-            ✏️ Edit Employee
+            Edit Employee
           </button>
           <button
             className={`admin-nav-pill ${activeTab === 'separation' ? 'active' : ''}`}
             onClick={() => { stopSalaryInspection(); setActiveTab('separation'); }}
           >
-            🚪 Separation
+            Separation
           </button>
           <button
             className={`admin-nav-pill ${activeTab === 'activity' ? 'active' : ''}`}
             onClick={() => { stopSalaryInspection(); setActiveTab('activity'); }}
           >
-            ⏱ Attendance
+            Attendance
             {regularizationAlerts.length > 0 && (
               <span className="nav-alert-count">{regularizationAlerts.length}</span>
             )}
@@ -991,25 +987,25 @@ function AdminPortal() {
             className={`admin-nav-pill ${activeTab === 'process-payroll' ? 'active' : ''}`}
             onClick={() => { stopSalaryInspection(); setActiveTab('process-payroll'); }}
           >
-            ⚡ Process Payroll
+            Process Payroll
           </button>
           <button
             className={`admin-nav-pill ${activeTab === 'update-payroll' ? 'active' : ''}`}
             onClick={() => { stopSalaryInspection(); setActiveTab('update-payroll'); }}
           >
-            💰 Update Payroll
+            Update Payroll
           </button>
           <button
             className={`admin-nav-pill ${activeTab === 'salary-statement' ? 'active' : ''}`}
             onClick={() => { stopSalaryInspection(); setActiveTab('salary-statement'); }}
           >
-            📄 Salary Statement
+            Salary Statement
           </button>
           <button
             className={`admin-nav-pill ${activeTab === 'salary-tracker' ? 'active' : ''}`}
             onClick={() => setActiveTab('salary-tracker')}
           >
-            👁 Salary Tracker
+            Salary Tracker
           </button>
         </nav>
       </header>
