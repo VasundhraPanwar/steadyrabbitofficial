@@ -1783,10 +1783,22 @@ class DatabaseStore {
 
   _findEmployeeForSrTrack(row) {
     const emailLower = String(row.email || '').trim().toLowerCase();
+    const localPart = emailLower.split('@')[0] || '';
     const nameLower = String(row.employeeName || '').trim().toLowerCase();
+    const firstWord = nameLower.split(/\s+/)[0] || '';
     return (
       this.data.employees.find(e => e.email && e.email.trim().toLowerCase() === emailLower) ||
       this.data.employees.find(e => e.name && e.name.trim().toLowerCase() === nameLower) ||
+      (localPart
+        ? this.data.employees.find(
+            e =>
+              (e.email && e.email.trim().toLowerCase().split('@')[0] === localPart) ||
+              (e.name && e.name.trim().toLowerCase().split(/\s+/)[0] === localPart)
+          )
+        : null) ||
+      (firstWord.length >= 3
+        ? this.data.employees.find(e => e.name && e.name.trim().toLowerCase().split(/\s+/)[0] === firstWord)
+        : null) ||
       null
     );
   }
@@ -1950,6 +1962,20 @@ class DatabaseStore {
         return (p[0] || 0) * 60 + (p[1] || 0);
       };
 
+      const monthSrRows = Object.values(this.data.sr_track_attendance || {}).filter(
+        r =>
+          r.date &&
+          r.date.startsWith(targetMonth) &&
+          (r.employee_id === emp.employee_id ||
+            (emp.email && r.email === emp.email.trim().toLowerCase()) ||
+            (emp.name && String(r.employeeName || '').trim().toLowerCase() === emp.name.trim().toLowerCase()))
+      );
+      const srMonthWorkSec = monthSrRows.reduce((s, r) => s + (Number(r.hoursAtWorkSec) || 0), 0);
+      const srPresentMonthRows = monthSrRows.filter(r => r.status === 'Present');
+      const srMonthAvgEff = srPresentMonthRows.length > 0
+        ? Number((srPresentMonthRows.reduce((s, r) => s + (Number(r.efficiencyPct) || 0), 0) / srPresentMonthRows.length).toFixed(1))
+        : null;
+
       return {
         employee_id: emp.employee_id,
         name: emp.name,
@@ -1966,6 +1992,12 @@ class DatabaseStore {
         sign_out_mins: parseTimeMins(effectiveSignOut),
         total_work_seconds: effectiveWorkSec,
         sr_track: srTrack,
+        sr_month_stats: {
+          daysSynced: monthSrRows.length,
+          presentDays: srPresentMonthRows.length,
+          totalWorkSec: srMonthWorkSec,
+          avgEfficiencyPct: srMonthAvgEff
+        },
         is_late_in: isLateIn,
         regularization_status: reg?.status || att?.regularization_status || null,
         activity_status: activityStatus,

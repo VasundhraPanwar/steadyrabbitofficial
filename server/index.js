@@ -695,10 +695,13 @@ if (fs.existsSync(distDir)) {
 
 app.listen(PORT, () => {
   console.log(`🐇 SteadyRabbit server running on http://localhost:${PORT}`);
-  // Initial background sync + periodic 10-min live attendance sync from SR TRACK
+  // Initial background sync (current month-to-date + today) & periodic 10-min live attendance sync from SR TRACK
   setTimeout(() => {
-    syncSrTrackAttendance({ date: 'yesterday' }).catch(e => console.warn('SR TRACK yesterday sync:', e.message));
-    syncSrTrackAttendance({ date: 'today' }).catch(e => console.warn('SR TRACK today sync:', e.message));
+    const todayStr = getLocalDateStr();
+    const monthStart = `${todayStr.slice(0, 7)}-01`;
+    syncSrTrackAttendance({ startDate: monthStart, endDate: todayStr }).catch(e =>
+      console.warn('SR TRACK month sync:', e.message)
+    );
   }, 2000);
   setInterval(() => {
     syncSrTrackAttendance({ date: 'today' }).catch(e => console.warn('SR TRACK poll sync:', e.message));

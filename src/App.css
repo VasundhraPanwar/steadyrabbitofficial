@@ -4839,26 +4839,32 @@ button, input, select, textarea {
 }
 
 .admin-topbar {
-  height: 56px;
   background: #ffffff;
   border-bottom: 1px solid #dfe1e6;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 24px;
+  flex-direction: column;
   position: sticky;
   top: 0;
   z-index: 100;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.admin-topbar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 24px;
+  gap: 16px;
 }
 
 .admin-topbar-left {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 12px;
 }
 
 .admin-topbar-logo {
-  height: 36px;
+  height: 34px;
   width: auto;
   cursor: pointer;
 }
@@ -4867,22 +4873,29 @@ button, input, select, textarea {
   display: flex;
   align-items: center;
   gap: 6px;
+  padding: 8px 24px;
+  border-top: 1px solid #eef0f4;
+  background: #fafbfc;
+  overflow-x: auto;
+  scrollbar-width: thin;
 }
 
 .admin-nav-pill {
-  padding: 7px 14px;
+  padding: 6px 13px;
   border: none;
-  border-radius: 18px;
+  border-radius: 16px;
   background: transparent;
   color: #505f79;
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
   transition: all 0.15s;
 }
 
 .admin-nav-pill:hover {
-  background: #f4f5f7;
+  background: #ebecf0;
   color: #172b4d;
 }
 
@@ -4894,7 +4907,8 @@ button, input, select, textarea {
 .admin-topbar-right {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+  flex-shrink: 0;
 }
 
 .admin-search-pill {
@@ -4912,7 +4926,7 @@ button, input, select, textarea {
   outline: none;
   background: transparent;
   font-size: 12px;
-  width: 150px;
+  width: 170px;
 }
 
 .btn-back-ess {
@@ -4924,6 +4938,8 @@ button, input, select, textarea {
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .btn-back-ess:hover {

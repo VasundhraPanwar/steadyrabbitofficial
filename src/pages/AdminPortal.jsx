@@ -263,10 +263,18 @@ function AdminPortal() {
     setSyncingSrTrack(true);
     setBannerMsg({ type: '', text: '' });
     try {
+      const todayStr = getLocalToday();
+      const targetStart = `${activityMonth}-01`;
+      const targetEnd = activityMonth === todayStr.slice(0, 7) ? todayStr : activityDate;
+      const bodyPayload =
+        activityViewMode === 'monthly' && targetStart <= targetEnd
+          ? { startDate: targetStart, endDate: targetEnd }
+          : { date: activityDate };
+
       const res = await fetch('/api/admin/sr-track/sync', {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ date: activityDate })
+        body: JSON.stringify(bodyPayload)
       });
       const data = await res.json();
       if (!res.ok) {
@@ -275,7 +283,7 @@ function AdminPortal() {
       }
       setBannerMsg({
         type: 'success',
-        text: `SR TRACK synced for ${data.date}: ${data.count} record(s) fetched (${data.matched} matched to HRMS employees).`
+        text: `SR TRACK synced: ${data.count} record(s) fetched (${data.matched} matched to HRMS employees).`
       });
       fetchActivity(activityDate, activityMonth);
     } finally {
@@ -924,111 +932,115 @@ function AdminPortal() {
 
   return (
     <div className="admin-portal-root">
-      {/* Top greytHR Admin Navigation Bar */}
+      {/* Clean 2-Row Admin Navigation Bar */}
       <header className="admin-topbar">
-        <div className="admin-topbar-left">
-          <img
-            src="/steadyrabbit-logo.png"
-            alt="SteadyRabbit"
-            className="admin-topbar-logo"
-            onClick={() => setActiveTab('welcome')}
-          />
-          <nav className="admin-top-nav">
-            <button
-              className={`admin-nav-pill ${activeTab === 'welcome' ? 'active' : ''}`}
-              onClick={() => { stopSalaryInspection(); setActiveTab('welcome'); }}
-            >
-              Welcome
+        <div className="admin-topbar-row">
+          <div className="admin-topbar-left">
+            <img
+              src="/steadyrabbit-logo.png"
+              alt="SteadyRabbit"
+              className="admin-topbar-logo"
+              onClick={() => setActiveTab('welcome')}
+            />
+            <span style={{ fontSize: '14px', fontWeight: '700', color: '#172b4d' }}>Admin Portal</span>
+          </div>
+
+          <div className="admin-topbar-right">
+            <div className="admin-search-pill">
+              <span>🔍</span>
+              <input
+                type="text"
+                placeholder="Search Employee..."
+                value={globalSearch}
+                onChange={(e) => {
+                  setGlobalSearch(e.target.value);
+                  setActivitySearch(e.target.value);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') setActiveTab('activity');
+                }}
+              />
+            </div>
+            <button className="btn-back-ess" onClick={() => navigate('/')}>
+              ← Back to ESS Portal
             </button>
-            <button
-              className={`admin-nav-pill ${activeTab === 'employee-overview' ? 'active' : ''}`}
-              onClick={() => { stopSalaryInspection(); setActiveTab('employee-overview'); }}
-            >
-              Employee Overview
+            <button className="btn-admin-logout" title="Logout" onClick={() => { logout(); navigate('/login'); }}>
+              ⏻
             </button>
-            <button
-              className={`admin-nav-pill ${activeTab === 'leave-overview' ? 'active' : ''}`}
-              onClick={() => { stopSalaryInspection(); setActiveTab('leave-overview'); }}
-            >
-              Leave Granted
-            </button>
-            <button
-              className={`admin-nav-pill ${activeTab === 'add-employee' ? 'active' : ''}`}
-              onClick={() => { stopSalaryInspection(); setActiveTab('add-employee'); }}
-            >
-              Add Employee
-            </button>
-            <button
-              className={`admin-nav-pill ${activeTab === 'edit-employee' ? 'active' : ''}`}
-              onClick={() => { stopSalaryInspection(); setActiveTab('edit-employee'); }}
-            >
-              Edit Employee
-            </button>
-            <button
-              className={`admin-nav-pill ${activeTab === 'separation' ? 'active' : ''}`}
-              onClick={() => { stopSalaryInspection(); setActiveTab('separation'); }}
-            >
-              Separation
-            </button>
-            <button
-              className={`admin-nav-pill ${activeTab === 'activity' ? 'active' : ''}`}
-              onClick={() => { stopSalaryInspection(); setActiveTab('activity'); }}
-            >
-              Employee Attendance
-              {regularizationAlerts.length > 0 && (
-                <span className="nav-alert-count">{regularizationAlerts.length}</span>
-              )}
-            </button>
-            <button
-              className={`admin-nav-pill ${activeTab === 'process-payroll' ? 'active' : ''}`}
-              onClick={() => { stopSalaryInspection(); setActiveTab('process-payroll'); }}
-            >
-              Process Payroll
-            </button>
-            <button
-              className={`admin-nav-pill ${activeTab === 'update-payroll' ? 'active' : ''}`}
-              onClick={() => { stopSalaryInspection(); setActiveTab('update-payroll'); }}
-            >
-              Update Payroll Data
-            </button>
-            <button
-              className={`admin-nav-pill ${activeTab === 'salary-statement' ? 'active' : ''}`}
-              onClick={() => { stopSalaryInspection(); setActiveTab('salary-statement'); }}
-            >
-              Salary Statement
-            </button>
-            <button
-              className={`admin-nav-pill ${activeTab === 'salary-tracker' ? 'active' : ''}`}
-              onClick={() => setActiveTab('salary-tracker')}
-            >
-              Salary Tracker
-            </button>
-          </nav>
+          </div>
         </div>
 
-        <div className="admin-topbar-right">
-          <div className="admin-search-pill">
-            <span>🔍</span>
-            <input
-              type="text"
-              placeholder="Search Employee..."
-              value={globalSearch}
-              onChange={(e) => {
-                setGlobalSearch(e.target.value);
-                setActivitySearch(e.target.value);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') setActiveTab('activity');
-              }}
-            />
-          </div>
-          <button className="btn-back-ess" onClick={() => navigate('/')}>
-            ← Back to ESS Portal
+        <nav className="admin-top-nav">
+          <button
+            className={`admin-nav-pill ${activeTab === 'welcome' ? 'active' : ''}`}
+            onClick={() => { stopSalaryInspection(); setActiveTab('welcome'); }}
+          >
+            Welcome
           </button>
-          <button className="btn-admin-logout" title="Logout" onClick={() => { logout(); navigate('/login'); }}>
-            ⏻
+          <button
+            className={`admin-nav-pill ${activeTab === 'employee-overview' ? 'active' : ''}`}
+            onClick={() => { stopSalaryInspection(); setActiveTab('employee-overview'); }}
+          >
+            Employee Overview
           </button>
-        </div>
+          <button
+            className={`admin-nav-pill ${activeTab === 'leave-overview' ? 'active' : ''}`}
+            onClick={() => { stopSalaryInspection(); setActiveTab('leave-overview'); }}
+          >
+            Leave Granted
+          </button>
+          <button
+            className={`admin-nav-pill ${activeTab === 'add-employee' ? 'active' : ''}`}
+            onClick={() => { stopSalaryInspection(); setActiveTab('add-employee'); }}
+          >
+            Add Employee
+          </button>
+          <button
+            className={`admin-nav-pill ${activeTab === 'edit-employee' ? 'active' : ''}`}
+            onClick={() => { stopSalaryInspection(); setActiveTab('edit-employee'); }}
+          >
+            Edit Employee
+          </button>
+          <button
+            className={`admin-nav-pill ${activeTab === 'separation' ? 'active' : ''}`}
+            onClick={() => { stopSalaryInspection(); setActiveTab('separation'); }}
+          >
+            Separation
+          </button>
+          <button
+            className={`admin-nav-pill ${activeTab === 'activity' ? 'active' : ''}`}
+            onClick={() => { stopSalaryInspection(); setActiveTab('activity'); }}
+          >
+            Employee Attendance
+            {regularizationAlerts.length > 0 && (
+              <span className="nav-alert-count">{regularizationAlerts.length}</span>
+            )}
+          </button>
+          <button
+            className={`admin-nav-pill ${activeTab === 'process-payroll' ? 'active' : ''}`}
+            onClick={() => { stopSalaryInspection(); setActiveTab('process-payroll'); }}
+          >
+            Process Payroll
+          </button>
+          <button
+            className={`admin-nav-pill ${activeTab === 'update-payroll' ? 'active' : ''}`}
+            onClick={() => { stopSalaryInspection(); setActiveTab('update-payroll'); }}
+          >
+            Update Payroll Data
+          </button>
+          <button
+            className={`admin-nav-pill ${activeTab === 'salary-statement' ? 'active' : ''}`}
+            onClick={() => { stopSalaryInspection(); setActiveTab('salary-statement'); }}
+          >
+            Salary Statement
+          </button>
+          <button
+            className={`admin-nav-pill ${activeTab === 'salary-tracker' ? 'active' : ''}`}
+            onClick={() => setActiveTab('salary-tracker')}
+          >
+            Salary Tracker
+          </button>
+        </nav>
       </header>
 
       {/* Main Content */}
@@ -1950,7 +1962,8 @@ function AdminPortal() {
                         <th>Present</th>
                         <th>Late</th>
                         <th>Absent</th>
-                        <th>Total Hrs</th>
+                        <th>SR TRACK Hrs (Month)</th>
+                        <th>Avg Efficiency</th>
                         <th>Month Sheet</th>
                       </tr>
                     </thead>
@@ -1973,7 +1986,18 @@ function AdminPortal() {
                             <td><strong style={{ color: '#2e7d32' }}>{emp.monthly_stats?.presentCount || 0}</strong></td>
                             <td><span style={{ color: emp.monthly_stats?.lateInCount > 0 ? '#d97706' : '#64748b' }}>{emp.monthly_stats?.lateInCount || 0}</span></td>
                             <td><span style={{ color: emp.monthly_stats?.absentCount > 0 ? '#dc2626' : '#64748b' }}>{emp.monthly_stats?.absentCount || 0}</span></td>
-                            <td style={{ whiteSpace: 'nowrap' }}>{formatWorkHrs(emp.monthly_stats?.totalMonthSeconds || 0)}</td>
+                            <td style={{ whiteSpace: 'nowrap' }}>
+                              {formatWorkHrs(emp.sr_month_stats?.totalWorkSec || emp.monthly_stats?.totalMonthSeconds || 0)}
+                            </td>
+                            <td>
+                              {emp.sr_month_stats?.avgEfficiencyPct !== null && emp.sr_month_stats?.avgEfficiencyPct !== undefined ? (
+                                <span className={`status-chip ${emp.sr_month_stats.avgEfficiencyPct >= 80 ? 'approved' : emp.sr_month_stats.avgEfficiencyPct >= 50 ? 'pending' : 'rejected'}`}>
+                                  {emp.sr_month_stats.avgEfficiencyPct}%
+                                </span>
+                              ) : (
+                                <span style={{ color: '#94a3b8', fontSize: '12px' }}>--</span>
+                              )}
+                            </td>
                             <td>
                               <button
                                 type="button"
