@@ -636,6 +636,53 @@ app.put('/api/admin/employees/:id/edit', authenticate, (req, res) => {
   res.json(result);
 });
 
+// =============== SR TRACK (DESKTIME) ATTENDANCE INTEGRATION ===============
+
+const SR_TRACK_API_URL = process.env.SR_TRACK_API_URL || 'https://steadyrabbit.duckdns.org/api/integrations/attendance';
+const SR_TRACK_API_KEY = process.env.SR_TRACK_API_KEY || 'b1417b60b52a48c604e9d5c4ee4323216519d795ab03a3bdcb7a61b0ea5b06f4';
+
+async function syncSrTrackAttendance({ date, startDate, endDate } = {}) {
+  const params = new URLSearchParams();
+  if (startDate && endDate) {
+    params.set('startDate', startDate);
+    params.set('endDate', endDate);
+  } else if (date) {
+    params.set('date', date);
+  } else {
+    params.set('date', 'today');
+  }
+
+  const url = `${SR_TRACK_API_URL}?${params.toString()}`;
+  const resp = await fetch(url, {
+    headers: { 'x-api-key': SR_TRACK_API_KEY }
+  });
+  if (!resp.ok) {
+    const errText = await resp.text().catch(() => '');
+    throw new Error(`SR TRACK API ${resp.status}: ${errText || resp.statusText}`);
+  }
+  const json = await resp.json();
+  const rows = Array.isArray(json.data) ? json.data : [];
+  const syncRes = db.upsertSrTrackAttendance(rows, json.date || date || getLocalDateStr());
+  return {
+    success: true,
+    date: json.date || date || getLocalDateStr(),
+    count: rows.length,
+    ...syncRes
+  };
+}
+
+app.post('/api/admin/sr-track/sync', authenticate, async (req, res) => {
+  if (!db.isAdmin(req.user.employeeId)) return res.status(403).json({ error: 'Admin access required' });
+  try {
+    const { date, startDate, endDate } = req.body || {};
+    const result = await syncSrTrackAttendance({ date: date || getLocalDateStr(), startDate, endDate });
+    res.json(result);
+  } catch (err) {
+    console.error('SR TRACK sync error:', err.message);
+    res.status(502).json({ error: err.message || 'Failed to sync from SR TRACK' });
+  }
+});
+
 // Serve built frontend in production / hosting
 const distDir = path.join(__dirname, '../dist');
 if (fs.existsSync(distDir)) {
@@ -648,4 +695,12 @@ if (fs.existsSync(distDir)) {
 
 app.listen(PORT, () => {
   console.log(`🐇 SteadyRabbit server running on http://localhost:${PORT}`);
+  // Initial background sync + periodic 10-min live attendance sync from SR TRACK
+  setTimeout(() => {
+    syncSrTrackAttendance({ date: 'yesterday' }).catch(e => console.warn('SR TRACK yesterday sync:', e.message));
+    syncSrTrackAttendance({ date: 'today' }).catch(e => console.warn('SR TRACK today sync:', e.message));
+  }, 2000);
+  setInterval(() => {
+    syncSrTrackAttendance({ date: 'today' }).catch(e => console.warn('SR TRACK poll sync:', e.message));
+  }, 10 * 60 * 1000);
 });

@@ -169,6 +169,8 @@ function AdminPortal() {
   const [activitySearch, setActivitySearch] = useState('');
   const [activityStatusFilter, setActivityStatusFilter] = useState('All');
   const [activityCompanyFilter, setActivityCompanyFilter] = useState('All');
+  const [srTrackMeta, setSrTrackMeta] = useState(null);
+  const [syncingSrTrack, setSyncingSrTrack] = useState(false);
 
   // ================= DASHBOARD CHARTS, PAYROLL & HR EMAIL LOGS =================
   const [dashboardData, setDashboardData] = useState(null);
@@ -248,12 +250,37 @@ function AdminPortal() {
         const list = d.activity || [];
         setActivityList(list);
         setRegularizationAlerts(d.regularizationAlerts || []);
+        setSrTrackMeta(d.srTrackMeta || null);
         if (selectedMonthEmp) {
           const updated = list.find(e => e.employee_id === selectedMonthEmp.employee_id);
           if (updated) setSelectedMonthEmp(updated);
         }
       })
       .catch(console.error);
+  };
+
+  const handleSyncSrTrack = async () => {
+    setSyncingSrTrack(true);
+    setBannerMsg({ type: '', text: '' });
+    try {
+      const res = await fetch('/api/admin/sr-track/sync', {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ date: activityDate })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setBannerMsg({ type: 'error', text: data.error || 'Failed to sync attendance from SR TRACK.' });
+        return;
+      }
+      setBannerMsg({
+        type: 'success',
+        text: `SR TRACK synced for ${data.date}: ${data.count} record(s) fetched (${data.matched} matched to HRMS employees).`
+      });
+      fetchActivity(activityDate, activityMonth);
+    } finally {
+      setSyncingSrTrack(false);
+    }
   };
 
   const fetchOverview = (yr = overviewYear, mo = overviewMonth) => {
@@ -1798,6 +1825,19 @@ function AdminPortal() {
                   className="greythr-date-input"
                   style={{ width: '145px' }}
                 />
+                <button
+                  type="button"
+                  className="greythr-blue-btn"
+                  disabled={syncingSrTrack}
+                  onClick={handleSyncSrTrack}
+                >
+                  {syncingSrTrack ? 'Syncing SR TRACK...' : '🔄 Sync SR TRACK (DeskTime)'}
+                </button>
+                {srTrackMeta && srTrackMeta.dateRecordsCount > 0 && (
+                  <span className="status-chip approved" title="Synced from SR TRACK DeskTime API">
+                    SR TRACK: {srTrackMeta.matchedCount}/{srTrackMeta.dateRecordsCount} matched
+                  </span>
+                )}
               </div>
             </div>
 
@@ -1979,6 +2019,8 @@ function AdminPortal() {
                           <th>Sign In (Shift: 10:00 AM)</th>
                           <th>Sign Out (Shift: 07:00 PM)</th>
                           <th>Work Hours</th>
+                          <th>Active / Productive</th>
+                          <th>Efficiency</th>
                           <th>Details / Regularization</th>
                         </tr>
                       </thead>
@@ -1989,7 +2031,21 @@ function AdminPortal() {
                             <td><span className={`status-chip ${d.statusType === 'P' ? 'approved' : d.statusType === 'A' ? 'rejected' : 'pending'}`}>{d.statusType}</span></td>
                             <td>{d.sign_in || '--'}</td>
                             <td>{d.sign_out || '--'}</td>
-                            <td>{formatWorkHrs(d.work_seconds)}</td>
+                            <td>{d.sr_track?.hoursAtWork || formatWorkHrs(d.work_seconds)}</td>
+                            <td>
+                              {d.sr_track ? (
+                                <span style={{ fontSize: '12px' }}>
+                                  {d.sr_track.activeTime} / {d.sr_track.productiveTime}
+                                </span>
+                              ) : '--'}
+                            </td>
+                            <td>
+                              {d.sr_track ? (
+                                <span className={`status-chip ${d.sr_track.efficiencyPct >= 80 ? 'approved' : d.sr_track.efficiencyPct >= 50 ? 'pending' : 'rejected'}`}>
+                                  {d.sr_track.efficiencyPct}%
+                                </span>
+                              ) : '--'}
+                            </td>
                             <td>
                               {d.label}
                               {d.regStatus && (
@@ -2012,7 +2068,9 @@ function AdminPortal() {
                     <th>10:00 AM – 07:00 PM Shift Activity</th>
                     <th>Sign In</th>
                     <th>Sign Out</th>
-                    <th>Work Hours</th>
+                    <th>Hours at Work</th>
+                    <th>Active / Productive</th>
+                    <th>Efficiency</th>
                     <th>Status</th>
                   </tr>
                 </thead>
@@ -2030,7 +2088,21 @@ function AdminPortal() {
                       <td style={{ minWidth: '210px' }}>{renderShiftBar(emp)}</td>
                       <td>{emp.sign_in || '--'}</td>
                       <td>{emp.sign_out || '--'}</td>
-                      <td>{formatWorkHrs(emp.total_work_seconds)}</td>
+                      <td>{emp.sr_track?.hoursAtWork || formatWorkHrs(emp.total_work_seconds)}</td>
+                      <td>
+                        {emp.sr_track ? (
+                          <span style={{ fontSize: '12px' }}>
+                            {emp.sr_track.activeTime} / {emp.sr_track.productiveTime}
+                          </span>
+                        ) : '--'}
+                      </td>
+                      <td>
+                        {emp.sr_track ? (
+                          <span className={`status-chip ${emp.sr_track.efficiencyPct >= 80 ? 'approved' : emp.sr_track.efficiencyPct >= 50 ? 'pending' : 'rejected'}`}>
+                            {emp.sr_track.efficiencyPct}%
+                          </span>
+                        ) : '--'}
+                      </td>
                       <td>
                         <span className={`status-chip ${
                           emp.activity_status.includes('Absent') || emp.activity_status === 'Separated'
@@ -2046,6 +2118,42 @@ function AdminPortal() {
                   ))}
                 </tbody>
               </table>
+            )}
+
+            {srTrackMeta?.unmatchedRows?.length > 0 && (
+              <div className="admin-card-box" style={{ marginTop: '16px' }}>
+                <h4 style={{ margin: '0 0 8px 0', fontSize: '13px', color: '#334155' }}>
+                  SR TRACK Records Not Matched to HRMS Email ({srTrackMeta.unmatchedRows.length})
+                </h4>
+                <table className="leave-data-table">
+                  <thead>
+                    <tr>
+                      <th>SR TRACK Name</th>
+                      <th>Email</th>
+                      <th>Team</th>
+                      <th>Clock In</th>
+                      <th>Clock Out</th>
+                      <th>Hours at Work</th>
+                      <th>Efficiency</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {srTrackMeta.unmatchedRows.map(u => (
+                      <tr key={`${u.email}-${u.date}`}>
+                        <td><strong>{u.employeeName}</strong></td>
+                        <td>{u.email}</td>
+                        <td>{u.teamName || '--'}</td>
+                        <td>{u.clockIn}</td>
+                        <td>{u.clockOut}</td>
+                        <td>{u.hoursAtWork}</td>
+                        <td>{u.efficiencyPct}%</td>
+                        <td><span className={`status-chip ${u.status === 'Present' ? 'approved' : 'pending'}`}>{u.status}</span></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </div>
           );

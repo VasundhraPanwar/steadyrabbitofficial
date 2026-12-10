@@ -276,6 +276,8 @@ function generateDefaultData() {
     payroll_profiles: {},
     payroll_runs: {},
     payroll_formulas: [],
+    sr_track_attendance: {},
+    sr_track_last_sync: null,
     email_logs: [],
     helpdesk_tickets: []
   };
@@ -363,6 +365,12 @@ class DatabaseStore {
         }
         if (!Array.isArray(this.data.payroll_formulas)) {
           this.data.payroll_formulas = [];
+        }
+        if (!this.data.sr_track_attendance || typeof this.data.sr_track_attendance !== 'object') {
+          this.data.sr_track_attendance = {};
+        }
+        if (!this.data.sr_track_last_sync) {
+          this.data.sr_track_last_sync = null;
         }
         if (!this.data.email_logs) {
           this.data.email_logs = [];
@@ -1760,6 +1768,99 @@ class DatabaseStore {
     return { success: true };
   }
 
+  _parse12hTo24h(timeStr) {
+    if (!timeStr || timeStr === '-') return null;
+    const m = String(timeStr).trim().match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?$/i);
+    if (!m) return null;
+    let hh = Number(m[1]);
+    const mm = Number(m[2]);
+    const ss = Number(m[3] || 0);
+    const ampm = m[4] ? m[4].toUpperCase() : null;
+    if (ampm === 'PM' && hh < 12) hh += 12;
+    if (ampm === 'AM' && hh === 12) hh = 0;
+    return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
+  }
+
+  _findEmployeeForSrTrack(row) {
+    const emailLower = String(row.email || '').trim().toLowerCase();
+    const nameLower = String(row.employeeName || '').trim().toLowerCase();
+    return (
+      this.data.employees.find(e => e.email && e.email.trim().toLowerCase() === emailLower) ||
+      this.data.employees.find(e => e.name && e.name.trim().toLowerCase() === nameLower) ||
+      null
+    );
+  }
+
+  upsertSrTrackAttendance(rows, syncedDate = null) {
+    if (!this.data.sr_track_attendance || typeof this.data.sr_track_attendance !== 'object') {
+      this.data.sr_track_attendance = {};
+    }
+    const list = Array.isArray(rows) ? rows : [];
+    let upserted = 0;
+    let matched = 0;
+    const nowIso = new Date().toISOString();
+
+    for (const row of list) {
+      const email = String(row.email || '').trim().toLowerCase();
+      const date = String(row.date || syncedDate || '').trim();
+      if (!email || !date) continue;
+
+      const emp = this._findEmployeeForSrTrack(row);
+      if (emp) matched++;
+
+      const key = `${email}|${date}`;
+      this.data.sr_track_attendance[key] = {
+        email,
+        date,
+        formattedDate: row.formattedDate || date,
+        dayOfWeek: row.dayOfWeek || '',
+        isWeekend: Boolean(row.isWeekend),
+        userId: row.userId || null,
+        employeeName: row.employeeName || emp?.name || email,
+        teamName: row.teamName || '',
+        status: row.status || 'Absent',
+        clockIn: row.clockIn || '-',
+        clockOut: row.clockOut || '-',
+        hoursAtWorkSec: Number(row.hoursAtWorkSec) || 0,
+        hoursAtWork: row.hoursAtWork || '0h 0m',
+        activeTimeSec: Number(row.activeTimeSec) || 0,
+        activeTime: row.activeTime || '0h 0m',
+        productiveTimeSec: Number(row.productiveTimeSec) || 0,
+        productiveTime: row.productiveTime || '0h 0m',
+        neutralTimeSec: Number(row.neutralTimeSec) || 0,
+        unproductiveTimeSec: Number(row.unproductiveTimeSec) || 0,
+        idleTimeSec: Number(row.idleTimeSec) || 0,
+        efficiencyPct: Number(row.efficiencyPct) || 0,
+        employee_id: emp?.employee_id || null,
+        synced_at: nowIso
+      };
+      upserted++;
+    }
+
+    this.data.sr_track_last_sync = {
+      synced_at: nowIso,
+      date: syncedDate || (list[0]?.date ?? null),
+      count: upserted,
+      matched
+    };
+    this.save();
+    return { upserted, matched, last_sync: this.data.sr_track_last_sync };
+  }
+
+  getSrTrackRecordForEmployee(emp, dateStr) {
+    const map = this.data.sr_track_attendance || {};
+    const emailLower = String(emp.email || '').trim().toLowerCase();
+    if (emailLower && map[`${emailLower}|${dateStr}`]) {
+      return map[`${emailLower}|${dateStr}`];
+    }
+    const nameLower = String(emp.name || '').trim().toLowerCase();
+    return (
+      Object.values(map).find(
+        r => r.date === dateStr && (r.employee_id === emp.employee_id || (nameLower && String(r.employeeName || '').trim().toLowerCase() === nameLower))
+      ) || null
+    );
+  }
+
   getAdminEmployeeActivity(dateStr, monthStr) {
     const targetDate = dateStr || getLocalDateStr();
     const targetMonth = monthStr || targetDate.slice(0, 7);
@@ -1793,6 +1894,7 @@ class DatabaseStore {
       const att = (this.data.attendance || []).find(
         a => a.employee_id === emp.employee_id && a.date === targetDate
       );
+      const srTrack = this.getSrTrackRecordForEmployee(emp, targetDate);
       const leave = (this.data.leave_requests || []).find(
         l => l.employee_id === emp.employee_id && l.status !== 'Rejected' && l.from_date <= targetDate && targetDate <= l.to_date
       );
@@ -1800,27 +1902,34 @@ class DatabaseStore {
         r => r.employee_id === emp.employee_id && r.applied_dates && r.applied_dates.includes(targetDate)
       );
 
+      const srSignIn24 = srTrack?.status === 'Present' ? this._parse12hTo24h(srTrack.clockIn) : null;
+      const srSignOut24 = srTrack?.status === 'Present' ? this._parse12hTo24h(srTrack.clockOut) : null;
+      const effectiveSignIn = att?.sign_in || srSignIn24 || null;
+      const effectiveSignOut = att?.sign_out || srSignOut24 || null;
+      const effectiveWorkSec = att?.total_work_seconds || srTrack?.hoursAtWorkSec || 0;
+
       let activityStatus = 'Not Signed In / Absent';
       let isLateIn = false;
 
       if (emp.employment_status === 'Separated') {
         activityStatus = 'Separated';
-      } else if (isWeekend) {
+      } else if (isWeekend || srTrack?.status === 'Weekend') {
         activityStatus = 'Off Day';
       } else if (holiday) {
         activityStatus = `Holiday (${holiday.name})`;
       } else if (leave) {
         activityStatus = `On Leave (${leave.status})`;
-      } else if (att && att.sign_in) {
-        const parts = att.sign_in.split(':').map(Number);
+      } else if (effectiveSignIn) {
+        const parts = effectiveSignIn.split(':').map(Number);
         const mins = (parts[0] || 0) * 60 + (parts[1] || 0);
         isLateIn = mins > 10 * 60;
-        if (att.regularization_status === 'Approved' || reg?.status === 'Approved') {
+        const srcSuffix = !att?.sign_in && srSignIn24 ? ' (SR TRACK)' : '';
+        if (att?.regularization_status === 'Approved' || reg?.status === 'Approved') {
           activityStatus = 'Present (Regularized)';
         } else if (isLateIn) {
-          activityStatus = 'Late In';
+          activityStatus = `Late In${srcSuffix}`;
         } else {
-          activityStatus = att.sign_out ? 'Present (Completed)' : 'Signed In (Active)';
+          activityStatus = effectiveSignOut ? `Present${srcSuffix || ' (Completed)'}` : `Signed In${srcSuffix || ' (Active)'}`;
         }
       } else if (reg?.status === 'Approved') {
         activityStatus = 'Present (Regularized)';
@@ -1851,11 +1960,12 @@ class DatabaseStore {
         designation: emp.designation,
         attendance_scheme: emp.attendance_scheme || '10:00 AM to 07:00 PM (GEN1)',
         employment_status: emp.employment_status || 'Active',
-        sign_in: att?.sign_in || null,
-        sign_out: att?.sign_out || null,
-        sign_in_mins: parseTimeMins(att?.sign_in),
-        sign_out_mins: parseTimeMins(att?.sign_out),
-        total_work_seconds: att?.total_work_seconds || 0,
+        sign_in: srTrack?.clockIn && srTrack.clockIn !== '-' ? srTrack.clockIn : (att?.sign_in || null),
+        sign_out: srTrack?.clockOut && srTrack.clockOut !== '-' ? srTrack.clockOut : (att?.sign_out || null),
+        sign_in_mins: parseTimeMins(effectiveSignIn),
+        sign_out_mins: parseTimeMins(effectiveSignOut),
+        total_work_seconds: effectiveWorkSec,
+        sr_track: srTrack,
         is_late_in: isLateIn,
         regularization_status: reg?.status || att?.regularization_status || null,
         activity_status: activityStatus,
@@ -1870,27 +1980,40 @@ class DatabaseStore {
           holidayCount: (monthSummary.days || []).filter(d => d.statusType === 'H').length,
           offCount: (monthSummary.days || []).filter(d => d.statusType === 'O').length
         },
-        monthly_days: (monthSummary.days || []).map(d => ({
-          date: d.date,
-          dateNum: d.dateNum,
-          dayOfWeek: d.dayOfWeek,
-          statusType: d.statusType,
-          label: d.label,
-          sign_in: d.record?.sign_in || null,
-          sign_out: d.record?.sign_out || null,
-          work_seconds: d.record?.total_work_seconds || 0,
-          isLateIn: d.isLateIn,
-          needsRegularization: d.needsRegularization,
-          regStatus: d.regStatus
-        }))
+        monthly_days: (monthSummary.days || []).map(d => {
+          const daySrTrack = this.getSrTrackRecordForEmployee(emp, d.date);
+          return {
+            date: d.date,
+            dateNum: d.dateNum,
+            dayOfWeek: d.dayOfWeek,
+            statusType: d.statusType === 'A' && daySrTrack?.status === 'Present' ? 'P' : d.statusType,
+            label: d.label,
+            sign_in: daySrTrack?.clockIn && daySrTrack.clockIn !== '-' ? daySrTrack.clockIn : (d.record?.sign_in || null),
+            sign_out: daySrTrack?.clockOut && daySrTrack.clockOut !== '-' ? daySrTrack.clockOut : (d.record?.sign_out || null),
+            work_seconds: d.record?.total_work_seconds || daySrTrack?.hoursAtWorkSec || 0,
+            sr_track: daySrTrack,
+            isLateIn: d.isLateIn,
+            needsRegularization: d.needsRegularization,
+            regStatus: d.regStatus
+          };
+        })
       };
     });
+
+    const dateSrRecords = Object.values(this.data.sr_track_attendance || {}).filter(r => r.date === targetDate);
+    const unmatchedRows = dateSrRecords.filter(r => !r.employee_id);
 
     return {
       date: targetDate,
       month: targetMonth,
       activity,
-      regularizationAlerts
+      regularizationAlerts,
+      srTrackMeta: {
+        lastSynced: this.data.sr_track_last_sync,
+        dateRecordsCount: dateSrRecords.length,
+        matchedCount: dateSrRecords.length - unmatchedRows.length,
+        unmatchedRows
+      }
     };
   }
 
