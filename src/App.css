@@ -4840,13 +4840,13 @@ button, input, select, textarea {
 
 .admin-topbar {
   background: #ffffff;
-  border-bottom: 1px solid #dfe1e6;
+  border-bottom: 1px solid #e2e8f0;
   display: flex;
   flex-direction: column;
   position: sticky;
   top: 0;
   z-index: 100;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
 }
 
 .admin-topbar-row {
@@ -4855,6 +4855,8 @@ button, input, select, textarea {
   justify-content: space-between;
   padding: 10px 24px;
   gap: 16px;
+  background: linear-gradient(135deg, #1e1b4b 0%, #312e81 55%, #4338ca 100%);
+  color: #ffffff;
 }
 
 .admin-topbar-left {
@@ -4867,41 +4869,49 @@ button, input, select, textarea {
   height: 34px;
   width: auto;
   cursor: pointer;
+  background: #ffffff;
+  padding: 3px 8px;
+  border-radius: 8px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
 }
 
 .admin-top-nav {
   display: flex;
   align-items: center;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 5px;
   padding: 8px 24px;
-  border-top: 1px solid #eef0f4;
-  background: #fafbfc;
-  overflow-x: auto;
-  scrollbar-width: thin;
+  background: linear-gradient(90deg, #f8fafc 0%, #eef2ff 50%, #f8fafc 100%);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .admin-nav-pill {
-  padding: 6px 13px;
-  border: none;
+  padding: 6px 11px;
+  border: 1px solid transparent;
   border-radius: 16px;
   background: transparent;
-  color: #505f79;
-  font-size: 12.5px;
+  color: #475569;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;
-  transition: all 0.15s;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: all 0.18s ease;
 }
 
 .admin-nav-pill:hover {
-  background: #ebecf0;
-  color: #172b4d;
+  background: #e0e7ff;
+  color: #3730a3;
+  border-color: #c7d2fe;
 }
 
 .admin-nav-pill.active {
-  background: #e8eaf6;
-  color: #3f51b5;
+  background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+  color: #ffffff;
+  box-shadow: 0 3px 10px rgba(79, 70, 229, 0.28);
 }
 
 .admin-topbar-right {
@@ -4915,10 +4925,11 @@ button, input, select, textarea {
   display: flex;
   align-items: center;
   gap: 6px;
-  background: #f4f5f7;
-  border: 1px solid #dfe1e6;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.28);
   border-radius: 18px;
   padding: 5px 12px;
+  color: #ffffff;
 }
 
 .admin-search-pill input {
@@ -4927,34 +4938,45 @@ button, input, select, textarea {
   background: transparent;
   font-size: 12px;
   width: 170px;
+  color: #ffffff;
+}
+
+.admin-search-pill input::placeholder {
+  color: rgba(255, 255, 255, 0.75);
 }
 
 .btn-back-ess {
-  background: #3f51b5;
+  background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
   color: #ffffff;
-  border: none;
-  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 18px;
   padding: 6px 14px;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(14, 165, 233, 0.35);
 }
 
 .btn-back-ess:hover {
-  background: #303f9f;
+  filter: brightness(1.08);
 }
 
 .btn-admin-logout {
-  background: none;
-  border: 1px solid #dfe1e6;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.28);
   border-radius: 50%;
   width: 32px;
   height: 32px;
   cursor: pointer;
   font-size: 14px;
-  color: #505f79;
+  color: #ffffff;
+}
+
+.btn-admin-logout:hover {
+  background: rgba(239, 68, 68, 0.85);
+  border-color: transparent;
 }
 
 .admin-main-body {
