@@ -5248,19 +5248,6 @@ button, input, select, textarea {
   justify-content: center;
   flex-shrink: 0;
 }
-  flex-direction: column;
-  justify-content: space-between;
-  cursor: pointer;
-  font-size: 12px;
-  font-weight: 600;
-  color: #1e293b;
-  transition: transform 0.15s, box-shadow 0.15s;
-}
-
-.fav-tile:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 14px rgba(0,0,0,0.08);
-}
 
 .fav-tile.tile-blue {
   background: #e8f0fe;
