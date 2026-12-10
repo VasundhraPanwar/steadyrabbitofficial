@@ -170,7 +170,7 @@ function AdminPortal() {
   const [activityStatusFilter, setActivityStatusFilter] = useState('All');
   const [activityCompanyFilter, setActivityCompanyFilter] = useState('All');
   const [srTrackMeta, setSrTrackMeta] = useState(null);
-  const [syncingSrTrack, setSyncingSrTrack] = useState(false);
+  const [desktimeSalaryMode, setDesktimeSalaryMode] = useState(false);
 
   // ================= DASHBOARD CHARTS, PAYROLL & HR EMAIL LOGS =================
   const [dashboardData, setDashboardData] = useState(null);
@@ -257,38 +257,6 @@ function AdminPortal() {
         }
       })
       .catch(console.error);
-  };
-
-  const handleSyncSrTrack = async () => {
-    setSyncingSrTrack(true);
-    setBannerMsg({ type: '', text: '' });
-    try {
-      const todayStr = getLocalToday();
-      const targetStart = `${activityMonth}-01`;
-      const targetEnd = activityMonth === todayStr.slice(0, 7) ? todayStr : activityDate;
-      const bodyPayload =
-        activityViewMode === 'monthly' && targetStart <= targetEnd
-          ? { startDate: targetStart, endDate: targetEnd }
-          : { date: activityDate };
-
-      const res = await fetch('/api/admin/sr-track/sync', {
-        method: 'POST',
-        headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify(bodyPayload)
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setBannerMsg({ type: 'error', text: data.error || 'Failed to sync attendance from SR TRACK.' });
-        return;
-      }
-      setBannerMsg({
-        type: 'success',
-        text: `SR TRACK synced: ${data.count} record(s) fetched (${data.matched} matched to HRMS employees).`
-      });
-      fetchActivity(activityDate, activityMonth);
-    } finally {
-      setSyncingSrTrack(false);
-    }
   };
 
   const fetchOverview = (yr = overviewYear, mo = overviewMonth) => {
@@ -1807,14 +1775,9 @@ function AdminPortal() {
                 )}
               </div>
               <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-                <button
-                  type="button"
-                  className="greythr-blue-btn"
-                  disabled={syncingSrTrack}
-                  onClick={handleSyncSrTrack}
-                >
-                  {syncingSrTrack ? 'Syncing...' : '🔄 Sync SR TRACK'}
-                </button>
+                <span className="status-chip pending" title="Automatically syncs every night at 12:00 AM IST">
+                  Auto-Sync: 12:00 AM IST
+                </span>
               </div>
             </div>
 
@@ -2797,7 +2760,7 @@ function AdminPortal() {
                 <h2>Process Payroll</h2>
                 <span className="status-chip pending" style={{ marginLeft: '10px' }}>● Audit Tracker Active</span>
               </div>
-              <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+              <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
                 <label style={{ fontSize: '12px', fontWeight: '600', color: '#5e6c84' }}>Payroll Month:</label>
                 <input
                   type="month"
@@ -2806,6 +2769,14 @@ function AdminPortal() {
                   className="greythr-date-input"
                   style={{ width: '155px' }}
                 />
+                <button
+                  type="button"
+                  className={desktimeSalaryMode ? 'greythr-blue-btn' : 'dir-btn'}
+                  style={desktimeSalaryMode ? { background: '#0f766e', borderColor: '#0f766e' } : { fontWeight: '600' }}
+                  onClick={() => setDesktimeSalaryMode(prev => !prev)}
+                >
+                  {desktimeSalaryMode ? '✓ Salary According to DeskTime' : '⏱ Salary According to DeskTime'}
+                </button>
                 <button
                   type="button"
                   className="greythr-blue-btn"
@@ -3032,25 +3003,26 @@ function AdminPortal() {
                     </div>
                   </div>
                   <div className="metric-box">
-                    <div className="metric-title">TOTAL NET PAYOUT</div>
-                    <div className="metric-value" style={{ fontSize: '20px', color: '#2563eb' }}>
-                      ₹{statementData.rows.reduce((s, r) => s + r.net_pay, 0).toLocaleString('en-IN')}
+                    <div className="metric-title">{desktimeSalaryMode ? 'TOTAL DESKTIME NET PAYOUT' : 'TOTAL NET PAYOUT'}</div>
+                    <div className="metric-value" style={{ fontSize: '20px', color: desktimeSalaryMode ? '#0f766e' : '#2563eb' }}>
+                      ₹{statementData.rows.reduce((s, r) => s + (desktimeSalaryMode ? (r.desktime_net_pay ?? r.net_pay) : r.net_pay), 0).toLocaleString('en-IN')}
                     </div>
                   </div>
                 </div>
 
-                <div className="admin-card-box">
+                <div className="admin-card-box" style={{ overflowX: 'auto' }}>
                   <table className="leave-data-table">
                     <thead>
                       <tr>
                         <th>Employee</th>
                         <th>Company</th>
                         <th>Paid / Total Days</th>
+                        {desktimeSalaryMode && <th>DeskTime (Hrs Present / Total Hrs)</th>}
                         <th>LOP</th>
                         <th>Gross Pay</th>
                         <th>Deductions (PF + TDS)</th>
                         <th>Net Pay Formula</th>
-                        <th>Net Pay</th>
+                        <th>{desktimeSalaryMode ? 'DeskTime Net Pay' : 'Net Pay'}</th>
                         <th>Status</th>
                       </tr>
                     </thead>
@@ -3060,6 +3032,13 @@ function AdminPortal() {
                           <td><strong>{r.name}</strong> <span style={{ color: '#64748b', fontSize: '11px' }}>#{r.employee_id}</span></td>
                           <td>{r.company}</td>
                           <td>{r.paid_days} / {r.total_days}</td>
+                          {desktimeSalaryMode && (
+                            <td>
+                              <span className="status-chip approved" style={{ fontFamily: 'monospace' }}>
+                                {r.desktime_hrs_label || `${r.desktime_present_hrs || 0}h / ${r.desktime_total_hrs || 0}h`}
+                              </span>
+                            </td>
+                          )}
                           <td>{r.lop_days}</td>
                           <td>₹{r.gross_pay.toLocaleString('en-IN')}</td>
                           <td>₹{r.total_deduction.toLocaleString('en-IN')}</td>
@@ -3072,7 +3051,11 @@ function AdminPortal() {
                               <span style={{ fontSize: '11px', color: '#94a3b8' }}>Default</span>
                             )}
                           </td>
-                          <td><strong>₹{r.net_pay.toLocaleString('en-IN')}</strong></td>
+                          <td>
+                            <strong style={{ color: desktimeSalaryMode ? '#0f766e' : undefined }}>
+                              ₹{(desktimeSalaryMode ? (r.desktime_net_pay ?? r.net_pay) : r.net_pay).toLocaleString('en-IN')}
+                            </strong>
+                          </td>
                           <td>
                             <span className={`status-chip ${r.status === 'Processed' ? 'approved' : 'pending'}`}>
                               {r.status}
@@ -3215,7 +3198,7 @@ function AdminPortal() {
                 <h2>Salary Statement for a Month</h2>
                 <span className="status-chip pending" style={{ marginLeft: '10px' }}>● Audit Tracker Active</span>
               </div>
-              <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+              <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
                 <label style={{ fontSize: '12px', fontWeight: '600', color: '#5e6c84' }}>Select Month:</label>
                 <input
                   type="month"
@@ -3224,6 +3207,14 @@ function AdminPortal() {
                   className="greythr-date-input"
                   style={{ width: '155px' }}
                 />
+                <button
+                  type="button"
+                  className={desktimeSalaryMode ? 'greythr-blue-btn' : 'dir-btn'}
+                  style={desktimeSalaryMode ? { background: '#0f766e', borderColor: '#0f766e' } : { fontWeight: '600' }}
+                  onClick={() => setDesktimeSalaryMode(prev => !prev)}
+                >
+                  {desktimeSalaryMode ? '✓ Salary According to DeskTime' : '⏱ Salary According to DeskTime'}
+                </button>
                 <button type="button" className="greythr-blue-btn" onClick={handleDownloadStatementCsv}>
                   ⬇ Download CSV Register
                 </button>
@@ -3254,13 +3245,14 @@ function AdminPortal() {
                         <th>Name</th>
                         <th>Department</th>
                         <th>Paid Days</th>
+                        {desktimeSalaryMode && <th>DeskTime (Hrs Present / Total Hrs)</th>}
                         <th>Basic</th>
                         <th>HRA</th>
                         <th>Special</th>
                         <th>Gross</th>
                         <th>PF</th>
                         <th>TDS/PT</th>
-                        <th>Net Pay</th>
+                        <th>{desktimeSalaryMode ? 'DeskTime Net Pay' : 'Net Pay'}</th>
                         <th>Status</th>
                       </tr>
                     </thead>
@@ -3271,13 +3263,24 @@ function AdminPortal() {
                           <td>{r.name}</td>
                           <td>{r.department}</td>
                           <td>{r.paid_days}</td>
+                          {desktimeSalaryMode && (
+                            <td>
+                              <span className="status-chip approved" style={{ fontFamily: 'monospace' }}>
+                                {r.desktime_hrs_label || `${r.desktime_present_hrs || 0}h / ${r.desktime_total_hrs || 0}h`}
+                              </span>
+                            </td>
+                          )}
                           <td>₹{r.basic.toLocaleString('en-IN')}</td>
                           <td>₹{r.hra.toLocaleString('en-IN')}</td>
                           <td>₹{r.special_allowance.toLocaleString('en-IN')}</td>
                           <td>₹{r.gross_pay.toLocaleString('en-IN')}</td>
                           <td>₹{r.pf_deduction.toLocaleString('en-IN')}</td>
                           <td>₹{r.tds_pt.toLocaleString('en-IN')}</td>
-                          <td><strong>₹{r.net_pay.toLocaleString('en-IN')}</strong></td>
+                          <td>
+                            <strong style={{ color: desktimeSalaryMode ? '#0f766e' : undefined }}>
+                              ₹{(desktimeSalaryMode ? (r.desktime_net_pay ?? r.net_pay) : r.net_pay).toLocaleString('en-IN')}
+                            </strong>
+                          </td>
                           <td><span className={`status-chip ${r.status === 'Processed' ? 'approved' : 'pending'}`}>{r.status}</span></td>
                         </tr>
                       ))}

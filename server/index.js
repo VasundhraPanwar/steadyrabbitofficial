@@ -693,9 +693,27 @@ if (fs.existsSync(distDir)) {
   });
 }
 
+function scheduleMidnightSrTrackSync() {
+  // Schedule daily sync at 12:00 AM IST (UTC+5:30)
+  const nowUtcMs = Date.now();
+  const istOffsetMs = 5.5 * 60 * 60 * 1000;
+  const nowIst = new Date(nowUtcMs + istOffsetMs);
+  const nextMidnightIst = new Date(nowIst);
+  nextMidnightIst.setUTCHours(24, 0, 5, 0); // 00:00:05 IST next day
+  const delayMs = Math.max(1000, nextMidnightIst.getTime() - nowIst.getTime());
+
+  setTimeout(() => {
+    const todayStr = getLocalDateStr();
+    const monthStart = `${todayStr.slice(0, 7)}-01`;
+    syncSrTrackAttendance({ date: 'yesterday' }).catch(e => console.warn('SR TRACK 12AM yesterday sync:', e.message));
+    syncSrTrackAttendance({ startDate: monthStart, endDate: todayStr }).catch(e => console.warn('SR TRACK 12AM month sync:', e.message));
+    scheduleMidnightSrTrackSync();
+  }, delayMs);
+}
+
 app.listen(PORT, () => {
   console.log(`🐇 SteadyRabbit server running on http://localhost:${PORT}`);
-  // Initial background sync (current month-to-date + today) & periodic 10-min live attendance sync from SR TRACK
+  // Initial background sync + 12:00 AM IST nightly sync + 10-min live attendance poll
   setTimeout(() => {
     const todayStr = getLocalDateStr();
     const monthStart = `${todayStr.slice(0, 7)}-01`;
@@ -703,6 +721,7 @@ app.listen(PORT, () => {
       console.warn('SR TRACK month sync:', e.message)
     );
   }, 2000);
+  scheduleMidnightSrTrackSync();
   setInterval(() => {
     syncSrTrackAttendance({ date: 'today' }).catch(e => console.warn('SR TRACK poll sync:', e.message));
   }, 10 * 60 * 1000);

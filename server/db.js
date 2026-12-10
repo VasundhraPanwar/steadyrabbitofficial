@@ -2450,9 +2450,48 @@ class DatabaseStore {
     return { success: true, formulas: this.data.payroll_formulas };
   }
 
+  _getMonthWorkingDaysCount(monthStr) {
+    const [yr, mo] = monthStr.split('-').map(Number);
+    const daysInMonth = new Date(yr, mo, 0).getDate() || 30;
+    const holidayDates = new Set(
+      (this.data.holidays || [])
+        .filter(h => h.date && h.date.startsWith(monthStr) && (h.type === 'General Holiday' || h.type === 'Festival'))
+        .map(h => h.date)
+    );
+    let workingDays = 0;
+    for (let d = 1; d <= daysInMonth; d++) {
+      const ds = `${monthStr}-${String(d).padStart(2, '0')}`;
+      const dow = new Date(`${ds}T00:00:00`).getDay();
+      if (dow !== 0 && dow !== 6 && !holidayDates.has(ds)) {
+        workingDays++;
+      }
+    }
+    return workingDays || 22;
+  }
+
+  _getEmployeeMonthDesktime(emp, monthStr, totalExpectedHrs) {
+    const rows = Object.values(this.data.sr_track_attendance || {}).filter(
+      r =>
+        r.date &&
+        r.date.startsWith(monthStr) &&
+        (r.employee_id === emp.employee_id ||
+          (emp.email && r.email === emp.email.trim().toLowerCase()) ||
+          (emp.name && String(r.employeeName || '').trim().toLowerCase() === emp.name.trim().toLowerCase()))
+    );
+    const presentSec = rows.reduce((s, r) => s + (Number(r.hoursAtWorkSec) || 0), 0);
+    const presentHrs = Number((presentSec / 3600).toFixed(2));
+    return {
+      desktime_present_sec: presentSec,
+      desktime_present_hrs: presentHrs,
+      desktime_total_hrs: totalExpectedHrs,
+      desktime_hrs_label: `${presentHrs}h / ${totalExpectedHrs}h`
+    };
+  }
+
   _buildMonthStatementRows(monthStr, markProcessed = false, adminId = null) {
     const [yr, mo] = monthStr.split('-').map(Number);
     const daysInMonth = new Date(yr, mo, 0).getDate() || 30;
+    const totalExpectedHrs = this._getMonthWorkingDaysCount(monthStr) * 9;
 
     return this.data.employees
       .filter(emp => emp.employment_status !== 'Separated')
@@ -2480,6 +2519,9 @@ class DatabaseStore {
             })
           : null;
         const netPay = customNet !== null ? customNet : Math.max(0, gross - totalDeduction);
+        const dt = this._getEmployeeMonthDesktime(emp, monthStr, totalExpectedHrs);
+        const desktimeRatio = totalExpectedHrs > 0 ? Math.min(1, dt.desktime_present_sec / (totalExpectedHrs * 3600)) : 0;
+        const desktimeNetPay = Math.round(netPay * desktimeRatio);
 
         return {
           employee_id: emp.employee_id,
@@ -2501,6 +2543,11 @@ class DatabaseStore {
           tds_pt: tds,
           total_deduction: totalDeduction,
           net_pay: netPay,
+          desktime_present_sec: dt.desktime_present_sec,
+          desktime_present_hrs: dt.desktime_present_hrs,
+          desktime_total_hrs: dt.desktime_total_hrs,
+          desktime_hrs_label: dt.desktime_hrs_label,
+          desktime_net_pay: desktimeNetPay,
           net_pay_formula: customRule ? customRule.expression : null,
           net_pay_formula_name: customRule ? customRule.name : null,
           status: markProcessed ? 'Processed' : 'Draft / Preview',
@@ -2537,12 +2584,26 @@ class DatabaseStore {
     const targetMonth = monthStr || getLocalDateStr().slice(0, 7);
     const existingRun = this.data.payroll_runs?.[targetMonth];
     if (existingRun) {
+      const totalExpectedHrs = this._getMonthWorkingDaysCount(targetMonth) * 9;
+      const enrichedRows = existingRun.rows.map(row => {
+        const emp = this.data.employees.find(e => e.employee_id === row.employee_id) || {
+          employee_id: row.employee_id,
+          name: row.name
+        };
+        const dt = this._getEmployeeMonthDesktime(emp, targetMonth, totalExpectedHrs);
+        const ratio = totalExpectedHrs > 0 ? Math.min(1, dt.desktime_present_sec / (totalExpectedHrs * 3600)) : 0;
+        return {
+          ...row,
+          ...dt,
+          desktime_net_pay: Math.round((Number(row.net_pay) || 0) * ratio)
+        };
+      });
       return {
         month: targetMonth,
         isProcessed: true,
         processedAt: existingRun.processed_at,
         processedBy: existingRun.processed_by,
-        rows: existingRun.rows
+        rows: enrichedRows
       };
     }
     return {
