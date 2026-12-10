@@ -1784,60 +1784,25 @@ function AdminPortal() {
 
           return (
           <div className="admin-activity-view">
-            <div className="reg-top-bar" style={{ flexWrap: 'wrap', gap: '12px' }}>
-              <div className="reg-title-tag">
+            <div className="reg-top-bar" style={{ flexWrap: 'wrap', gap: '12px', alignItems: 'center' }}>
+              <div className="reg-title-tag" style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
                 <span className="purple-indicator-square"></span>
-                <h2>Employee Attendance — Daily (10:00 AM – 07:00 PM) &amp; Monthly Attendance</h2>
+                <h2 style={{ margin: 0 }}>Employee Attendance</h2>
+                {srTrackMeta && srTrackMeta.dateRecordsCount > 0 && (
+                  <span className="status-chip approved" title="Synced from SR TRACK DeskTime API">
+                    SR TRACK: {srTrackMeta.matchedCount}/{srTrackMeta.dateRecordsCount} matched
+                  </span>
+                )}
               </div>
-              <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
-                <div className="welcome-dashboard-switcher" style={{ margin: 0 }}>
-                  <button
-                    type="button"
-                    className={`wd-pill ${activityViewMode === 'daily' ? 'active' : ''}`}
-                    onClick={() => setActivityViewMode('daily')}
-                  >
-                    Daily 10 AM–7 PM ({activityDate})
-                  </button>
-                  <button
-                    type="button"
-                    className={`wd-pill ${activityViewMode === 'monthly' ? 'active' : ''}`}
-                    onClick={() => setActivityViewMode('monthly')}
-                  >
-                    Full Month ({activityMonth})
-                  </button>
-                </div>
-                <label style={{ fontSize: '12px', fontWeight: '600', color: '#5e6c84' }}>Day:</label>
-                <input
-                  type="date"
-                  value={activityDate}
-                  onChange={(e) => {
-                    setActivityDate(e.target.value);
-                    if (e.target.value) setActivityMonth(e.target.value.slice(0, 7));
-                  }}
-                  className="greythr-date-input"
-                  style={{ width: '150px' }}
-                />
-                <label style={{ fontSize: '12px', fontWeight: '600', color: '#5e6c84' }}>Month:</label>
-                <input
-                  type="month"
-                  value={activityMonth}
-                  onChange={(e) => setActivityMonth(e.target.value)}
-                  className="greythr-date-input"
-                  style={{ width: '145px' }}
-                />
+              <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
                 <button
                   type="button"
                   className="greythr-blue-btn"
                   disabled={syncingSrTrack}
                   onClick={handleSyncSrTrack}
                 >
-                  {syncingSrTrack ? 'Syncing SR TRACK...' : '🔄 Sync SR TRACK (DeskTime)'}
+                  {syncingSrTrack ? 'Syncing...' : '🔄 Sync SR TRACK'}
                 </button>
-                {srTrackMeta && srTrackMeta.dateRecordsCount > 0 && (
-                  <span className="status-chip approved" title="Synced from SR TRACK DeskTime API">
-                    SR TRACK: {srTrackMeta.matchedCount}/{srTrackMeta.dateRecordsCount} matched
-                  </span>
-                )}
               </div>
             </div>
 
@@ -1899,92 +1864,130 @@ function AdminPortal() {
               </div>
             </div>
 
-            <div className="admin-card-box" style={{ marginBottom: '16px', display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
-              <input
-                type="text"
-                placeholder="Search employee name or ID..."
-                value={activitySearch}
-                onChange={(e) => setActivitySearch(e.target.value)}
-                className="reg-input"
-                style={{ maxWidth: '260px' }}
-              />
-              <select
-                value={activityCompanyFilter}
-                onChange={(e) => setActivityCompanyFilter(e.target.value)}
-                className="reg-select"
-                style={{ maxWidth: '200px' }}
-              >
-                <option value="All">All Companies</option>
-                <option value="Steady Rabbit">Steady Rabbit</option>
-                <option value="Torno Solution">Torno Solution</option>
-                <option value="NowModernize">NowModernize</option>
-              </select>
-              <select
-                value={activityStatusFilter}
-                onChange={(e) => setActivityStatusFilter(e.target.value)}
-                className="reg-select"
-                style={{ maxWidth: '220px' }}
-              >
-                <option value="All">All Statuses</option>
-                <option value="Present">Present / Signed In</option>
-                <option value="Late In">Late In</option>
-                <option value="Absent">Absent / Not Signed In</option>
-                <option value="Leave">On Leave</option>
-                <option value="RegAlert">Pending Reg Request</option>
-              </select>
+            <div className="admin-card-box" style={{ marginBottom: '16px', display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+                <div className="welcome-dashboard-switcher" style={{ margin: 0 }}>
+                  <button
+                    type="button"
+                    className={`wd-pill ${activityViewMode === 'daily' ? 'active' : ''}`}
+                    onClick={() => setActivityViewMode('daily')}
+                  >
+                    Daily
+                  </button>
+                  <button
+                    type="button"
+                    className={`wd-pill ${activityViewMode === 'monthly' ? 'active' : ''}`}
+                    onClick={() => setActivityViewMode('monthly')}
+                  >
+                    Monthly
+                  </button>
+                </div>
+                {activityViewMode === 'daily' ? (
+                  <input
+                    type="date"
+                    value={activityDate}
+                    onChange={(e) => {
+                      setActivityDate(e.target.value);
+                      if (e.target.value) setActivityMonth(e.target.value.slice(0, 7));
+                    }}
+                    className="greythr-date-input"
+                    style={{ width: '150px', height: '36px' }}
+                  />
+                ) : (
+                  <input
+                    type="month"
+                    value={activityMonth}
+                    onChange={(e) => setActivityMonth(e.target.value)}
+                    className="greythr-date-input"
+                    style={{ width: '150px', height: '36px' }}
+                  />
+                )}
+              </div>
+
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+                <input
+                  type="text"
+                  placeholder="Search employee or ID..."
+                  value={activitySearch}
+                  onChange={(e) => setActivitySearch(e.target.value)}
+                  className="reg-input"
+                  style={{ width: '210px', height: '36px' }}
+                />
+                <select
+                  value={activityCompanyFilter}
+                  onChange={(e) => setActivityCompanyFilter(e.target.value)}
+                  className="reg-select"
+                  style={{ width: '165px', height: '36px' }}
+                >
+                  <option value="All">All Companies</option>
+                  <option value="Steady Rabbit">Steady Rabbit</option>
+                  <option value="Torno Solution">Torno Solution</option>
+                </select>
+                <select
+                  value={activityStatusFilter}
+                  onChange={(e) => setActivityStatusFilter(e.target.value)}
+                  className="reg-select"
+                  style={{ width: '180px', height: '36px' }}
+                >
+                  <option value="All">All Statuses</option>
+                  <option value="Present">Present / Signed In</option>
+                  <option value="Late In">Late In</option>
+                  <option value="Absent">Absent / Not Signed In</option>
+                  <option value="Leave">On Leave</option>
+                  <option value="RegAlert">Pending Reg Request</option>
+                </select>
+              </div>
             </div>
 
             {activityViewMode === 'monthly' ? (
               <div className="monthly-activity-split">
-                <table className="leave-data-table">
-                  <thead>
-                    <tr>
-                      <th>Employee</th>
-                      <th>Company &amp; Scheme</th>
-                      <th>{activityDate} (10 AM–7 PM)</th>
-                      <th>Present Days</th>
-                      <th>Late Ins</th>
-                      <th>Absent</th>
-                      <th>Regularized</th>
-                      <th>Total Hrs</th>
-                      <th>Month Calendar</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredActivity
-                      .filter(emp => activityStatusFilter !== 'RegAlert' || emp.requires_regularization_alert)
-                      .map(emp => (
-                        <tr
-                          key={emp.employee_id}
-                          style={{ background: selectedMonthEmp?.employee_id === emp.employee_id ? '#eff6ff' : undefined }}
-                        >
-                          <td>
-                            <strong>{emp.name}</strong>
-                            <div style={{ fontSize: '11px', color: '#7a869a' }}>#{emp.employee_id} · {emp.designation}</div>
-                          </td>
-                          <td>
-                            {emp.company} ({emp.location})
-                            <div style={{ fontSize: '11px', color: '#7a869a' }}>{emp.attendance_scheme}</div>
-                          </td>
-                          <td style={{ minWidth: '170px' }}>{renderShiftBar(emp)}</td>
-                          <td><strong style={{ color: '#2e7d32' }}>{emp.monthly_stats?.presentCount || 0}</strong></td>
-                          <td><span style={{ color: emp.monthly_stats?.lateInCount > 0 ? '#d97706' : '#64748b' }}>{emp.monthly_stats?.lateInCount || 0}</span></td>
-                          <td><span style={{ color: emp.monthly_stats?.absentCount > 0 ? '#dc2626' : '#64748b' }}>{emp.monthly_stats?.absentCount || 0}</span></td>
-                          <td>{emp.monthly_stats?.regularizedCount || 0}</td>
-                          <td>{formatWorkHrs(emp.monthly_stats?.totalMonthSeconds || 0)}</td>
-                          <td>
-                            <button
-                              type="button"
-                              className="btn-mini-approve"
-                              onClick={() => setSelectedMonthEmp(emp)}
-                            >
-                              View {activityMonth} Days
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                  </tbody>
-                </table>
+                <div className="admin-card-box" style={{ padding: 0, overflowX: 'auto' }}>
+                  <table className="leave-data-table" style={{ margin: 0 }}>
+                    <thead>
+                      <tr>
+                        <th>Employee</th>
+                        <th>Company</th>
+                        <th>Present</th>
+                        <th>Late</th>
+                        <th>Absent</th>
+                        <th>Total Hrs</th>
+                        <th>Month Sheet</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredActivity
+                        .filter(emp => activityStatusFilter !== 'RegAlert' || emp.requires_regularization_alert)
+                        .map(emp => (
+                          <tr
+                            key={emp.employee_id}
+                            style={{ background: selectedMonthEmp?.employee_id === emp.employee_id ? '#eff6ff' : undefined }}
+                          >
+                            <td>
+                              <strong>{emp.name}</strong>
+                              <div style={{ fontSize: '11px', color: '#7a869a' }}>#{emp.employee_id} · {emp.designation}</div>
+                            </td>
+                            <td>
+                              {emp.company}
+                              <div style={{ fontSize: '11px', color: '#7a869a' }}>{emp.location}</div>
+                            </td>
+                            <td><strong style={{ color: '#2e7d32' }}>{emp.monthly_stats?.presentCount || 0}</strong></td>
+                            <td><span style={{ color: emp.monthly_stats?.lateInCount > 0 ? '#d97706' : '#64748b' }}>{emp.monthly_stats?.lateInCount || 0}</span></td>
+                            <td><span style={{ color: emp.monthly_stats?.absentCount > 0 ? '#dc2626' : '#64748b' }}>{emp.monthly_stats?.absentCount || 0}</span></td>
+                            <td style={{ whiteSpace: 'nowrap' }}>{formatWorkHrs(emp.monthly_stats?.totalMonthSeconds || 0)}</td>
+                            <td>
+                              <button
+                                type="button"
+                                className="btn-mini-approve"
+                                onClick={() => setSelectedMonthEmp(emp)}
+                              >
+                                View Days
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                    </tbody>
+                  </table>
+                </div>
 
                 {selectedMonthEmp && (
                   <div className="admin-card-box" style={{ marginTop: '18px' }}>
@@ -2060,100 +2063,101 @@ function AdminPortal() {
                 )}
               </div>
             ) : (
-              <table className="leave-data-table">
-                <thead>
-                  <tr>
-                    <th>Employee</th>
-                    <th>Company &amp; Scheme</th>
-                    <th>10:00 AM – 07:00 PM Shift Activity</th>
-                    <th>Sign In</th>
-                    <th>Sign Out</th>
-                    <th>Hours at Work</th>
-                    <th>Active / Productive</th>
-                    <th>Efficiency</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredActivity.map(emp => (
-                    <tr key={emp.employee_id}>
-                      <td>
-                        <strong>{emp.name}</strong>
-                        <div style={{ fontSize: '11px', color: '#7a869a' }}>#{emp.employee_id} · {emp.designation}</div>
-                      </td>
-                      <td>
-                        {emp.company} ({emp.location})
-                        <div style={{ fontSize: '11px', color: '#7a869a' }}>{emp.attendance_scheme}</div>
-                      </td>
-                      <td style={{ minWidth: '210px' }}>{renderShiftBar(emp)}</td>
-                      <td>{emp.sign_in || '--'}</td>
-                      <td>{emp.sign_out || '--'}</td>
-                      <td>{emp.sr_track?.hoursAtWork || formatWorkHrs(emp.total_work_seconds)}</td>
-                      <td>
-                        {emp.sr_track ? (
-                          <span style={{ fontSize: '12px' }}>
-                            {emp.sr_track.activeTime} / {emp.sr_track.productiveTime}
-                          </span>
-                        ) : '--'}
-                      </td>
-                      <td>
-                        {emp.sr_track ? (
-                          <span className={`status-chip ${emp.sr_track.efficiencyPct >= 80 ? 'approved' : emp.sr_track.efficiencyPct >= 50 ? 'pending' : 'rejected'}`}>
-                            {emp.sr_track.efficiencyPct}%
-                          </span>
-                        ) : '--'}
-                      </td>
-                      <td>
-                        <span className={`status-chip ${
-                          emp.activity_status.includes('Absent') || emp.activity_status === 'Separated'
-                            ? 'rejected'
-                            : emp.activity_status.includes('Late')
-                              ? 'pending'
-                              : 'approved'
-                        }`}>
-                          {emp.activity_status}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-
-            {srTrackMeta?.unmatchedRows?.length > 0 && (
-              <div className="admin-card-box" style={{ marginTop: '16px' }}>
-                <h4 style={{ margin: '0 0 8px 0', fontSize: '13px', color: '#334155' }}>
-                  SR TRACK Records Not Matched to HRMS Email ({srTrackMeta.unmatchedRows.length})
-                </h4>
-                <table className="leave-data-table">
+              <div className="admin-card-box" style={{ padding: 0, overflowX: 'auto' }}>
+                <table className="leave-data-table" style={{ margin: 0 }}>
                   <thead>
                     <tr>
-                      <th>SR TRACK Name</th>
-                      <th>Email</th>
-                      <th>Team</th>
-                      <th>Clock In</th>
-                      <th>Clock Out</th>
+                      <th>Employee</th>
+                      <th>Company</th>
+                      <th>Shift (10 AM – 7 PM)</th>
                       <th>Hours at Work</th>
+                      <th>Active / Productive</th>
                       <th>Efficiency</th>
                       <th>Status</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {srTrackMeta.unmatchedRows.map(u => (
-                      <tr key={`${u.email}-${u.date}`}>
-                        <td><strong>{u.employeeName}</strong></td>
-                        <td>{u.email}</td>
-                        <td>{u.teamName || '--'}</td>
-                        <td>{u.clockIn}</td>
-                        <td>{u.clockOut}</td>
-                        <td>{u.hoursAtWork}</td>
-                        <td>{u.efficiencyPct}%</td>
-                        <td><span className={`status-chip ${u.status === 'Present' ? 'approved' : 'pending'}`}>{u.status}</span></td>
+                    {filteredActivity.map(emp => (
+                      <tr key={emp.employee_id}>
+                        <td>
+                          <strong>{emp.name}</strong>
+                          <div style={{ fontSize: '11px', color: '#7a869a' }}>#{emp.employee_id} · {emp.designation}</div>
+                        </td>
+                        <td>
+                          {emp.company}
+                          <div style={{ fontSize: '11px', color: '#7a869a' }}>{emp.location}</div>
+                        </td>
+                        <td style={{ minWidth: '200px' }}>
+                          {renderShiftBar(emp)}
+                          <div style={{ fontSize: '11px', color: '#64748b', marginTop: '3px', whiteSpace: 'nowrap' }}>
+                            In: <strong>{emp.sign_in || '--'}</strong> · Out: <strong>{emp.sign_out || '--'}</strong>
+                          </div>
+                        </td>
+                        <td style={{ whiteSpace: 'nowrap' }}>{emp.sr_track?.hoursAtWork || formatWorkHrs(emp.total_work_seconds)}</td>
+                        <td style={{ whiteSpace: 'nowrap', fontSize: '12px' }}>
+                          {emp.sr_track ? `${emp.sr_track.activeTime} / ${emp.sr_track.productiveTime}` : '--'}
+                        </td>
+                        <td>
+                          {emp.sr_track ? (
+                            <span className={`status-chip ${emp.sr_track.efficiencyPct >= 80 ? 'approved' : emp.sr_track.efficiencyPct >= 50 ? 'pending' : 'rejected'}`}>
+                              {emp.sr_track.efficiencyPct}%
+                            </span>
+                          ) : '--'}
+                        </td>
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          <span className={`status-chip ${
+                            emp.activity_status.includes('Absent') || emp.activity_status === 'Separated'
+                              ? 'rejected'
+                              : emp.activity_status.includes('Late')
+                                ? 'pending'
+                                : 'approved'
+                          }`}>
+                            {emp.activity_status}
+                          </span>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
+            )}
+
+            {srTrackMeta?.unmatchedRows?.length > 0 && (
+              <details className="admin-card-box" style={{ marginTop: '14px' }}>
+                <summary style={{ cursor: 'pointer', fontSize: '13px', fontWeight: '600', color: '#475569' }}>
+                  Unmatched SR TRACK Users ({srTrackMeta.unmatchedRows.length}) — click to expand
+                </summary>
+                <div style={{ overflowX: 'auto', marginTop: '10px' }}>
+                  <table className="leave-data-table" style={{ margin: 0 }}>
+                    <thead>
+                      <tr>
+                        <th>SR TRACK Name</th>
+                        <th>Email</th>
+                        <th>Team</th>
+                        <th>Clock In</th>
+                        <th>Clock Out</th>
+                        <th>Hours at Work</th>
+                        <th>Efficiency</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {srTrackMeta.unmatchedRows.map(u => (
+                        <tr key={`${u.email}-${u.date}`}>
+                          <td><strong>{u.employeeName}</strong></td>
+                          <td>{u.email}</td>
+                          <td>{u.teamName || '--'}</td>
+                          <td>{u.clockIn}</td>
+                          <td>{u.clockOut}</td>
+                          <td>{u.hoursAtWork}</td>
+                          <td>{u.efficiencyPct}%</td>
+                          <td><span className={`status-chip ${u.status === 'Present' ? 'approved' : 'pending'}`}>{u.status}</span></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </details>
             )}
           </div>
           );
