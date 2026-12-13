@@ -3031,6 +3031,18 @@ class DatabaseStore {
     return { success: true, employee: this.sanitizeEmployee(emp) };
   }
 
+  saveCandidateBgvFile(employeeId, fieldKey, fileObj) {
+    const cleanId = String(employeeId || '').trim().toUpperCase().replace(/^#/, '');
+    const emp = this.data.employees.find(e => e.employee_id.toUpperCase() === cleanId);
+    if (!emp) return { error: 'Employee not found.' };
+    if (!fieldKey || !fileObj) return { error: 'fieldKey and fileObj are required.' };
+
+    if (!emp.bgv_data || typeof emp.bgv_data !== 'object') emp.bgv_data = {};
+    emp.bgv_data[fieldKey] = fileObj;
+    this.save();
+    return { success: true, fieldKey };
+  }
+
   saveCandidateBgv(employeeId, { action, bgvData }) {
     const cleanId = String(employeeId || '').trim().toUpperCase().replace(/^#/, '');
     const emp = this.data.employees.find(e => e.employee_id.toUpperCase() === cleanId);
@@ -3045,7 +3057,14 @@ class DatabaseStore {
       return { success: true, deferred: true, employee: this.sanitizeEmployee(emp) };
     }
 
-    emp.bgv_data = bgvData || {};
+    const existingBgv = emp.bgv_data && typeof emp.bgv_data === 'object' ? emp.bgv_data : {};
+    const mergedBgv = { ...existingBgv, ...(bgvData || {}) };
+    for (const [k, v] of Object.entries(mergedBgv)) {
+      if (v && typeof v === 'object' && v.uploaded && !v.fileData && existingBgv[k]?.fileData) {
+        mergedBgv[k] = existingBgv[k];
+      }
+    }
+    emp.bgv_data = mergedBgv;
     if (bgvData?.residentialAddress) {
       emp.address = bgvData.residentialAddress;
     }

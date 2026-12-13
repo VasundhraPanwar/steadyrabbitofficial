@@ -120,6 +120,11 @@ function CandidateOnboardingModal({ isOpen, initialStep = 1, onClose }) {
 
   const handleFileChange = (fieldKey, file) => {
     if (!file) return;
+    if (file.size > 25 * 1024 * 1024) {
+      setError(`File "${file.name}" is ${(file.size / (1024 * 1024)).toFixed(1)} MB. Max 25 MB per document.`);
+      return;
+    }
+    setError('');
     const reader = new FileReader();
     reader.onload = (ev) => {
       setBgv(prev => ({
@@ -190,10 +195,33 @@ function CandidateOnboardingModal({ isOpen, initialStep = 1, onClose }) {
 
     setSaving(true);
     try {
+      // Upload each document individually so combined size never hits proxy/tunnel body limits
+      const lightBgv = {};
+      for (const [k, v] of Object.entries(bgv)) {
+        if (v && typeof v === 'object' && v.fileData) {
+          const fRes = await fetch('/api/onboarding/bgv/file', {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ fieldKey: k, fileObj: v })
+          });
+          if (!fRes.ok) {
+            setError(
+              fRes.status === 413
+                ? `Document "${v.fileName || k}" is too large for upload. Please keep each file under 25 MB.`
+                : `Failed uploading "${v.fileName || k}" (HTTP ${fRes.status}).`
+            );
+            return;
+          }
+          lightBgv[k] = { fileName: v.fileName, fileType: v.fileType, fileSize: v.fileSize, uploaded: true };
+        } else {
+          lightBgv[k] = v;
+        }
+      }
+
       const res = await fetch('/api/onboarding/bgv', {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action, bgvData: bgv })
+        body: JSON.stringify({ action, bgvData: lightBgv })
       });
       const text = await res.text();
       let data = {};
@@ -204,7 +232,7 @@ function CandidateOnboardingModal({ isOpen, initialStep = 1, onClose }) {
       }
       if (!res.ok) {
         if (res.status === 413) {
-          setError('Uploaded files are too large. Please upload smaller files (max 50 MB total).');
+          setError('Uploaded files are too large. Please upload smaller files (max 25 MB per file).');
         } else {
           setError(data.error || `Failed to save Background Verification (HTTP ${res.status}).`);
         }
@@ -214,7 +242,7 @@ function CandidateOnboardingModal({ isOpen, initialStep = 1, onClose }) {
       window.dispatchEvent(new Event('approvals-updated'));
       onClose();
     } catch (err) {
-      setError('Server error submitting Background Verification.');
+      setError(`Upload failed: ${err?.message || 'File too large or network error.'}`);
     } finally {
       setSaving(false);
     }

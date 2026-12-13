@@ -18,8 +18,8 @@ const PORT = process.env.PORT || 3001;
 const JWT_SECRET = process.env.JWT_SECRET || 'steadyrabbit-secret-key-2024';
 
 app.use(cors({ origin: true, credentials: true }));
-app.use(express.json({ limit: '50mb' }));
-app.use(express.urlencoded({ extended: true, limit: '50mb' }));
+app.use(express.json({ limit: '100mb' }));
+app.use(express.urlencoded({ extended: true, limit: '100mb' }));
 app.use(cookieParser());
 
 // Auth middleware
@@ -666,6 +666,13 @@ app.delete('/api/admin/payroll/formulas/:id', authenticate, (req, res) => {
 
 app.post('/api/onboarding/save', authenticate, (req, res) => {
   const result = db.saveCandidateOnboarding(req.user.employeeId, req.body);
+  if (result.error) return res.status(400).json({ error: result.error });
+  res.json(result);
+});
+
+app.post('/api/onboarding/bgv/file', authenticate, (req, res) => {
+  const { fieldKey, fileObj } = req.body || {};
+  const result = db.saveCandidateBgvFile(req.user.employeeId, fieldKey, fileObj);
   if (result.error) return res.status(400).json({ error: result.error });
   res.json(result);
 });
