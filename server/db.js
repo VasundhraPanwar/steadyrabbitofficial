@@ -2047,6 +2047,63 @@ class DatabaseStore {
         ? Number((srPresentMonthRows.reduce((s, r) => s + (Number(r.efficiencyPct) || 0), 0) / srPresentMonthRows.length).toFixed(1))
         : null;
 
+      const monthlyDays = (monthSummary.days || []).map(d => {
+        const daySrTrack = this.getSrTrackRecordForEmployee(emp, d.date);
+        const hasDesktime = Boolean(daySrTrack && daySrTrack.status === 'Present');
+        const hasGreythr = Boolean(!hasDesktime && (d.statusType === 'P' || d.record?.sign_in || d.regStatus === 'Approved'));
+
+        let finalStatusType = d.statusType;
+        if (d.statusType === 'A' || d.statusType === 'P') {
+          finalStatusType = hasDesktime || hasGreythr ? 'P' : 'A';
+        }
+
+        const attendanceSource = finalStatusType === 'P'
+          ? (hasDesktime ? 'DeskTime' : 'greytHR')
+          : 'None';
+
+        let dayLateIn = false;
+        if (finalStatusType === 'P') {
+          if (hasDesktime) {
+            const dt24 = this._parse12hTo24h(daySrTrack.clockIn);
+            if (dt24) {
+              const p = dt24.split(':').map(Number);
+              dayLateIn = ((p[0] || 0) * 60 + (p[1] || 0)) > 10 * 60;
+            }
+          } else {
+            dayLateIn = Boolean(d.isLateIn);
+          }
+        }
+
+        const workSec = hasDesktime
+          ? (Number(daySrTrack.hoursAtWorkSec) || d.record?.total_work_seconds || 0)
+          : (d.record?.total_work_seconds || 0);
+
+        return {
+          date: d.date,
+          dateNum: d.dateNum,
+          dayOfWeek: d.dayOfWeek,
+          statusType: finalStatusType,
+          attendanceSource,
+          label: finalStatusType === 'P'
+            ? (hasDesktime ? 'Present (DeskTime)' : (d.label === 'Absent' ? 'Present (greytHR)' : d.label))
+            : d.label,
+          sign_in: hasDesktime && daySrTrack.clockIn !== '-' ? daySrTrack.clockIn : (d.record?.sign_in || null),
+          sign_out: hasDesktime && daySrTrack.clockOut !== '-' ? daySrTrack.clockOut : (d.record?.sign_out || null),
+          work_seconds: workSec,
+          sr_track: daySrTrack,
+          isLateIn: dayLateIn,
+          needsRegularization: finalStatusType === 'A' ? d.needsRegularization : false,
+          regStatus: d.regStatus
+        };
+      });
+
+      const desktimePresentCount = monthlyDays.filter(d => d.statusType === 'P' && d.attendanceSource === 'DeskTime').length;
+      const greythrPresentCount = monthlyDays.filter(d => d.statusType === 'P' && d.attendanceSource === 'greytHR').length;
+      const unifiedPresentCount = desktimePresentCount + greythrPresentCount;
+      const unifiedLateInCount = monthlyDays.filter(d => d.isLateIn).length;
+      const unifiedAbsentCount = monthlyDays.filter(d => d.statusType === 'A').length;
+      const unifiedTotalMonthSec = monthlyDays.reduce((s, d) => s + (d.work_seconds || 0), 0);
+
       return {
         employee_id: emp.employee_id,
         name: emp.name,
@@ -2077,29 +2134,18 @@ class DatabaseStore {
         requires_regularization_alert: empPendingRegs.length > 0,
         monthly_stats: {
           ...monthSummary.stats,
-          totalMonthSeconds,
-          regularizedCount: (monthSummary.days || []).filter(d => d.regStatus === 'Approved').length,
-          leaveCount: (monthSummary.days || []).filter(d => d.statusType === 'L').length,
-          holidayCount: (monthSummary.days || []).filter(d => d.statusType === 'H').length,
-          offCount: (monthSummary.days || []).filter(d => d.statusType === 'O').length
+          presentCount: unifiedPresentCount,
+          desktimePresentCount,
+          greythrPresentCount,
+          lateInCount: unifiedLateInCount,
+          absentCount: unifiedAbsentCount,
+          totalMonthSeconds: unifiedTotalMonthSec,
+          regularizedCount: monthlyDays.filter(d => d.regStatus === 'Approved').length,
+          leaveCount: monthlyDays.filter(d => d.statusType === 'L').length,
+          holidayCount: monthlyDays.filter(d => d.statusType === 'H').length,
+          offCount: monthlyDays.filter(d => d.statusType === 'O').length
         },
-        monthly_days: (monthSummary.days || []).map(d => {
-          const daySrTrack = this.getSrTrackRecordForEmployee(emp, d.date);
-          return {
-            date: d.date,
-            dateNum: d.dateNum,
-            dayOfWeek: d.dayOfWeek,
-            statusType: d.statusType === 'A' && daySrTrack?.status === 'Present' ? 'P' : d.statusType,
-            label: d.label,
-            sign_in: daySrTrack?.clockIn && daySrTrack.clockIn !== '-' ? daySrTrack.clockIn : (d.record?.sign_in || null),
-            sign_out: daySrTrack?.clockOut && daySrTrack.clockOut !== '-' ? daySrTrack.clockOut : (d.record?.sign_out || null),
-            work_seconds: d.record?.total_work_seconds || daySrTrack?.hoursAtWorkSec || 0,
-            sr_track: daySrTrack,
-            isLateIn: d.isLateIn,
-            needsRegularization: d.needsRegularization,
-            regStatus: d.regStatus
-          };
-        })
+        monthly_days: monthlyDays
       };
     });
 

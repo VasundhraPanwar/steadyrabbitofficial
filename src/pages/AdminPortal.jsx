@@ -2253,7 +2253,14 @@ function AdminPortal() {
                               {emp.company}
                               <div style={{ fontSize: '11px', color: '#7a869a' }}>{emp.location}</div>
                             </td>
-                            <td><strong style={{ color: '#2e7d32' }}>{emp.monthly_stats?.presentCount || 0}</strong></td>
+                            <td>
+                              <strong style={{ color: '#2e7d32' }}>{emp.monthly_stats?.presentCount || 0}</strong>
+                              {(emp.monthly_stats?.desktimePresentCount > 0 || emp.monthly_stats?.greythrPresentCount > 0) && (
+                                <div style={{ fontSize: '10.5px', color: '#64748b', whiteSpace: 'nowrap' }}>
+                                  DT: {emp.monthly_stats?.desktimePresentCount || 0} · greytHR: {emp.monthly_stats?.greythrPresentCount || 0}
+                                </div>
+                              )}
+                            </td>
                             <td><span style={{ color: emp.monthly_stats?.lateInCount > 0 ? '#d97706' : '#64748b' }}>{emp.monthly_stats?.lateInCount || 0}</span></td>
                             <td><span style={{ color: emp.monthly_stats?.absentCount > 0 ? '#dc2626' : '#64748b' }}>{emp.monthly_stats?.absentCount || 0}</span></td>
                             <td style={{ whiteSpace: 'nowrap' }}>
