@@ -275,11 +275,11 @@ function CandidateOnboardingModal({ isOpen, initialStep = 1, onClose }) {
             <h3>
               {step === 1 && 'Step 1: Basic Information'}
               {step === 2 && 'Step 2: Employee Position'}
-              {step === 3 && 'Step 3: Background Verification (BGV)'}
+              {step === 3 && 'Step 3: Submit Docs'}
             </h3>
             <p className="profile-modal-sub">
               Employee Code: <strong>#{basic.employeeNo}</strong>
-              {user.send_bgv && step !== 3 ? ' · Background Verification requested by HR' : ''}
+              {user.send_bgv && step !== 3 ? ' · Document submission requested by HR' : ''}
             </p>
           </div>
           {!user.onboarding_pending && !(user.send_bgv && user.bgv_status !== 'Submitted') && (
@@ -300,7 +300,7 @@ function CandidateOnboardingModal({ isOpen, initialStep = 1, onClose }) {
           {user.send_bgv && (
             <div className={`stepper-node ${step === 3 ? 'current' : ''}`}>
               <span className="step-dot">3</span>
-              <span className="step-label">BACKGROUND VERIFICATION</span>
+              <span className="step-label">SUBMIT DOCS</span>
             </div>
           )}
         </div>
@@ -454,7 +454,7 @@ function CandidateOnboardingModal({ isOpen, initialStep = 1, onClose }) {
             <div className="profile-modal-actions" style={{ marginTop: '18px', justifyContent: 'space-between' }}>
               <button type="button" className="btn-cancel-reg" onClick={() => setStep(1)}>← Previous</button>
               <button type="button" className="greythr-blue-btn" disabled={saving} onClick={handleStep2Submit}>
-                {saving ? 'Saving...' : user.send_bgv ? 'Next: Background Verification →' : 'Complete Onboarding ✓'}
+                {saving ? 'Saving...' : user.send_bgv ? 'Next: Submit Docs →' : 'Complete Onboarding ✓'}
               </button>
             </div>
           </div>
@@ -576,7 +576,7 @@ function CandidateOnboardingModal({ isOpen, initialStep = 1, onClose }) {
 
             <div className="profile-modal-actions" style={{ marginTop: '20px', justifyContent: 'flex-end' }}>
               <button type="button" className="greythr-blue-btn" disabled={saving} onClick={() => handleBgvAction('submit')}>
-                {saving ? 'Submitting...' : 'Submit Background Verification & Docs ✓'}
+                {saving ? 'Submitting...' : 'Submit Docs ✓'}
               </button>
             </div>
           </div>
