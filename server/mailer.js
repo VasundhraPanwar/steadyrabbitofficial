@@ -26,7 +26,8 @@ export async function sendHrNotificationEmail({ to, eventType, employeeId, emplo
         auth: { user, pass }
       });
       await transporter.sendMail({
-        from: process.env.SMTP_FROM || user,
+        from: process.env.SMTP_FROM || `"SteadyRabbit HR" <${HR_EMAIL}>`,
+        replyTo: process.env.SMTP_REPLY_TO || HR_EMAIL,
         to: recipient,
         subject,
         text: body
