@@ -254,12 +254,6 @@ function Salary() {
           >
             My Salary Docs ({myDocs.length})
           </button>
-          <button
-            className={`pill-btn ${activeTab === 'view-tracker' ? 'active-pill' : ''}`}
-            onClick={() => setActiveTab('view-tracker')}
-          >
-            👁️ Who Viewed My Salary ({myViewLogs.length})
-          </button>
           {isAdmin && (
             <button
               className={`pill-btn ${activeTab === 'admin-upload' ? 'active-pill' : ''}`}
@@ -417,45 +411,10 @@ function Salary() {
         </div>
       )}
 
-      {/* SALARY VIEW TRACKER TAB */}
-      {activeTab === 'view-tracker' && (
+      {/* SALARY VIEW TRACKER TAB (ADMIN ONLY) */}
+      {activeTab === 'view-tracker' && isAdmin && (
         <div className="salary-admin-layout">
-          <div className="reg-card-pane">
-            <h3 className="pane-subheading">👁️ Who Viewed My Salary Data</h3>
-            <p className="pane-desc">
-              Audit tracker showing which Admin viewed your salary records, when they accessed it, and for how long.
-            </p>
-
-            {myViewLogs.length === 0 ? (
-              <div className="empty-leave-box">
-                <span className="empty-icon">🔒</span>
-                <p>No admin has viewed your salary data yet.</p>
-              </div>
-            ) : (
-              <table className="leave-data-table">
-                <thead>
-                  <tr>
-                    <th>Viewed By (Admin)</th>
-                    <th>Action</th>
-                    <th>Viewed Date &amp; Time</th>
-                    <th>Duration Viewed</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {myViewLogs.map(log => (
-                    <tr key={log.id}>
-                      <td><span className="type-badge-pill">{log.viewer_name} (#{log.viewer_id})</span></td>
-                      <td>{log.action} · {log.doc_title}</td>
-                      <td>{new Date(log.viewed_at).toLocaleString('en-IN')}</td>
-                      <td><strong>{formatDuration(log.duration_seconds)}</strong></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </div>
-
-          {isAdmin && allViewLogs.length > 0 && (
+          {allViewLogs.length > 0 && (
             <div className="reg-card-pane">
               <h3 className="pane-subheading">All Salary Access Audit Logs (Admin View)</h3>
               <table className="leave-data-table" style={{ marginTop: '10px' }}>

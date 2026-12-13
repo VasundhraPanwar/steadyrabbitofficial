@@ -458,6 +458,9 @@ app.get('/api/salary/employee/:id', authenticate, (req, res) => {
 
 app.get('/api/salary/audit', authenticate, (req, res) => {
   const isAdminUser = db.isAdmin(req.user.employeeId);
+  if (!isAdminUser) {
+    return res.json({ myLogs: [], allLogs: [] });
+  }
   res.json(db.getSalaryViewLogs(req.user.employeeId, isAdminUser));
 });
 
@@ -609,9 +612,23 @@ app.get('/api/admin/payroll/data', authenticate, (req, res) => {
   res.json({ employees: db.getPayrollData() });
 });
 
-app.put('/api/admin/payroll/data/:id', authenticate, (req, res) => {
+app.put('/api/admin/payroll/data/:id', authenticate, async (req, res) => {
   const result = db.updateEmployeePayrollData(req.params.id, req.body, req.user.employeeId);
   if (result.error) return res.status(400).json({ error: result.error });
+
+  const emp = db.data.employees.find(e => e.employee_id === req.params.id) || {};
+  const prof = result.profile || {};
+  const mailPayload = await sendHrNotificationEmail({
+    to: 'mudit@steadyrabbit.in, sachin@steadyrabbit.in',
+    eventType: 'SALARY_UPDATE',
+    employeeId: req.params.id,
+    employeeName: emp.name || req.params.id,
+    subject: `[SteadyRabbit Payroll] Salary Updated: ${emp.name || req.params.id} (#${req.params.id})`,
+    body: `Hello Mudit & Sachin,\n\nSalary / Payroll details have been updated:\n- Employee: ${emp.name || req.params.id} (#${req.params.id})\n- Company: ${emp.company || 'Steady Rabbit'}\n- Monthly CTC: ₹${Number(prof.monthly_ctc || 0).toLocaleString('en-IN')}\n- Basic Pay: ₹${Number(prof.basic || 0).toLocaleString('en-IN')}\n- HRA: ₹${Number(prof.hra || 0).toLocaleString('en-IN')}\n- Special Allowance: ₹${Number(prof.special_allowance || 0).toLocaleString('en-IN')}\n- PF Deduction: ₹${Number(prof.pf_deduction || 0).toLocaleString('en-IN')}\n- TDS / PT: ₹${Number(prof.tds_pt || 0).toLocaleString('en-IN')}\n- Updated By: ${req.user.name} (#${req.user.employeeId})\n\nRegards,\nSteadyRabbit Payroll System`,
+    triggeredBy: `${req.user.name} (#${req.user.employeeId})`
+  });
+  db.logHrEmail(mailPayload);
+
   res.json(result);
 });
 
