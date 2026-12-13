@@ -120,6 +120,9 @@ function AdminPortal() {
     lastWorkingDay: addDaysToIso(todayIso, 30),
     noticePeriod: '30',
     exitInterviewDone: false,
+    assetsTaken: false,
+    idBlocked: false,
+    checklistNotNow: false,
     remarks: ''
   });
 
@@ -541,6 +544,21 @@ function AdminPortal() {
     });
     if (res.ok) {
       setBannerMsg({ type: 'success', text: `Employee #${empId} reactivated.` });
+      fetchAllAdminData();
+    }
+  };
+
+  const handleMarkChecklistSubmitted = async (sep) => {
+    const res = await fetch(`/api/admin/separations/${sep.id}/checklist`, {
+      method: 'PUT',
+      headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ assetsTaken: true, idBlocked: true, checklistNotNow: false })
+    });
+    if (res.ok) {
+      setBannerMsg({
+        type: 'success',
+        text: `Exit checklist marked submitted for ${sep.employee_name} (#${sep.employee_id}). Daily HR reminders stopped.`
+      });
       fetchAllAdminData();
     }
   };
@@ -1680,6 +1698,49 @@ function AdminPortal() {
                   </label>
                 </div>
 
+                <div className="edit-field" style={{ gridColumn: '1 / -1', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '12px 14px' }}>
+                  <label style={{ marginBottom: '8px', display: 'block', fontWeight: '700', color: '#0f172a' }}>
+                    Exit Clearance Checklist
+                  </label>
+                  <div style={{ display: 'flex', gap: '18px', flexWrap: 'wrap', alignItems: 'center' }}>
+                    <label className="checkbox-opt">
+                      <input
+                        type="checkbox"
+                        checked={sepForm.assetsTaken}
+                        onChange={(e) => {
+                          const checked = e.target.checked;
+                          setSepForm({
+                            ...sepForm,
+                            assetsTaken: checked,
+                            checklistNotNow: checked && sepForm.idBlocked ? false : sepForm.checklistNotNow
+                          });
+                        }}
+                      /> All Assets Taken / Returned
+                    </label>
+                    <label className="checkbox-opt">
+                      <input
+                        type="checkbox"
+                        checked={sepForm.idBlocked}
+                        onChange={(e) => {
+                          const checked = e.target.checked;
+                          setSepForm({
+                            ...sepForm,
+                            idBlocked: checked,
+                            checklistNotNow: checked && sepForm.assetsTaken ? false : sepForm.checklistNotNow
+                          });
+                        }}
+                      /> Company ID / Access Blocked
+                    </label>
+                    <label className="checkbox-opt" style={{ color: '#b45309', fontWeight: '600' }}>
+                      <input
+                        type="checkbox"
+                        checked={sepForm.checklistNotNow}
+                        onChange={(e) => setSepForm({ ...sepForm, checklistNotNow: e.target.checked })}
+                      /> Not Now (Send reminder mail to HR next day until submitted)
+                    </label>
+                  </div>
+                </div>
+
                 <div className="edit-field" style={{ gridColumn: '1 / -1' }}>
                   <label>Remarks / Handover Notes</label>
                   <textarea
@@ -1710,6 +1771,7 @@ function AdminPortal() {
                       <th>Reason</th>
                       <th>Resignation Date</th>
                       <th>Last Working Day</th>
+                      <th>Exit Checklist</th>
                       <th>Action</th>
                     </tr>
                   </thead>
@@ -1722,6 +1784,20 @@ function AdminPortal() {
                         <td>{s.resignation_date}</td>
                         <td>{s.last_working_day}</td>
                         <td>
+                          {s.checklist_submitted ? (
+                            <span className="status-chip approved">Submitted (Assets &amp; ID)</span>
+                          ) : (
+                            <span className="status-chip pending">
+                              Pending ({s.assets_taken ? 'Assets ✓' : 'Assets ✕'}, {s.id_blocked ? 'ID ✓' : 'ID ✕'})
+                            </span>
+                          )}
+                        </td>
+                        <td style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                          {!s.checklist_submitted && (
+                            <button className="greythr-blue-btn" style={{ padding: '4px 10px', fontSize: '11.5px' }} onClick={() => handleMarkChecklistSubmitted(s)}>
+                              Mark Checklist Submitted
+                            </button>
+                          )}
                           <button className="btn-mini-approve" onClick={() => handleReactivate(s.employee_id)}>
                             Re-activate
                           </button>

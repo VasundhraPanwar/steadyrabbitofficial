@@ -1762,6 +1762,11 @@ class DatabaseStore {
     emp.employment_status = 'Separated';
     const newId = (this.data.separations.length > 0 ? Math.max(...this.data.separations.map(s => s.id)) : 0) + 1;
 
+    const assetsTaken = Boolean(payload.assetsTaken);
+    const idBlocked = Boolean(payload.idBlocked);
+    const checklistNotNow = Boolean(payload.checklistNotNow);
+    const checklistSubmitted = Boolean(assetsTaken && idBlocked && !checklistNotNow);
+
     const record = {
       id: newId,
       employee_id: emp.employee_id,
@@ -1774,6 +1779,13 @@ class DatabaseStore {
       last_working_day: payload.lastWorkingDay || getLocalDateStr(),
       notice_period: payload.noticePeriod || '30',
       exit_interview_done: !!payload.exitInterviewDone,
+      assets_taken: assetsTaken,
+      id_blocked: idBlocked,
+      checklist_not_now: checklistNotNow,
+      checklist_submitted: checklistSubmitted,
+      checklist_submitted_at: checklistSubmitted ? new Date().toISOString() : null,
+      last_reminder_date: null,
+      created_date: getLocalDateStr(),
       remarks: payload.remarks || '',
       processed_by: adminId,
       created_at: new Date().toISOString()
@@ -1782,6 +1794,37 @@ class DatabaseStore {
     this.data.separations.unshift(record);
     this.save();
     return { success: true, record };
+  }
+
+  updateSeparationChecklist(separationId, { assetsTaken, idBlocked, checklistNotNow }, adminId) {
+    if (!this.isAdmin(adminId)) return { error: 'Admin access required.' };
+    const rec = (this.data.separations || []).find(s => s.id === Number(separationId));
+    if (!rec) return { error: 'Separation record not found.' };
+
+    rec.assets_taken = Boolean(assetsTaken);
+    rec.id_blocked = Boolean(idBlocked);
+    rec.checklist_not_now = Boolean(checklistNotNow);
+    rec.checklist_submitted = Boolean(rec.assets_taken && rec.id_blocked && !rec.checklist_not_now);
+    rec.checklist_submitted_at = rec.checklist_submitted ? new Date().toISOString() : null;
+    this.save();
+    return { success: true, record: rec };
+  }
+
+  getPendingSeparationChecklistReminders(todayStr = getLocalDateStr()) {
+    return (this.data.separations || []).filter(s => {
+      if (s.checklist_submitted) return false;
+      const createdDate = s.created_date || (s.created_at ? s.created_at.slice(0, 10) : todayStr);
+      if (createdDate >= todayStr) return false; // Starts sending from the next day
+      if (s.last_reminder_date === todayStr) return false;
+      return true;
+    });
+  }
+
+  markSeparationReminderSent(separationId, todayStr = getLocalDateStr()) {
+    const rec = (this.data.separations || []).find(s => s.id === Number(separationId));
+    if (!rec) return;
+    rec.last_reminder_date = todayStr;
+    this.save();
   }
 
   reactivateEmployee(employeeId, adminId) {

@@ -544,12 +544,18 @@ app.post('/api/admin/separations', authenticate, async (req, res) => {
     employeeId: rec.employee_id,
     employeeName: rec.employee_name,
     subject: `[SteadyRabbit HR] Employee Separation Notice: ${rec.employee_name} (#${rec.employee_id})`,
-    body: `Hello HR Team,\n\nAn employee separation has been recorded:\n- Name: ${rec.employee_name}\n- Employee ID: #${rec.employee_id}\n- Department: ${rec.department}\n- Designation: ${rec.designation}\n- Separation Mode: ${rec.separation_mode}\n- Reason: ${rec.reason}\n- Resignation Date: ${rec.resignation_date}\n- Last Working Day: ${rec.last_working_day}\n- Remarks: ${rec.remarks || 'N/A'}\n- Processed By: ${req.user.name} (#${req.user.employeeId})\n\nRegards,\nSteadyRabbit HR Portal`,
+    body: `Hello HR Team,\n\nAn employee separation has been recorded:\n- Name: ${rec.employee_name}\n- Employee ID: #${rec.employee_id}\n- Department: ${rec.department}\n- Designation: ${rec.designation}\n- Separation Mode: ${rec.separation_mode}\n- Reason: ${rec.reason}\n- Resignation Date: ${rec.resignation_date}\n- Last Working Day: ${rec.last_working_day}\n- All Assets Taken: ${rec.assets_taken ? 'Yes' : 'No'}\n- ID Blocked: ${rec.id_blocked ? 'Yes' : 'No'}\n- Exit Checklist Status: ${rec.checklist_submitted ? 'Submitted' : 'Pending (Daily HR reminder scheduled from next day)'}\n- Remarks: ${rec.remarks || 'N/A'}\n- Processed By: ${req.user.name} (#${req.user.employeeId})\n\nRegards,\nSteadyRabbit HR Portal`,
     triggeredBy: `${req.user.name} (#${req.user.employeeId})`
   });
   const emailLog = db.logHrEmail(mailPayload);
 
   res.json({ ...result, hrEmailSentTo: 'hr@steadyrabbit.in', emailLog });
+});
+
+app.put('/api/admin/separations/:id/checklist', authenticate, (req, res) => {
+  const result = db.updateSeparationChecklist(req.params.id, req.body || {}, req.user.employeeId);
+  if (result.error) return res.status(400).json({ error: result.error });
+  res.json(result);
 });
 
 app.post('/api/admin/separations/:id/reactivate', authenticate, (req, res) => {
@@ -722,8 +728,25 @@ if (fs.existsSync(distDir)) {
   });
 }
 
+async function sendPendingSeparationChecklistReminders() {
+  const todayStr = getLocalDateStr();
+  const pending = db.getPendingSeparationChecklistReminders(todayStr);
+  for (const rec of pending) {
+    const mailPayload = await sendHrNotificationEmail({
+      eventType: 'SEPARATION_CHECKLIST_REMINDER',
+      employeeId: rec.employee_id,
+      employeeName: rec.employee_name,
+      subject: `[SteadyRabbit HR Reminder] Exit Clearance Pending: ${rec.employee_name} (#${rec.employee_id})`,
+      body: `Hello HR Team,\n\nThis is a daily reminder that the exit clearance checklist is still pending for:\n- Employee: ${rec.employee_name} (#${rec.employee_id})\n- Resignation Date: ${rec.resignation_date}\n- Last Working Day: ${rec.last_working_day}\n\nChecklist Status:\n- All Assets Taken: ${rec.assets_taken ? 'Yes' : 'No'}\n- Company ID Blocked: ${rec.id_blocked ? 'Yes' : 'No'}\n\nPlease open Admin Portal -> Separation and mark the checklist as submitted once completed to stop these daily reminders.\n\nRegards,\nSteadyRabbit HR Portal`,
+      triggeredBy: 'Daily Separation Checklist Scheduler'
+    });
+    db.logHrEmail(mailPayload);
+    db.markSeparationReminderSent(rec.id, todayStr);
+  }
+}
+
 function scheduleMidnightSrTrackSync() {
-  // Schedule daily sync at 12:00 AM IST (UTC+5:30)
+  // Schedule daily sync & separation checklist reminders at 12:00 AM IST (UTC+5:30)
   const nowUtcMs = Date.now();
   const istOffsetMs = 5.5 * 60 * 60 * 1000;
   const nowIst = new Date(nowUtcMs + istOffsetMs);
@@ -736,6 +759,7 @@ function scheduleMidnightSrTrackSync() {
     const monthStart = `${todayStr.slice(0, 7)}-01`;
     syncSrTrackAttendance({ date: 'yesterday' }).catch(e => console.warn('SR TRACK 12AM yesterday sync:', e.message));
     syncSrTrackAttendance({ startDate: monthStart, endDate: todayStr }).catch(e => console.warn('SR TRACK 12AM month sync:', e.message));
+    sendPendingSeparationChecklistReminders().catch(e => console.warn('Separation reminder error:', e.message));
     scheduleMidnightSrTrackSync();
   }, delayMs);
 }
@@ -749,6 +773,7 @@ app.listen(PORT, () => {
     syncSrTrackAttendance({ startDate: monthStart, endDate: todayStr }).catch(e =>
       console.warn('SR TRACK month sync:', e.message)
     );
+    sendPendingSeparationChecklistReminders().catch(e => console.warn('Separation reminder startup check:', e.message));
   }, 2000);
   scheduleMidnightSrTrackSync();
   setInterval(() => {
