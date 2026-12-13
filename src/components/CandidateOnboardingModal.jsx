@@ -195,9 +195,19 @@ function CandidateOnboardingModal({ isOpen, initialStep = 1, onClose }) {
         headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ action, bgvData: bgv })
       });
-      const data = await res.json();
+      const text = await res.text();
+      let data = {};
+      try {
+        data = JSON.parse(text);
+      } catch {
+        data = {};
+      }
       if (!res.ok) {
-        setError(data.error || 'Failed to save Background Verification.');
+        if (res.status === 413) {
+          setError('Uploaded files are too large. Please upload smaller files (max 50 MB total).');
+        } else {
+          setError(data.error || `Failed to save Background Verification (HTTP ${res.status}).`);
+        }
         return;
       }
       updateUser(data.employee);
