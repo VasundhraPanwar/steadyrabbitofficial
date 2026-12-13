@@ -30,6 +30,8 @@ function AdminPortal() {
   const [savingEmp, setSavingEmp] = useState(false);
   const initialEmpForm = {
     // Step 1: Basic Information
+    company: 'Steady Rabbit',
+    workerType: 'Employee',
     series: 'SR-',
     employeeNo: '',
     name: '',
@@ -57,7 +59,6 @@ function AdminPortal() {
     designation: '',
     location: '',
     department: '',
-    company: '',
     attendanceScheme: '',
     vendorIfscCode: '',
     clientBank: '',
@@ -435,12 +436,31 @@ function AdminPortal() {
     setWizardStep(s => Math.min(4, s + 1));
   };
 
+  const computeNextEmployeeCode = (companyName = 'Steady Rabbit', workerType = 'Employee') => {
+    const prefix = companyName === 'Torno Solution' ? 'TN-' : 'SR-';
+    let maxNum = 0;
+    const regex = new RegExp(`^${prefix}(\\d+)`, 'i');
+    for (const emp of employees || []) {
+      const m = String(emp.employee_id || '').toUpperCase().match(regex);
+      if (m) {
+        const n = Number(m[1]);
+        if (Number.isFinite(n) && n > maxNum) maxNum = n;
+      }
+    }
+    const suffix = workerType === 'Contractor' ? 'C' : workerType === 'Vendor' ? 'V' : '';
+    return `${prefix}${String(maxNum + 1).padStart(4, '0')}${suffix}`;
+  };
+
   const handleSaveEmployee = async (e) => {
     e.preventDefault();
     setBannerMsg({ type: '', text: '' });
 
-    if (!empForm.employeeNo.trim()) {
-      setBannerMsg({ type: 'error', text: 'Employee Code / Employee No is required.' });
+    if (!empForm.name.trim()) {
+      setBannerMsg({ type: 'error', text: 'Full Name is required.' });
+      return;
+    }
+    if (!empForm.email.trim() || !empForm.email.includes('@')) {
+      setBannerMsg({ type: 'error', text: 'Valid Email Address is required.' });
       return;
     }
 
@@ -450,10 +470,10 @@ function AdminPortal() {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          series: empForm.series,
-          employeeNo: empForm.employeeNo,
-          name: empForm.name,
-          email: empForm.email,
+          company: empForm.company || 'Steady Rabbit',
+          workerType: empForm.workerType || 'Employee',
+          name: empForm.name.trim(),
+          email: empForm.email.trim(),
           sendBgv
         })
       });
@@ -465,7 +485,7 @@ function AdminPortal() {
 
       setBannerMsg({
         type: 'success',
-        text: `Employee #${data.employee.employee_id} added!${sendBgv ? ' Background Verification form assigned.' : ''} Notification mail sent to hr@steadyrabbit.in.`
+        text: `Employee #${data.employee.employee_id} created! Login details emailed to ${data.employee.email}${sendBgv ? ' (BGV mandatory on login)' : ''} and HR notified.`
       });
       setEmpForm(initialEmpForm);
       setSendBgv(false);
@@ -1133,47 +1153,64 @@ function AdminPortal() {
             <div className="admin-card-box" style={{ maxWidth: '640px' }}>
               <h3 className="wizard-step-title" style={{ marginBottom: '6px' }}>Add New Employee</h3>
               <p className="pane-desc" style={{ marginBottom: '16px' }}>
-                Enter the Employee Code to onboard a new candidate. When they log in, they will fill in their Basic Information, Employee Position, and (if ticked below) the Background Verification form.
+                Select Company, Engagement Type, Full Name, and Email. The Employee No is auto-created in sequence and emailed to them for SteadyRabbit login.
               </p>
 
               <form onSubmit={handleSaveEmployee} className="profile-edit-form-grid">
                 <div className="edit-field">
-                  <label>Employee Number Series</label>
-                  <select value={empForm.series} onChange={(e) => setEmpForm({ ...empForm, series: e.target.value })}>
-                    <option value="SR-">SR- (Steady Rabbit)</option>
-                    <option value="TN-">TN- (Torno Solution)</option>
+                  <label>Company Name <span className="req">*</span></label>
+                  <select
+                    value={empForm.company || 'Steady Rabbit'}
+                    onChange={(e) => setEmpForm({ ...empForm, company: e.target.value })}
+                    required
+                  >
+                    <option value="Steady Rabbit">Steady Rabbit</option>
+                    <option value="Torno Solution">Torno Solution</option>
                   </select>
                 </div>
 
                 <div className="edit-field">
-                  <label>Employee Code / Employee No <span className="req">*</span></label>
+                  <label>Contractor / Vendor / Employee <span className="req">*</span></label>
+                  <select
+                    value={empForm.workerType || 'Employee'}
+                    onChange={(e) => setEmpForm({ ...empForm, workerType: e.target.value })}
+                    required
+                  >
+                    <option value="Employee">Employee</option>
+                    <option value="Contractor">Contractor</option>
+                    <option value="Vendor">Vendor</option>
+                  </select>
+                </div>
+
+                <div className="edit-field">
+                  <label>Full Name <span className="req">*</span></label>
                   <input
                     type="text"
-                    placeholder="e.g. SR-0140"
-                    value={empForm.employeeNo}
-                    onChange={(e) => setEmpForm({ ...empForm, employeeNo: e.target.value.toUpperCase() })}
+                    placeholder="Enter full name"
+                    value={empForm.name}
+                    onChange={(e) => setEmpForm({ ...empForm, name: e.target.value })}
                     required
                   />
                 </div>
 
                 <div className="edit-field">
-                  <label>Candidate Name (Optional)</label>
-                  <input
-                    type="text"
-                    placeholder="Candidate can fill on login"
-                    value={empForm.name}
-                    onChange={(e) => setEmpForm({ ...empForm, name: e.target.value })}
-                  />
-                </div>
-
-                <div className="edit-field">
-                  <label>Official Email (Optional)</label>
+                  <label>Email Address <span className="req">*</span></label>
                   <input
                     type="email"
                     placeholder="name@steadyrabbit.in"
                     value={empForm.email}
                     onChange={(e) => setEmpForm({ ...empForm, email: e.target.value })}
+                    required
                   />
+                </div>
+
+                <div className="edit-field" style={{ gridColumn: '1 / -1' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '10px 14px', fontSize: '12.5px' }}>
+                    <span style={{ color: '#475569' }}>Auto-Generated Employee No (Next in Sequence):</span>
+                    <strong style={{ color: '#162d4c', fontSize: '14px', fontFamily: 'monospace' }}>
+                      {computeNextEmployeeCode(empForm.company || 'Steady Rabbit', empForm.workerType || 'Employee')}
+                    </strong>
+                  </div>
                 </div>
 
                 <div className="edit-field" style={{ gridColumn: '1 / -1', marginTop: '6px' }}>

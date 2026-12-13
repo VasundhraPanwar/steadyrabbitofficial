@@ -244,7 +244,7 @@ function CandidateOnboardingModal({ isOpen, initialStep = 1, onClose }) {
               {user.send_bgv && step !== 3 ? ' · Background Verification requested by HR' : ''}
             </p>
           </div>
-          {!user.onboarding_pending && (
+          {!user.onboarding_pending && !(user.send_bgv && user.bgv_status !== 'Submitted') && (
             <button type="button" className="modal-close-x" onClick={onClose}>✕</button>
           )}
         </div>
@@ -536,10 +536,7 @@ function CandidateOnboardingModal({ isOpen, initialStep = 1, onClose }) {
               {renderUploadField('12c. Salary Slip (Month 3)', 'salarySlip3')}
             </div>
 
-            <div className="profile-modal-actions" style={{ marginTop: '20px', justifyContent: 'space-between' }}>
-              <button type="button" className="btn-cancel-reg" disabled={saving} onClick={() => handleBgvAction('remind_later')}>
-                🕒 Remind Me Later
-              </button>
+            <div className="profile-modal-actions" style={{ marginTop: '20px', justifyContent: 'flex-end' }}>
               <button type="button" className="greythr-blue-btn" disabled={saving} onClick={() => handleBgvAction('submit')}>
                 {saving ? 'Submitting...' : 'Submit Background Verification & Docs ✓'}
               </button>

@@ -12,7 +12,8 @@ function Layout() {
   const [bgvModalOpen, setBgvModalOpen] = useState(false);
 
   const isOnboardingPending = Boolean(user && user.onboarding_pending === true);
-  const isFirstTime = Boolean(user && user.profile_completed === false && !isOnboardingPending);
+  const isBgvPending = Boolean(user && user.send_bgv && user.bgv_status !== 'Submitted');
+  const isFirstTime = Boolean(user && user.profile_completed === false && !isOnboardingPending && !isBgvPending);
 
   useEffect(() => {
     if (isFirstTime) {
@@ -43,8 +44,8 @@ function Layout() {
       />
 
       <CandidateOnboardingModal
-        isOpen={isOnboardingPending || bgvModalOpen}
-        initialStep={bgvModalOpen && !isOnboardingPending ? 3 : 1}
+        isOpen={isOnboardingPending || isBgvPending || bgvModalOpen}
+        initialStep={!isOnboardingPending && (isBgvPending || bgvModalOpen) ? 3 : 1}
         onClose={() => setBgvModalOpen(false)}
       />
     </div>

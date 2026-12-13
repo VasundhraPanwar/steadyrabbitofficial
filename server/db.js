@@ -1641,15 +1641,44 @@ class DatabaseStore {
 
   // =============== ADMIN: ADD EMPLOYEE, SEPARATION, ACTIVITY, SALARY TRACKER ===============
 
+  getNextEmployeeCode(company = 'Steady Rabbit', workerType = 'Employee') {
+    const prefix = company === 'Torno Solution' ? 'TN-' : 'SR-';
+    let maxNum = 0;
+    const regex = new RegExp(`^${prefix}(\\d+)`, 'i');
+    for (const emp of this.data.employees || []) {
+      const m = String(emp.employee_id || '').toUpperCase().match(regex);
+      if (m) {
+        const n = Number(m[1]);
+        if (Number.isFinite(n) && n > maxNum) maxNum = n;
+      }
+    }
+    const suffix = workerType === 'Contractor' ? 'C' : workerType === 'Vendor' ? 'V' : '';
+    let candidate = `${prefix}${String(maxNum + 1).padStart(4, '0')}${suffix}`;
+    while (this.data.employees.some(e => e.employee_id.toUpperCase() === candidate)) {
+      maxNum++;
+      candidate = `${prefix}${String(maxNum + 1).padStart(4, '0')}${suffix}`;
+    }
+    return candidate;
+  }
+
   adminAddEmployee(payload, adminId) {
     if (!this.isAdmin(adminId)) {
       return { error: 'Admin access required.' };
     }
 
-    const empNo = (payload.employeeNo || '').trim().toUpperCase().replace(/^#/, '');
-    if (!empNo) {
-      return { error: 'Employee Code / Employee No is required.' };
+    const company = (payload.company || 'Steady Rabbit').trim();
+    const workerType = (payload.workerType || 'Employee').trim();
+    const fullName = (payload.name || '').trim();
+    const email = (payload.email || '').trim().toLowerCase();
+
+    if (!fullName) {
+      return { error: 'Full Name is required.' };
     }
+    if (!email || !email.includes('@')) {
+      return { error: 'Valid Email Address is required.' };
+    }
+
+    const empNo = (payload.employeeNo || '').trim().toUpperCase().replace(/^#/, '') || this.getNextEmployeeCode(company, workerType);
 
     const exists = this.data.employees.find(e => e.employee_id.toUpperCase() === empNo);
     if (exists) {
@@ -1657,22 +1686,21 @@ class DatabaseStore {
     }
 
     const newNumericId = (this.data.employees.length > 0 ? Math.max(...this.data.employees.map(e => e.id)) : 0) + 1;
-    const fullName = (payload.name || '').trim() || empNo;
-    const parts = fullName.toLowerCase().split(' ').filter(Boolean);
-    const defaultEmail = `${parts[0] || 'emp'}.${parts[parts.length - 1] || newNumericId}@steadyrabbit.in`;
+    const series = company === 'Torno Solution' ? 'TN-' : 'SR-';
     const sendBgv = !!payload.sendBgv;
 
     const newEmployee = {
       id: newNumericId,
       employee_id: empNo,
       name: fullName,
-      email: (payload.email || defaultEmail).trim().toLowerCase(),
+      email,
       password: null,
       is_password_set: 0,
       department: payload.department || 'Engineering & Product',
-      designation: payload.designation || 'Software Associate',
+      designation: payload.designation || (workerType === 'Contractor' ? 'Contractor' : workerType === 'Vendor' ? 'Vendor' : 'Software Associate'),
       location: payload.location || 'Delhi',
-      company: payload.company || 'Steady Rabbit',
+      company,
+      worker_type: workerType,
       attendance_scheme: payload.attendanceScheme || '10:00 AM to 07:00 PM (GEN1)',
       division: payload.division || '',
       cost_center: payload.costCenter || '',
@@ -1694,8 +1722,8 @@ class DatabaseStore {
       bgv_submitted_at: null,
       bgv_data: null,
       onboarding_details: {
-        basic: { series: payload.series || '' },
-        position: {}
+        basic: { series, workerType },
+        position: { company }
       },
       photo: null,
       starred: false,
@@ -2224,12 +2252,12 @@ class DatabaseStore {
 
   // =============== HR EMAIL NOTIFICATIONS LOG ===============
 
-  logHrEmail({ eventType, employeeId, employeeName, subject, body, triggeredBy, smtpSent, smtpError }) {
+  logHrEmail({ to, eventType, employeeId, employeeName, subject, body, triggeredBy, smtpSent, smtpError }) {
     if (!this.data.email_logs) this.data.email_logs = [];
     const newId = (this.data.email_logs.length > 0 ? Math.max(...this.data.email_logs.map(m => m.id)) : 0) + 1;
     const item = {
       id: newId,
-      to: 'hr@steadyrabbit.in',
+      to: to || 'hr@steadyrabbit.in',
       event_type: eventType,
       employee_id: employeeId,
       employee_name: employeeName,

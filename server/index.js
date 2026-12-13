@@ -482,22 +482,50 @@ app.post('/api/salary/audit/ping', authenticate, (req, res) => {
 
 // =============== ADMIN PORTAL ROUTES (NAVYA & VASUNDHRA) ===============
 
+app.get('/api/admin/employees/next-code', authenticate, (req, res) => {
+  if (!db.isAdmin(req.user.employeeId)) return res.status(403).json({ error: 'Admin access required' });
+  const company = req.query.company || 'Steady Rabbit';
+  const workerType = req.query.workerType || 'Employee';
+  res.json({ employeeNo: db.getNextEmployeeCode(company, workerType) });
+});
+
 app.post('/api/admin/employees', authenticate, async (req, res) => {
   const result = db.adminAddEmployee(req.body, req.user.employeeId);
   if (result.error) return res.status(400).json({ error: result.error });
 
   const emp = result.employee;
+  const portalUrl = process.env.APP_URL || req.headers.origin || 'https://steadyrabbit.in';
+
+  // 1. Send login credentials & welcome mail to the newly added employee's email
+  const candidateMailPayload = await sendHrNotificationEmail({
+    to: emp.email,
+    eventType: 'CANDIDATE_LOGIN',
+    employeeId: emp.employee_id,
+    employeeName: emp.name,
+    subject: `Welcome to ${emp.company} — Your SteadyRabbit Login Details (#${emp.employee_id})`,
+    body: `Hello ${emp.name},\n\nWelcome to ${emp.company}! Your SteadyRabbit HRMS account has been created.\n\nLogin Details:\n- Portal URL: ${portalUrl}/login\n- Employee No (Login ID): ${emp.employee_id}\n- Registered Email: ${emp.email}\n- Engagement Type: ${emp.worker_type || 'Employee'}\n\nPlease log in using your Employee No (${emp.employee_id}) on the SteadyRabbit portal, set your password, and complete your mandatory onboarding details.\n\nRegards,\nSteadyRabbit HR Team`,
+    triggeredBy: `${req.user.name} (#${req.user.employeeId})`
+  });
+  const candidateEmailLog = db.logHrEmail(candidateMailPayload);
+
+  // 2. Also notify hr@steadyrabbit.in
   const mailPayload = await sendHrNotificationEmail({
     eventType: 'ONBOARDING',
     employeeId: emp.employee_id,
     employeeName: emp.name,
     subject: `[SteadyRabbit HR] New Employee Onboarded: ${emp.name} (#${emp.employee_id})`,
-    body: `Hello HR Team,\n\nA new employee has been onboarded:\n- Name: ${emp.name}\n- Employee ID: #${emp.employee_id}\n- Official Email: ${emp.email}\n- Company: ${emp.company}\n- Location: ${emp.location}\n- Department: ${emp.department}\n- Designation: ${emp.designation}\n- Attendance Scheme: ${emp.attendance_scheme}\n- Date of Joining: ${emp.date_of_joining}\n- Added By: ${req.user.name} (#${req.user.employeeId})\n\nRegards,\nSteadyRabbit HR Portal`,
+    body: `Hello HR Team,\n\nA new ${emp.worker_type || 'Employee'} has been onboarded:\n- Name: ${emp.name}\n- Employee ID: #${emp.employee_id}\n- Email: ${emp.email}\n- Company: ${emp.company}\n- Type: ${emp.worker_type || 'Employee'}\n- Added By: ${req.user.name} (#${req.user.employeeId})\n\nLogin details were dispatched to ${emp.email}.\n\nRegards,\nSteadyRabbit HR Portal`,
     triggeredBy: `${req.user.name} (#${req.user.employeeId})`
   });
   const emailLog = db.logHrEmail(mailPayload);
 
-  res.json({ ...result, hrEmailSentTo: 'hr@steadyrabbit.in', emailLog });
+  res.json({
+    ...result,
+    candidateEmailSentTo: emp.email,
+    candidateEmailLog,
+    hrEmailSentTo: 'hr@steadyrabbit.in',
+    emailLog
+  });
 });
 
 app.get('/api/admin/separations', authenticate, (req, res) => {

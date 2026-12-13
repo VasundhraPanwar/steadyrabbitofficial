@@ -5,7 +5,8 @@ const HR_EMAIL = 'hr@steadyrabbit.in';
  * Uses optional SMTP environment variables via dynamic nodemailer import if present,
  * and always returns structured status so db.logHrEmail persists the record.
  */
-export async function sendHrNotificationEmail({ eventType, employeeId, employeeName, subject, body, triggeredBy }) {
+export async function sendHrNotificationEmail({ to, eventType, employeeId, employeeName, subject, body, triggeredBy }) {
+  const recipient = (to || HR_EMAIL).trim();
   let smtpSent = false;
   let smtpError = null;
 
@@ -26,7 +27,7 @@ export async function sendHrNotificationEmail({ eventType, employeeId, employeeN
       });
       await transporter.sendMail({
         from: process.env.SMTP_FROM || user,
-        to: HR_EMAIL,
+        to: recipient,
         subject,
         text: body
       });
@@ -35,13 +36,13 @@ export async function sendHrNotificationEmail({ eventType, employeeId, employeeN
       smtpError = err?.message || 'SMTP dispatch failed';
     }
   } else {
-    smtpError = 'SMTP credentials not configured; queued & logged in HR Notification Outbox';
+    smtpError = 'SMTP credentials not configured; queued & logged in Notification Outbox';
   }
 
-  console.log(`\n📧 [HR MAIL -> ${HR_EMAIL}] ${subject}\n${body}\n`);
+  console.log(`\n📧 [MAIL -> ${recipient}] ${subject}\n${body}\n`);
 
   return {
-    to: HR_EMAIL,
+    to: recipient,
     eventType,
     employeeId,
     employeeName,
