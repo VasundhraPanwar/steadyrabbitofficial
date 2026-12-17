@@ -512,25 +512,7 @@ function Dashboard() {
           </div>
         </div>
 
-        {/* 6. POI Card */}
-        <div className="greyt-card card-mini-notice">
-          <div className="card-top-title">POI</div>
-          <div className="mini-notice-content">
-            <span className="mini-icon">📝</span>
-            <p>Hold on! You can submit your Proof of Investments (POI) once released.</p>
-          </div>
-        </div>
-
-        {/* 7. IT Declaration */}
-        <div className="greyt-card card-mini-notice">
-          <div className="card-top-title">IT Declaration</div>
-          <div className="mini-notice-content">
-            <span className="mini-icon">📂</span>
-            <p>Hold on! You can submit your Income Tax (IT) declaration once released.</p>
-          </div>
-        </div>
-
-        {/* 8. Track Card */}
+        {/* 6. Track Card */}
         <div className="greyt-card card-track">
           <div className="card-top-title">Track</div>
           <div className="track-center">
