@@ -47,6 +47,9 @@ app.post('/api/auth/login', (req, res) => {
   if (!employee) {
     return res.status(404).json({ error: 'Employee not found. Please enter a valid SteadyRabbit ID or Email.' });
   }
+  if (employee.employment_status === 'Separated') {
+    return res.status(403).json({ error: 'Your account has been deactivated following separation.' });
+  }
 
   if (!employee.is_password_set) {
     return res.json({ 

@@ -577,7 +577,9 @@ class DatabaseStore {
   }
 
   getAllEmployees() {
-    return this.data.employees.map(e => this.sanitizeEmployee(e));
+    return this.data.employees
+      .filter(e => e.employment_status !== 'Separated')
+      .map(e => this.sanitizeEmployee(e));
   }
 
   // Leave
@@ -1973,7 +1975,9 @@ class DatabaseStore {
       });
     }
 
-    const activity = this.data.employees.map(emp => {
+    const activity = this.data.employees
+      .filter(emp => emp.employment_status !== 'Separated')
+      .map(emp => {
       const att = (this.data.attendance || []).find(
         a => a.employee_id === emp.employee_id && a.date === targetDate
       );
@@ -2225,7 +2229,7 @@ class DatabaseStore {
     const monthShort = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     const headcountMonthly = monthShort.map((label, idx) => {
       const mNum = idx + 1;
-      const count = this.data.employees.filter(e => {
+      const count = activeEmps.filter(e => {
         const parts = this.parseDateParts(e.date_of_joining);
         if (!parts || !parts.year) return true;
         if (parts.year < year) return true;
@@ -2245,7 +2249,7 @@ class DatabaseStore {
     const upcomingAnniversariesWeek = allWeekEvents.filter(ev => ev.type === 'anniversary');
 
     // New joiners (last 45 days or joined in current month/year)
-    const newJoiners = this.data.employees.filter(e => {
+    const newJoiners = activeEmps.filter(e => {
       const parts = this.parseDateParts(e.date_of_joining);
       if (!parts || !parts.year || !parts.month || !parts.day) return false;
       const dojDate = new Date(parts.year, parts.month - 1, parts.day);
@@ -2253,7 +2257,7 @@ class DatabaseStore {
       return diffDays >= -7 && diffDays <= 45;
     });
 
-    const confirmationsDue = this.data.employees.filter(e => e.employment_status === 'Probation');
+    const confirmationsDue = activeEmps.filter(e => e.employment_status === 'Probation');
 
     // Leave analytics
     const allLeaves = (this.data.leave_requests || []).filter(l => l.status !== 'Rejected');
@@ -2390,7 +2394,9 @@ class DatabaseStore {
   }
 
   getPayrollData() {
-    return this.data.employees.map(emp => {
+    return this.data.employees
+      .filter(emp => emp.employment_status !== 'Separated')
+      .map(emp => {
       const profile = this._getPayrollProfile(emp);
       const gross = Number(profile.basic || 0) + Number(profile.hra || 0) + Number(profile.special_allowance || 0);
       const deductions = Number(profile.pf_deduction || 0) + Number(profile.tds_pt || 0);
