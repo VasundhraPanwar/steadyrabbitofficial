@@ -180,10 +180,11 @@ function AdminPortal() {
   const [dashboardData, setDashboardData] = useState(null);
   const [emailLogs, setEmailLogs] = useState([]);
   const [payrollEmployees, setPayrollEmployees] = useState([]);
+  const [payrollSearch, setPayrollSearch] = useState('');
   const [editingPayrollEmp, setEditingPayrollEmp] = useState(null);
   const [payrollForm, setPayrollForm] = useState({
-    monthly_ctc: '', basic: '', hra: '', special_allowance: '',
-    pf_deduction: '1800', tds_pt: '200', bank_name: '', account_number: '', ifsc_code: ''
+    monthly_ctc: '', basic: '', hra: '', conveyance_allowance: '0', lta: '0', medical_allowance: '0',
+    special_allowance: '', pf_deduction: '0', tds_pt: '0', bank_name: '', account_number: '', ifsc_code: ''
   });
   const [payrollMonth, setPayrollMonth] = useState(getLocalToday().slice(0, 7));
   const [payrollCompanyFilter, setPayrollCompanyFilter] = useState('All');
@@ -676,9 +677,12 @@ function AdminPortal() {
       monthly_ctc: String(emp.monthly_ctc || 0),
       basic: String(emp.basic || 0),
       hra: String(emp.hra || 0),
+      conveyance_allowance: String(emp.conveyance_allowance || 0),
+      lta: String(emp.lta || 0),
+      medical_allowance: String(emp.medical_allowance || 0),
       special_allowance: String(emp.special_allowance || 0),
-      pf_deduction: String(emp.pf_deduction ?? 1800),
-      tds_pt: String(emp.tds_pt ?? 200),
+      pf_deduction: String(emp.pf_deduction ?? 0),
+      tds_pt: String(emp.tds_pt ?? 0),
       bank_name: emp.bank_name || '',
       account_number: emp.account_number || '',
       ifsc_code: emp.ifsc_code || ''
@@ -3208,23 +3212,40 @@ function AdminPortal() {
           </div>
         )}
 
-        {/* ==================== 10. UPDATE PAYROLL DATA TAB ==================== */}
-        {activeTab === 'update-payroll' && (
+        {/* ==================== 10. SALARY BREAKUP TAB ==================== */}
+        {activeTab === 'update-payroll' && (() => {
+          const q = payrollSearch.trim().toLowerCase();
+          const matchedPayrollEmployees = q
+            ? payrollEmployees.filter(
+                emp => emp.name.toLowerCase().includes(q) || emp.employee_id.toLowerCase().includes(q)
+              )
+            : [];
+          return (
           <div className="admin-payroll-view">
-            <div className="reg-top-bar">
+            <div className="reg-top-bar" style={{ flexWrap: 'wrap', gap: '12px' }}>
               <div className="reg-title-tag">
                 <span className="purple-indicator-square"></span>
-                <h2>Update Payroll Data — Employee Salary Structures &amp; Bank Details</h2>
+                <h2>Salary Breakup</h2>
                 <span className="status-chip pending" style={{ marginLeft: '10px' }}>
                   ● Audit Active{editingPayrollEmp ? `: #${editingPayrollEmp.employee_id}` : ''}
                 </span>
               </div>
+              <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+                <input
+                  type="text"
+                  placeholder="Search employee name or ID..."
+                  value={payrollSearch}
+                  onChange={(e) => setPayrollSearch(e.target.value)}
+                  className="reg-input"
+                  style={{ width: '260px', height: '36px' }}
+                />
+              </div>
             </div>
 
             {editingPayrollEmp && (
-              <div className="admin-card-box" style={{ marginBottom: '18px', border: '1.5px solid #2563eb' }}>
+              <div className="admin-card-box" style={{ marginBottom: '18px', border: '1.5px solid #162d4c' }}>
                 <div className="ov-card-header">
-                  <h3>Edit Payroll Data — {editingPayrollEmp.name} (#{editingPayrollEmp.employee_id})</h3>
+                  <h3>Edit Salary Breakup — {editingPayrollEmp.name} (#{editingPayrollEmp.employee_id})</h3>
                   <button
                     type="button"
                     className="btn-mini-reject"
@@ -3232,8 +3253,8 @@ function AdminPortal() {
                       setEditingPayrollEmp(null);
                       startSalaryAuditSession({
                         targetEmployeeId: 'ALL_EMPLOYEES',
-                        action: 'Admin Viewed Update Payroll Data',
-                        docTitle: 'All Employee Salary Structures'
+                        action: 'Admin Viewed Salary Breakup',
+                        docTitle: 'Salary Breakup'
                       });
                     }}
                   >
@@ -3242,27 +3263,39 @@ function AdminPortal() {
                 </div>
                 <form onSubmit={handleSavePayrollEdit} className="profile-edit-form-grid">
                   <div className="edit-field">
-                    <label>Monthly CTC (₹)</label>
+                    <label>CTC (₹)</label>
                     <input type="number" value={payrollForm.monthly_ctc} onChange={e => setPayrollForm({ ...payrollForm, monthly_ctc: e.target.value })} required />
                   </div>
                   <div className="edit-field">
-                    <label>Basic Pay (₹)</label>
+                    <label>Basic Salary (₹)</label>
                     <input type="number" value={payrollForm.basic} onChange={e => setPayrollForm({ ...payrollForm, basic: e.target.value })} required />
                   </div>
                   <div className="edit-field">
-                    <label>HRA (₹)</label>
+                    <label>House Rent Allowance (HRA) (₹)</label>
                     <input type="number" value={payrollForm.hra} onChange={e => setPayrollForm({ ...payrollForm, hra: e.target.value })} required />
+                  </div>
+                  <div className="edit-field">
+                    <label>Conveyance Allowance (₹)</label>
+                    <input type="number" value={payrollForm.conveyance_allowance} onChange={e => setPayrollForm({ ...payrollForm, conveyance_allowance: e.target.value })} />
+                  </div>
+                  <div className="edit-field">
+                    <label>Leave Travel Allowance (LTA) (₹)</label>
+                    <input type="number" value={payrollForm.lta} onChange={e => setPayrollForm({ ...payrollForm, lta: e.target.value })} />
+                  </div>
+                  <div className="edit-field">
+                    <label>Medical Allowance / Insurance (₹)</label>
+                    <input type="number" value={payrollForm.medical_allowance} onChange={e => setPayrollForm({ ...payrollForm, medical_allowance: e.target.value })} />
                   </div>
                   <div className="edit-field">
                     <label>Special Allowance (₹)</label>
                     <input type="number" value={payrollForm.special_allowance} onChange={e => setPayrollForm({ ...payrollForm, special_allowance: e.target.value })} required />
                   </div>
                   <div className="edit-field">
-                    <label>PF Deduction (₹)</label>
+                    <label>PF (₹)</label>
                     <input type="number" value={payrollForm.pf_deduction} onChange={e => setPayrollForm({ ...payrollForm, pf_deduction: e.target.value })} />
                   </div>
                   <div className="edit-field">
-                    <label>TDS / PT Deduction (₹)</label>
+                    <label>TDS / PT (₹)</label>
                     <input type="number" value={payrollForm.tds_pt} onChange={e => setPayrollForm({ ...payrollForm, tds_pt: e.target.value })} />
                   </div>
                   <div className="edit-field">
@@ -3278,53 +3311,66 @@ function AdminPortal() {
                     <input type="text" value={payrollForm.ifsc_code} onChange={e => setPayrollForm({ ...payrollForm, ifsc_code: e.target.value })} />
                   </div>
                   <div style={{ gridColumn: '1 / -1', display: 'flex', gap: '10px', marginTop: '8px' }}>
-                    <button type="submit" className="greythr-blue-btn">Save Payroll Data</button>
+                    <button type="submit" className="greythr-blue-btn">Save Salary Breakup</button>
                   </div>
                 </form>
               </div>
             )}
 
-            <div className="admin-card-box">
+            <div className="admin-card-box" style={{ overflowX: 'auto' }}>
+              {!q ? (
+                <div style={{ padding: '32px 16px', textAlign: 'center', color: '#64748b', fontSize: '13.5px' }}>
+                  Search by employee name or ID above to view and edit their Salary Breakup.
+                </div>
+              ) : matchedPayrollEmployees.length === 0 ? (
+                <div style={{ padding: '24px 16px', textAlign: 'center', color: '#64748b', fontSize: '13.5px' }}>
+                  No employee found matching &quot;{payrollSearch}&quot;.
+                </div>
+              ) : (
               <table className="leave-data-table">
                 <thead>
                   <tr>
                     <th>Employee</th>
-                    <th>Company</th>
-                    <th>Monthly CTC</th>
-                    <th>Basic</th>
-                    <th>HRA</th>
-                    <th>Special Allow.</th>
-                    <th>Deductions</th>
-                    <th>Net Monthly</th>
+                    <th>CTC</th>
+                    <th>Basic Salary</th>
+                    <th>House Rent Allowance (HRA)</th>
+                    <th>Conveyance Allowance</th>
+                    <th>Leave Travel Allowance (LTA)</th>
+                    <th>Medical Allowance / Insurance</th>
+                    <th>Special Allowance</th>
+                    <th>PF</th>
                     <th>Action</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {payrollEmployees.map(emp => (
+                  {matchedPayrollEmployees.map(emp => (
                     <tr key={emp.employee_id}>
                       <td>
                         <strong>{emp.name}</strong>
                         <div style={{ fontSize: '11px', color: '#64748b' }}>#{emp.employee_id} · {emp.designation}</div>
                       </td>
-                      <td>{emp.company}</td>
-                      <td>₹{Number(emp.monthly_ctc).toLocaleString('en-IN')}</td>
-                      <td>₹{Number(emp.basic).toLocaleString('en-IN')}</td>
-                      <td>₹{Number(emp.hra).toLocaleString('en-IN')}</td>
-                      <td>₹{Number(emp.special_allowance).toLocaleString('en-IN')}</td>
-                      <td>₹{Number(emp.total_deduction).toLocaleString('en-IN')}</td>
-                      <td><strong>₹{Number(emp.net_pay).toLocaleString('en-IN')}</strong></td>
+                      <td>₹{Number(emp.monthly_ctc || 0).toLocaleString('en-IN')}</td>
+                      <td>₹{Number(emp.basic || 0).toLocaleString('en-IN')}</td>
+                      <td>₹{Number(emp.hra || 0).toLocaleString('en-IN')}</td>
+                      <td>₹{Number(emp.conveyance_allowance || 0).toLocaleString('en-IN')}</td>
+                      <td>₹{Number(emp.lta || 0).toLocaleString('en-IN')}</td>
+                      <td>₹{Number(emp.medical_allowance || 0).toLocaleString('en-IN')}</td>
+                      <td>₹{Number(emp.special_allowance || 0).toLocaleString('en-IN')}</td>
+                      <td>₹{Number(emp.pf_deduction || 0).toLocaleString('en-IN')}</td>
                       <td>
                         <button type="button" className="btn-mini-approve" onClick={() => openEditPayroll(emp)}>
-                          ✏️ Edit Salary
+                          Edit Salary
                         </button>
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
+              )}
             </div>
           </div>
-        )}
+          );
+        })()}
 
         {/* ==================== 11. SALARY STATEMENT FOR A MONTH TAB ==================== */}
         {activeTab === 'salary-statement' && (

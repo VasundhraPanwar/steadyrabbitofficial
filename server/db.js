@@ -2383,6 +2383,9 @@ class DatabaseStore {
       monthly_ctc: 0,
       basic: 0,
       hra: 0,
+      conveyance_allowance: 0,
+      lta: 0,
+      medical_allowance: 0,
       special_allowance: 0,
       pf_deduction: 0,
       tds_pt: 0,
@@ -2398,7 +2401,13 @@ class DatabaseStore {
       .filter(emp => emp.employment_status !== 'Separated')
       .map(emp => {
       const profile = this._getPayrollProfile(emp);
-      const gross = Number(profile.basic || 0) + Number(profile.hra || 0) + Number(profile.special_allowance || 0);
+      const gross =
+        Number(profile.basic || 0) +
+        Number(profile.hra || 0) +
+        Number(profile.conveyance_allowance || 0) +
+        Number(profile.lta || 0) +
+        Number(profile.medical_allowance || 0) +
+        Number(profile.special_allowance || 0);
       const deductions = Number(profile.pf_deduction || 0) + Number(profile.tds_pt || 0);
       return {
         employee_id: emp.employee_id,
@@ -2425,15 +2434,21 @@ class DatabaseStore {
     const prev = this._getPayrollProfile(emp);
     const basic = Number(payload.basic ?? prev.basic) || 0;
     const hra = Number(payload.hra ?? prev.hra) || 0;
+    const conveyance = Number(payload.conveyance_allowance ?? prev.conveyance_allowance) || 0;
+    const lta = Number(payload.lta ?? prev.lta) || 0;
+    const medical = Number(payload.medical_allowance ?? prev.medical_allowance) || 0;
     const special = Number(payload.special_allowance ?? prev.special_allowance) || 0;
     const pf = Number(payload.pf_deduction ?? prev.pf_deduction) || 0;
     const tds = Number(payload.tds_pt ?? prev.tds_pt) || 0;
-    const monthlyCtc = Number(payload.monthly_ctc) || (basic + hra + special);
+    const monthlyCtc = Number(payload.monthly_ctc) || (basic + hra + conveyance + lta + medical + special);
 
     const updated = {
       monthly_ctc: monthlyCtc,
       basic,
       hra,
+      conveyance_allowance: conveyance,
+      lta,
+      medical_allowance: medical,
       special_allowance: special,
       pf_deduction: pf,
       tds_pt: tds,
@@ -2629,8 +2644,11 @@ class DatabaseStore {
 
         const basic = Math.round((Number(p.basic) || 0) * factor);
         const hra = Math.round((Number(p.hra) || 0) * factor);
+        const conveyance = Math.round((Number(p.conveyance_allowance) || 0) * factor);
+        const lta = Math.round((Number(p.lta) || 0) * factor);
+        const medical = Math.round((Number(p.medical_allowance) || 0) * factor);
         const special = Math.round((Number(p.special_allowance) || 0) * factor);
-        const gross = basic + hra + special;
+        const gross = basic + hra + conveyance + lta + medical + special;
         const pf = Number(p.pf_deduction) || 0;
         const tds = Number(p.tds_pt) || 0;
         const totalDeduction = pf + tds;
