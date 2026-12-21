@@ -2983,10 +2983,10 @@ function AdminPortal() {
               })}
             </div>
 
-            {/* Employee Leave Granted & Status Table (10 - 0.83 per leave taken) */}
+            {/* Employee Leave Granted & Status Table (10 - 1 per leave taken) */}
             <div className="admin-card-box" style={{ marginBottom: '18px' }}>
               <div className="ov-card-header">
-                <strong>Employee Leave Granted &amp; Status (Quota: 10 Leaves, -0.83 per leave)</strong>
+                <strong>Employee Leave Granted &amp; Status (Quota: 10 Leaves, -1 per leave)</strong>
                 <select
                   value={leaveCategoryFilter}
                   onChange={(e) => setLeaveCategoryFilter(e.target.value)}

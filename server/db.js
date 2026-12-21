@@ -233,7 +233,7 @@ function generateDefaultData() {
         leave_type_id: lt.id,
         total: lt.default_balance,
         used: 0,
-        pending: emp.employee_id === 'TN-0002' && lt.id === 1 ? Number((2 * 0.83).toFixed(2)) : (emp.employee_id === 'SR-0005' && lt.id === 1 ? 0.83 : 0)
+        pending: emp.employee_id === 'TN-0002' && lt.id === 1 ? 2 : (emp.employee_id === 'SR-0005' && lt.id === 1 ? 1 : 0)
       });
     }
   }
@@ -664,7 +664,7 @@ class DatabaseStore {
       b => b.employee_id === reqData.employee_id && b.leave_type_id === Number(reqData.leave_type_id)
     );
     if (balance) {
-      const deducted = Number((diffDays * 0.83).toFixed(2));
+      const deducted = Number(diffDays) || 1;
       balance.pending = Number(((balance.pending || 0) + deducted).toFixed(2));
     }
 
@@ -701,8 +701,8 @@ class DatabaseStore {
       b => b.employee_id === req.employee_id && b.leave_type_id === Number(req.leave_type_id)
     );
     if (balance) {
-      const days = req.days || 1;
-      const deducted = Number((days * 0.83).toFixed(2));
+      const days = Number(req.days) || 1;
+      const deducted = days;
       balance.pending = Math.max(0, Number(((balance.pending || 0) - deducted).toFixed(2)));
       balance.used = Number(((balance.used || 0) + deducted).toFixed(2));
     }
@@ -725,8 +725,8 @@ class DatabaseStore {
       b => b.employee_id === req.employee_id && b.leave_type_id === Number(req.leave_type_id)
     );
     if (balance) {
-      const days = req.days || 1;
-      const deducted = Number((days * 0.83).toFixed(2));
+      const days = Number(req.days) || 1;
+      const deducted = days;
       balance.pending = Math.max(0, Number(((balance.pending || 0) - deducted).toFixed(2)));
     }
 
@@ -2330,8 +2330,8 @@ class DatabaseStore {
       const empLeaves = allLeaves.filter(l => l.employee_id === emp.employee_id);
       const takenDays = empLeaves.reduce((s, l) => s + (Number(l.days) || 1), 0);
       const quota = 10;
-      const deducted = Number((takenDays * 0.83).toFixed(2));
-      const remainingDays = Math.max(0, Number((quota - deducted).toFixed(2)));
+      const deducted = takenDays;
+      const remainingDays = Math.max(0, quota - deducted);
       return {
         employee_id: emp.employee_id,
         name: emp.name,
