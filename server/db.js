@@ -2713,6 +2713,17 @@ class DatabaseStore {
         const dt = this._getEmployeeMonthDesktime(emp, monthStr, totalExpectedHrs);
         const desktimeRatio = totalExpectedHrs > 0 ? Math.min(1, dt.desktime_present_sec / (totalExpectedHrs * 3600)) : 0;
         const desktimeNetPay = Math.round(netPay * desktimeRatio);
+        const alBal = (this.data.leave_balances || []).find(b => b.employee_id === emp.employee_id && b.leave_type_id === 1);
+        const alGranted = Number(alBal?.total ?? 10);
+        const alAvailed = Number(alBal?.used ?? 0);
+        const alClosing = Math.max(0, Number((alGranted - alAvailed).toFixed(2)));
+        const masterBasic = Number(p.basic) || 0;
+        const masterHra = Number(p.hra) || 0;
+        const masterConveyance = Number(p.conveyance_allowance) || 0;
+        const masterLta = Number(p.lta) || 0;
+        const masterMedical = Number(p.medical_allowance) || 0;
+        const masterSpecial = Number(p.special_allowance) || 0;
+        const masterGross = masterBasic + masterHra + masterConveyance + masterLta + masterMedical + masterSpecial;
 
         return {
           employee_id: emp.employee_id,
@@ -2721,6 +2732,7 @@ class DatabaseStore {
           location: emp.location || 'Delhi',
           department: emp.department || 'Engineering & Product',
           designation: emp.designation || 'Associate',
+          date_of_joining: emp.date_of_joining || '',
           month: monthStr,
           total_days: daysInMonth,
           lop_days: lopDays,
@@ -2728,12 +2740,33 @@ class DatabaseStore {
           monthly_ctc: monthlyCtc,
           basic,
           hra,
+          conveyance_allowance: conveyance,
+          lta,
+          medical_allowance: medical,
           special_allowance: special,
+          master_basic: masterBasic,
+          master_hra: masterHra,
+          master_conveyance: masterConveyance,
+          master_lta: masterLta,
+          master_medical: masterMedical,
+          master_special: masterSpecial,
+          master_gross: masterGross,
           gross_pay: gross,
           pf_deduction: pf,
           tds_pt: tds,
           total_deduction: totalDeduction,
           net_pay: netPay,
+          bank_name: p.bank_name || '',
+          account_holder_name: p.account_holder_name || emp.name || '',
+          account_number: p.account_number || '',
+          ifsc_code: p.ifsc_code || '',
+          pan_number: emp.pan_number || emp.onboarding_details?.statutory?.panNumber || emp.onboarding_details?.bgv?.panNumber || '',
+          pf_no: emp.pf_no || emp.onboarding_details?.statutory?.pfNo || '',
+          pf_uan: emp.pf_uan || emp.onboarding_details?.statutory?.uan || '',
+          al_opening: 0,
+          al_granted: alGranted,
+          al_availed: alAvailed,
+          al_closing: alClosing,
           desktime_present_sec: dt.desktime_present_sec,
           desktime_present_hrs: dt.desktime_present_hrs,
           desktime_total_hrs: dt.desktime_total_hrs,
@@ -2752,6 +2785,7 @@ class DatabaseStore {
     if (!this.isAdmin(adminId)) return { error: 'Admin access required.' };
     if (!monthStr) return { error: 'Month (YYYY-MM) is required.' };
     if (!this.data.payroll_runs) this.data.payroll_runs = {};
+    if (!this.data.salary_docs) this.data.salary_docs = [];
 
     const rows = this._buildMonthStatementRows(monthStr, true, adminId);
     const totalGross = rows.reduce((s, r) => s + r.gross_pay, 0);
@@ -2767,6 +2801,44 @@ class DatabaseStore {
       rows
     };
     this.data.payroll_runs[monthStr] = run;
+
+    // Generate / update monthly Payslip in each employee's Salary section
+    const [yr, mo] = monthStr.split('-').map(Number);
+    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const monthLabel = (mo >= 1 && mo <= 12) ? `${monthNames[mo - 1]} ${yr}` : monthStr;
+    const adminEmp = this.data.employees.find(e => e.employee_id === adminId);
+    const adminName = adminEmp?.name || adminId || 'Admin';
+
+    // Remove older auto-generated payslips for this same month so re-processing updates cleanly
+    this.data.salary_docs = this.data.salary_docs.filter(
+      d => !(d.is_generated_payslip && d.month_code === monthStr)
+    );
+    let nextId = (this.data.salary_docs.length > 0 ? Math.max(...this.data.salary_docs.map(d => Number(d.id) || 0)) : 0) + 1;
+
+    for (const row of rows) {
+      this.data.salary_docs.unshift({
+        id: nextId++,
+        target_employee_id: row.employee_id,
+        target_employee_name: row.name,
+        doc_type: 'Payslip',
+        month_year: monthLabel,
+        month_code: monthStr,
+        paid_days: row.paid_days,
+        gross_pay: `₹${Number(row.gross_pay || 0).toLocaleString('en-IN')}`,
+        deduction: `₹${Number(row.total_deduction || 0).toLocaleString('en-IN')}`,
+        net_pay: `₹${Number(row.net_pay || 0).toLocaleString('en-IN')}`,
+        file_name: `Payslip_${row.employee_id}_${monthStr}.pdf`,
+        file_type: 'application/payslip',
+        file_size: 0,
+        file_data: '',
+        is_generated_payslip: true,
+        payslip_data: row,
+        uploaded_by_id: adminId,
+        uploaded_by_name: adminName,
+        uploaded_on: new Date().toISOString()
+      });
+    }
+
     this.save();
     return { success: true, run };
   }
@@ -2811,7 +2883,13 @@ class DatabaseStore {
     if (!emp) return null;
 
     const p = this._getPayrollProfile(emp);
-    const gross = Number(p.basic || 0) + Number(p.hra || 0) + Number(p.special_allowance || 0);
+    const gross =
+      Number(p.basic || 0) +
+      Number(p.hra || 0) +
+      Number(p.conveyance_allowance || 0) +
+      Number(p.lta || 0) +
+      Number(p.medical_allowance || 0) +
+      Number(p.special_allowance || 0);
     const deductions = Number(p.pf_deduction || 0) + Number(p.tds_pt || 0);
     const net = Math.max(0, gross - deductions);
 
@@ -2841,6 +2919,9 @@ class DatabaseStore {
         annual_ctc: (Number(p.monthly_ctc) || gross) * 12,
         basic: Number(p.basic) || 0,
         hra: Number(p.hra) || 0,
+        conveyance_allowance: Number(p.conveyance_allowance) || 0,
+        lta: Number(p.lta) || 0,
+        medical_allowance: Number(p.medical_allowance) || 0,
         special_allowance: Number(p.special_allowance) || 0,
         gross_pay: gross,
         pf_deduction: Number(p.pf_deduction) || 0,

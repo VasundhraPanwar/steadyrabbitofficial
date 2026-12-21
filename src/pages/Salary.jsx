@@ -1,9 +1,45 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 
+function formatPayslipMonth(monthStr) {
+  if (!monthStr) return '';
+  const parts = String(monthStr).split('-');
+  if (parts.length !== 2) return monthStr;
+  const yr = parts[0];
+  const mo = Number(parts[1]);
+  const names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return mo >= 1 && mo <= 12 ? `${names[mo - 1]} ${yr}` : monthStr;
+}
+
+function numberToWordsIndian(num) {
+  const n = Math.round(Number(num) || 0);
+  if (n === 0) return 'Zero';
+  const ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine',
+    'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+  const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+  const twoDigits = (v) => v < 20 ? ones[v] : `${tens[Math.floor(v / 10)]}${v % 10 ? ' ' + ones[v % 10] : ''}`;
+  const threeDigits = (v) => {
+    const h = Math.floor(v / 100);
+    const rem = v % 100;
+    return `${h ? ones[h] + ' Hundred' + (rem ? ' ' : '') : ''}${rem ? twoDigits(rem) : ''}`;
+  };
+  const crore = Math.floor(n / 10000000);
+  const lakh = Math.floor((n % 10000000) / 100000);
+  const thousand = Math.floor((n % 100000) / 1000);
+  const rest = n % 1000;
+  const parts = [];
+  if (crore) parts.push(`${twoDigits(crore)} Crore`);
+  if (lakh) parts.push(`${twoDigits(lakh)} Lakh`);
+  if (thousand) parts.push(`${twoDigits(thousand)} Thousand`);
+  if (rest) parts.push(threeDigits(rest));
+  return parts.join(' ').trim();
+}
+
 function Salary() {
   const { token, user } = useAuth();
   const fileInputRef = useRef(null);
+  const payslipPrintRef = useRef(null);
+  const [viewingPayslip, setViewingPayslip] = useState(null);
 
   const [myDocs, setMyDocs] = useState([]);
   const [allDocs, setAllDocs] = useState([]);
@@ -212,10 +248,37 @@ function Salary() {
   };
 
   const handleDownload = (doc) => {
+    if (doc.is_generated_payslip && doc.payslip_data) {
+      setViewingPayslip(doc.payslip_data);
+      return;
+    }
     const a = document.createElement('a');
     a.href = doc.file_data;
     a.download = doc.file_name || `${doc.doc_type}_${doc.month_year}.pdf`;
     a.click();
+  };
+
+  const handlePrintPayslip = () => {
+    if (!payslipPrintRef.current) return;
+    const printWin = window.open('', '_blank', 'width=900,height=700');
+    if (!printWin) return;
+    printWin.document.write(`
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>Payslip - ${viewingPayslip?.name || ''} (${formatPayslipMonth(viewingPayslip?.month)})</title>
+          <style>
+            body { font-family: 'Times New Roman', Times, serif; margin: 24px; color: #000; background: #fff; }
+            table { border-collapse: collapse; width: 100%; }
+            @media print { body { margin: 12px; } }
+          </style>
+        </head>
+        <body>${payslipPrintRef.current.innerHTML}</body>
+      </html>
+    `);
+    printWin.document.close();
+    printWin.focus();
+    setTimeout(() => { printWin.print(); }, 250);
   };
 
   const handleDelete = async (id) => {
@@ -321,9 +384,10 @@ function Salary() {
                       <th>HRA</th>
                       <th>Special Allow.</th>
                       <th>Gross Pay</th>
-                      <th>PF + TDS/PT</th>
+                      <th>PF + TDS</th>
                       <th>Net Pay</th>
                       <th>Payroll Status</th>
+                      <th>Payslip</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -338,6 +402,15 @@ function Salary() {
                         <td>₹{Number(st.total_deduction).toLocaleString('en-IN')}</td>
                         <td><strong>₹{Number(st.net_pay).toLocaleString('en-IN')}</strong></td>
                         <td><span className={`status-chip ${st.status === 'Processed' ? 'approved' : 'pending'}`}>{st.status}</span></td>
+                        <td>
+                          {st.status === 'Processed' ? (
+                            <button type="button" className="btn-mini-approve" onClick={() => setViewingPayslip(st)}>
+                              📄 View Payslip
+                            </button>
+                          ) : (
+                            <span style={{ fontSize: '11px', color: '#94a3b8' }}>Pending</span>
+                          )}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -400,7 +473,7 @@ function Salary() {
                     <td>{doc.uploaded_by_name}</td>
                     <td>
                       <button className="btn-mini-approve" onClick={() => handleDownload(doc)}>
-                        ⬇ Download
+                        {doc.is_generated_payslip ? '📄 View / Download' : '⬇ Download'}
                       </button>
                     </td>
                   </tr>
@@ -510,7 +583,7 @@ function Salary() {
                           <td>{d.month_year}</td>
                           <td>{d.net_pay || '--'}</td>
                           <td>{d.file_name}</td>
-                          <td><button className="btn-mini-approve" onClick={() => handleDownload(d)}>⬇ Download</button></td>
+                          <td><button className="btn-mini-approve" onClick={() => handleDownload(d)}>{d.is_generated_payslip ? '📄 View' : '⬇ Download'}</button></td>
                         </tr>
                       ))}
                     </tbody>
@@ -655,7 +728,7 @@ function Salary() {
                       <td>{new Date(doc.uploaded_on).toLocaleDateString('en-GB')}</td>
                       <td>
                         <div style={{ display: 'flex', gap: '8px' }}>
-                          <button className="btn-mini-approve" onClick={() => handleDownload(doc)}>⬇ Download</button>
+                          <button className="btn-mini-approve" onClick={() => handleDownload(doc)}>{doc.is_generated_payslip ? '📄 View' : '⬇ Download'}</button>
                           <button className="btn-mini-reject" onClick={() => handleDelete(doc.id)}>🗑 Delete</button>
                         </div>
                       </td>
@@ -667,6 +740,170 @@ function Salary() {
           </div>
         </div>
       )}
+
+      {viewingPayslip && (() => {
+        const ps = viewingPayslip;
+        const earningRows = [
+          ['BASIC', ps.master_basic ?? ps.basic ?? 0, ps.basic ?? 0],
+          ['HRA', ps.master_hra ?? ps.hra ?? 0, ps.hra ?? 0],
+          ['CONVEYANCE', ps.master_conveyance ?? ps.conveyance_allowance ?? 0, ps.conveyance_allowance ?? 0],
+          ...((Number(ps.master_lta || ps.lta || 0) > 0) ? [['LTA', ps.master_lta ?? ps.lta ?? 0, ps.lta ?? 0]] : []),
+          ...((Number(ps.master_medical || ps.medical_allowance || 0) > 0) ? [['MEDICAL', ps.master_medical ?? ps.medical_allowance ?? 0, ps.medical_allowance ?? 0]] : []),
+          ['SPECIAL ALLOWANCE', ps.master_special ?? ps.special_allowance ?? 0, ps.special_allowance ?? 0],
+        ];
+        const deductionRows = [];
+        if (Number(ps.pf_deduction || 0) > 0) deductionRows.push(['PF', ps.pf_deduction]);
+        if (Number(ps.tds_pt || 0) > 0) deductionRows.push(['TDS', ps.tds_pt]);
+        const rowCount = Math.max(earningRows.length, deductionRows.length);
+        const masterTotal = Number(ps.master_gross) || earningRows.reduce((s, r) => s + Number(r[1] || 0), 0);
+        const earnedTotal = Number(ps.gross_pay) || earningRows.reduce((s, r) => s + Number(r[2] || 0), 0);
+        const dedTotal = Number(ps.total_deduction || 0);
+        const netPayVal = Number(ps.net_pay || 0);
+
+        return (
+          <div
+            style={{
+              position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.65)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: '20px'
+            }}
+            onClick={() => setViewingPayslip(null)}
+          >
+            <div
+              style={{
+                background: '#fff', borderRadius: '8px', maxWidth: '880px', width: '100%',
+                maxHeight: '92vh', overflowY: 'auto', padding: '20px', boxShadow: '0 20px 50px rgba(0,0,0,0.3)'
+              }}
+              onClick={e => e.stopPropagation()}
+            >
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginBottom: '12px' }}>
+                <button type="button" className="greythr-blue-btn" onClick={handlePrintPayslip}>
+                  🖨 Print / Save as PDF
+                </button>
+                <button type="button" className="btn-mini-reject" onClick={() => setViewingPayslip(null)}>
+                  ✕ Close
+                </button>
+              </div>
+
+              <div ref={payslipPrintRef} style={{ fontFamily: "'Times New Roman', Times, serif", color: '#000' }}>
+                <div style={{ border: '1px solid #000' }}>
+                  {/* Header */}
+                  <div style={{ display: 'flex', alignItems: 'center', padding: '12px 16px', borderBottom: '1px solid #000' }}>
+                    <div style={{ width: '130px' }}>
+                      <img src="/steadyrabbit-logo.png" alt="Steady Rabbit" style={{ height: '52px', objectFit: 'contain' }} />
+                    </div>
+                    <div style={{ flex: 1, textAlign: 'center' }}>
+                      <div style={{ fontSize: '18px', fontWeight: 700 }}>{ps.company || 'Steady Rabbit'}</div>
+                      {ps.location && <div style={{ fontSize: '12px', marginTop: '2px' }}>{ps.location}</div>}
+                      <div style={{ fontSize: '15px', fontWeight: 700, marginTop: '6px' }}>
+                        Payslip for the month of {formatPayslipMonth(ps.month)}
+                      </div>
+                    </div>
+                    <div style={{ width: '130px' }} />
+                  </div>
+
+                  {/* Employee Details 2-Column Grid */}
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', borderBottom: '1px solid #000', fontSize: '13px' }}>
+                    <div style={{ padding: '10px 14px', borderRight: '1px solid #000' }}>
+                      <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                        <tbody>
+                          {[
+                            ['Name:', ps.name],
+                            ['Joining Date:', ps.date_of_joining || '--'],
+                            ['Designation:', ps.designation || '--'],
+                            ['Department:', ps.department || '--'],
+                            ['Location:', ps.location || '--'],
+                            ['DAYS IN MONTH:', ps.total_days],
+                            ['LOP:', ps.lop_days ?? 0],
+                            ['EMP EFFECTIVE WORKDAYS:', ps.paid_days]
+                          ].map(([k, v]) => (
+                            <tr key={k}>
+                              <td style={{ padding: '2px 4px', width: '52%' }}>{k}</td>
+                              <td style={{ padding: '2px 4px' }}>{v}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    <div style={{ padding: '10px 14px' }}>
+                      <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                        <tbody>
+                          {[
+                            ['Employee No:', ps.employee_id],
+                            ['Bank Name:', ps.bank_name || ''],
+                            ['Bank Account No:', ps.account_number || ''],
+                            ['PAN Number:', ps.pan_number || ''],
+                            ['PF No:', ps.pf_no || ''],
+                            ['PF UAN:', ps.pf_uan || ''],
+                            ['AL OPENING:', ps.al_opening ?? 0],
+                            ['AL GRANTED:', ps.al_granted ?? 10],
+                            ['AL AVAILED:', ps.al_availed ?? 0],
+                            ['AL CLOSING BALANCE:', ps.al_closing ?? 10]
+                          ].map(([k, v]) => (
+                            <tr key={k}>
+                              <td style={{ padding: '2px 4px', width: '54%' }}>{k}</td>
+                              <td style={{ padding: '2px 4px' }}>{v}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  {/* Earnings & Deductions Table */}
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', borderBottom: '1px solid #000' }}>
+                    <thead>
+                      <tr style={{ borderBottom: '1px solid #000' }}>
+                        <th style={{ padding: '6px 10px', textAlign: 'center', width: '24%' }}>Earnings</th>
+                        <th style={{ padding: '6px 10px', textAlign: 'right', width: '13%' }}>Master</th>
+                        <th style={{ padding: '6px 10px', textAlign: 'right', width: '13%', borderRight: '1px solid #000' }}>Amount</th>
+                        <th style={{ padding: '6px 10px', textAlign: 'center', width: '32%' }}>Deductions</th>
+                        <th style={{ padding: '6px 10px', textAlign: 'right', width: '18%' }}>Amount</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {Array.from({ length: rowCount }).map((_, idx) => {
+                        const earn = earningRows[idx];
+                        const ded = deductionRows[idx];
+                        return (
+                          <tr key={idx}>
+                            <td style={{ padding: '4px 10px' }}>{earn ? earn[0] : ''}</td>
+                            <td style={{ padding: '4px 10px', textAlign: 'right' }}>{earn ? earn[1] : ''}</td>
+                            <td style={{ padding: '4px 10px', textAlign: 'right', borderRight: '1px solid #000' }}>{earn ? earn[2] : ''}</td>
+                            <td style={{ padding: '4px 10px' }}>{ded ? ded[0] : ''}</td>
+                            <td style={{ padding: '4px 10px', textAlign: 'right' }}>{ded ? ded[1] : ''}</td>
+                          </tr>
+                        );
+                      })}
+                      <tr style={{ borderTop: '1px solid #000' }}>
+                        <td style={{ padding: '6px 10px' }}>Total Earnings</td>
+                        <td style={{ padding: '6px 10px', textAlign: 'right' }}>{masterTotal}</td>
+                        <td style={{ padding: '6px 10px', textAlign: 'right', borderRight: '1px solid #000' }}>{earnedTotal}</td>
+                        <td style={{ padding: '6px 10px' }}>Total Deductions</td>
+                        <td style={{ padding: '6px 10px', textAlign: 'right' }}>{dedTotal > 0 ? dedTotal : ''}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+
+                  {/* Net Pay */}
+                  <div style={{ padding: '10px 14px', fontSize: '13.5px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center' }}>
+                      <div style={{ width: '42%' }}>Net Pay for the Month</div>
+                      <div style={{ fontWeight: 700 }}>{netPayVal}</div>
+                    </div>
+                    <div style={{ fontStyle: 'italic', marginTop: '8px' }}>
+                      (Rupees {numberToWordsIndian(netPayVal)} Only)
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ textAlign: 'center', fontSize: '12px', marginTop: '10px' }}>
+                  This is a system generated payslip and does not require signature.
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }
