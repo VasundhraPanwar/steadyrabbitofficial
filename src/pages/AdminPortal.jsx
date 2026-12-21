@@ -976,7 +976,7 @@ function AdminPortal() {
             className={`admin-nav-pill ${activeTab === 'edit-employee' ? 'active' : ''}`}
             onClick={() => { stopSalaryInspection(); setActiveTab('edit-employee'); }}
           >
-            <span>Edit Employee</span>
+            <span>Mapping</span>
           </button>
           <button
             className={`admin-nav-pill ${activeTab === 'leave-overview' ? 'active' : ''}`}
@@ -1090,7 +1090,7 @@ function AdminPortal() {
                         <div className="fav-icon-box blue">
                           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
                         </div>
-                        <span>Edit Employee</span>
+                        <span>Mapping</span>
                       </div>
                       <div className="fav-tile" onClick={() => setActiveTab('employee-overview')}>
                         <div className="fav-icon-box blue">
@@ -1479,9 +1479,7 @@ function AdminPortal() {
                 ['contactPersonDesignation', 'Designation of Contact Person', 'Enter Designation'],
                 ['phoneNumber', 'Phone Number', 'Enter Phone Number'],
                 ['swift', 'SWIFT', 'Enter SWIFT Code'],
-                ['registrationLegalDetails', 'Registration and Legal Details', 'Enter Registration & Legal Details'],
                 ['tanNumber', 'TAN Number (if applicable)', 'Enter TAN Number'],
-                ['msmeNumber', 'MSME Registration Number (if applicable)', 'Enter MSME Number'],
                 ['cinNumber', 'CIN Number (if applicable)', 'Enter CIN Number']
               ]
             : [
@@ -1495,10 +1493,7 @@ function AdminPortal() {
                 ['panNumber', 'PAN', 'Enter PAN Number'],
                 ['contactPersonDesignation', 'Designation of Contact Person', 'Enter Designation'],
                 ['phoneNumber', 'Phone Number', 'Enter Phone Number'],
-                ['swift', 'SWIFT', 'Enter SWIFT Code'],
-                ['registrationLegalDetails', 'Registration and Legal Details', 'Enter Registration & Legal Details'],
                 ['tanNumber', 'TAN Number (if applicable)', 'Enter TAN Number'],
-                ['msmeNumber', 'MSME Registration Number (if applicable)', 'Enter MSME Number'],
                 ['cinNumber', 'CIN Number (if applicable)', 'Enter CIN Number']
               ];
 
@@ -1507,9 +1502,9 @@ function AdminPortal() {
               <div className="admin-card-box">
                 <div className="ov-card-header" style={{ marginBottom: '16px' }}>
                   <div>
-                    <h3 className="wizard-step-title" style={{ margin: 0 }}>Edit Employee — Vendor / Client &amp; Payment Mode</h3>
+                    <h3 className="wizard-step-title" style={{ margin: 0 }}>Mapping — Vendor / Client &amp; Payment Mode</h3>
                     <p className="pane-desc" style={{ margin: '4px 0 0 0' }}>
-                      Select an employee, choose Select/Edit Vendor or Select/Edit Client, and configure Payment Mode.
+                      Select an employee, click Add Vendor or Add Client, and configure Payment Mode.
                     </p>
                   </div>
                   <div className="welcome-dashboard-switcher" style={{ margin: 0 }}>
@@ -1536,47 +1531,36 @@ function AdminPortal() {
                   </div>
 
                   {editEmpStep === 1 && (
-                    <>
-                      <div className="edit-field">
-                        <label>Select Vendor</label>
-                        <select
-                          value={vcMode === 'vendor' ? vcAction : 'none'}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            if (val === 'none') {
-                              setEditEmpForm(clearVcFields('none', 'select'));
-                            } else {
-                              setEditEmpForm(clearVcFields('vendor', val));
-                            }
-                          }}
-                          className="reg-select"
+                    <div className="edit-field">
+                      <label>Mapping Type</label>
+                      <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '4px' }}>
+                        <button
+                          type="button"
+                          className={vcMode === 'vendor' ? 'greythr-blue-btn' : 'dir-btn'}
+                          style={{ padding: '8px 16px', fontWeight: '600' }}
+                          onClick={() => setEditEmpForm(clearVcFields('vendor', 'select'))}
                         >
-                          <option value="none">Not Applicable</option>
-                          <option value="select">Select Vendor</option>
-                          <option value="edit">Edit Vendor</option>
-                        </select>
-                      </div>
-
-                      <div className="edit-field">
-                        <label>Select Client</label>
-                        <select
-                          value={vcMode === 'client' ? vcAction : 'none'}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            if (val === 'none') {
-                              setEditEmpForm(clearVcFields('none', 'select'));
-                            } else {
-                              setEditEmpForm(clearVcFields('client', val));
-                            }
-                          }}
-                          className="reg-select"
+                          Add Vendor
+                        </button>
+                        <button
+                          type="button"
+                          className={vcMode === 'client' ? 'greythr-blue-btn' : 'dir-btn'}
+                          style={{ padding: '8px 16px', fontWeight: '600' }}
+                          onClick={() => setEditEmpForm(clearVcFields('client', 'select'))}
                         >
-                          <option value="none">Not Applicable</option>
-                          <option value="select">Select Client</option>
-                          <option value="edit">Edit Client</option>
-                        </select>
+                          Add Client
+                        </button>
+                        {vcMode !== 'none' && (
+                          <button
+                            type="button"
+                            className="dir-btn"
+                            onClick={() => setEditEmpForm(clearVcFields('none', 'select'))}
+                          >
+                            Clear
+                          </button>
+                        )}
                       </div>
-                    </>
+                    </div>
                   )}
                 </div>
 
@@ -1584,42 +1568,50 @@ function AdminPortal() {
                   <div className="position-fields-grid">
                     <div className="pos-field">
                       <label>{isClient ? 'Client Company Name' : 'Vendor Company Name'}</label>
-                      {vcAction === 'select' ? (
-                        <select
-                          value={editEmpForm.vendorOrClientName || ''}
-                          onChange={(e) => {
-                            const chosen = e.target.value;
+                      <select
+                        value={vcAction === 'edit' ? 'Custom' : (editEmpForm.vendorOrClientName || '')}
+                        onChange={(e) => {
+                          const chosen = e.target.value;
+                          if (chosen === 'Custom') {
+                            setEditEmpForm(clearVcFields(vcMode, 'edit'));
+                          } else {
                             const preset = isClient ? CLIENT_PRESETS[chosen] : VENDOR_PRESETS[chosen];
                             if (preset) {
                               setEditEmpForm({ ...clearVcFields(vcMode, 'select'), ...preset });
                             } else {
                               setEditEmpForm(clearVcFields(vcMode, 'select'));
                             }
-                          }}
-                          className="reg-select"
-                        >
-                          <option value="">{isClient ? '-- Select Client --' : '-- Select Vendor --'}</option>
-                          {isClient ? (
-                            <>
-                              <option value="Martshift">Martshift</option>
-                              <option value="Syrencloud">Syrencloud</option>
-                            </>
-                          ) : (
-                            <>
-                              <option value="Deltacubes">Deltacubes</option>
-                              <option value="Codevyasa">Codevyasa</option>
-                            </>
-                          )}
-                        </select>
-                      ) : (
+                          }
+                        }}
+                        className="reg-select"
+                      >
+                        <option value="">{isClient ? '-- Select Client --' : '-- Select Vendor --'}</option>
+                        {isClient ? (
+                          <>
+                            <option value="Martshift">Martshift</option>
+                            <option value="Syrencloud">Syrencloud</option>
+                          </>
+                        ) : (
+                          <>
+                            <option value="Deltacubes">Deltacubes</option>
+                            <option value="Codevyasa">Codevyasa</option>
+                          </>
+                        )}
+                        <option value="Custom">Custom (Enter New)</option>
+                      </select>
+                    </div>
+
+                    {vcAction === 'edit' && (
+                      <div className="pos-field">
+                        <label>{isClient ? 'Custom Client Name *' : 'Custom Vendor Name *'}</label>
                         <input
                           type="text"
                           placeholder={isClient ? 'Enter Client Company Name' : 'Enter Vendor Company Name'}
                           value={editEmpForm.vendorOrClientName || ''}
                           onChange={(e) => setEditEmpForm({ ...editEmpForm, vendorOrClientName: e.target.value })}
                         />
-                      )}
-                    </div>
+                      </div>
+                    )}
 
                     {vcFields.map(([key, label, placeholder]) => (
                       <div key={key} className="pos-field">
