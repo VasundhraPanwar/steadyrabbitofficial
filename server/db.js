@@ -675,6 +675,11 @@ class DatabaseStore {
   getLeaveRequests(employee_id, status) {
     return this.data.leave_requests
       .filter(r => (!employee_id || r.employee_id === employee_id) && (!status || r.status === status))
+      .filter(r => {
+        if (employee_id) return true;
+        const emp = this.data.employees.find(e => e.employee_id === r.employee_id);
+        return !emp || emp.employment_status !== 'Separated';
+      })
       .sort((a, b) => new Date(b.applied_on) - new Date(a.applied_on))
       .map(r => {
         const lt = this.data.leave_types.find(t => t.id === r.leave_type_id) || {};
@@ -2848,7 +2853,12 @@ class DatabaseStore {
     const existingRun = this.data.payroll_runs?.[targetMonth];
     if (existingRun) {
       const totalExpectedHrs = this._getMonthWorkingDaysCount(targetMonth) * 9;
-      const enrichedRows = existingRun.rows.map(row => {
+      const enrichedRows = existingRun.rows
+        .filter(row => {
+          const emp = this.data.employees.find(e => e.employee_id === row.employee_id);
+          return !emp || emp.employment_status !== 'Separated';
+        })
+        .map(row => {
         const emp = this.data.employees.find(e => e.employee_id === row.employee_id) || {
           employee_id: row.employee_id,
           name: row.name
