@@ -1055,22 +1055,22 @@ function AdminPortal() {
             <span>Process Payroll</span>
           </button>
           <button
-            className={`admin-nav-pill ${activeTab === 'update-payroll' ? 'active' : ''}`}
-            onClick={() => { stopSalaryInspection(); setActiveTab('update-payroll'); }}
-          >
-            <span>Update Payroll</span>
-          </button>
-          <button
             className={`admin-nav-pill ${activeTab === 'salary-statement' ? 'active' : ''}`}
             onClick={() => { stopSalaryInspection(); setActiveTab('salary-statement'); }}
           >
             <span>Salary Statement</span>
           </button>
           <button
+            className={`admin-nav-pill ${activeTab === 'update-payroll' ? 'active' : ''}`}
+            onClick={() => { stopSalaryInspection(); setActiveTab('update-payroll'); }}
+          >
+            <span>Update Payroll</span>
+          </button>
+          <button
             className={`admin-nav-pill ${activeTab === 'salary-tracker' ? 'active' : ''}`}
             onClick={() => setActiveTab('salary-tracker')}
           >
-            <span>Salary Tracker</span>
+            <span>Salary Tracker Audit</span>
           </button>
         </nav>
       </aside>
