@@ -129,6 +129,7 @@ function AdminPortal() {
   // ================= EDIT EMPLOYEE (VENDOR / CLIENT & PAYMENT MODE) STATE =================
   const initialEditEmpForm = {
     vendorOrClientType: 'none', // 'none' | 'vendor' | 'client'
+    vcAction: 'select', // 'select' | 'edit'
     vendorOrClientName: '',
     contactPersonName: '',
     contactPersonDesignation: '',
@@ -1355,41 +1356,147 @@ function AdminPortal() {
         {/* ==================== 2B. EDIT EMPLOYEE (VENDOR / CLIENT & PAYMENT MODE) ==================== */}
         {activeTab === 'edit-employee' && (() => {
           const vcMode = editEmpForm.vendorOrClientType;
+          const vcAction = editEmpForm.vcAction || 'select';
           const isClient = vcMode === 'client';
+
+          const VENDOR_PRESETS = {
+            Deltacubes: {
+              vendorOrClientName: 'Deltacubes',
+              contactPersonName: 'Rohan Sharma',
+              contactPersonDesignation: 'Accounts Manager',
+              phoneNumber: '+91 9810452310',
+              emailAddress: 'accounts@deltacubes.in',
+              registeredOfficeAddress: 'Plot 42, Sector 18, Gurugram, Haryana 122015',
+              vendorBank: 'HDFC Bank',
+              vendorAccountHolderName: 'Deltacubes Technologies Pvt Ltd',
+              vendorIfscCode: 'HDFC0001423',
+              swift: 'HDFCINBB',
+              registrationLegalDetails: 'Private Limited — ROC Delhi',
+              panNumber: 'AABCD1234E',
+              gstNumber: '06AABCD1234E1Z5',
+              tanNumber: 'DELT10492A',
+              msmeNumber: 'UDYAM-HR-05-0012345',
+              cinNumber: 'U72900HR2020PTC089123'
+            },
+            Codevyasa: {
+              vendorOrClientName: 'Codevyasa',
+              contactPersonName: 'Ananya Verma',
+              contactPersonDesignation: 'Finance Lead',
+              phoneNumber: '+91 9845123789',
+              emailAddress: 'accounts@codevyasa.com',
+              registeredOfficeAddress: '27th Main Road, HSR Layout Sector 2, Bengaluru, Karnataka 560102',
+              vendorBank: 'ICICI Bank',
+              vendorAccountHolderName: 'Codevyasa Solutions Pvt Ltd',
+              vendorIfscCode: 'ICIC0000482',
+              swift: 'ICICINBB',
+              registrationLegalDetails: 'Private Limited — ROC Bengaluru',
+              panNumber: 'AABCC5678F',
+              gstNumber: '29AABCC5678F1Z2',
+              tanNumber: 'BLRC20814B',
+              msmeNumber: 'UDYAM-KR-03-0045678',
+              cinNumber: 'U72200KA2021PTC145678'
+            }
+          };
+
+          const CLIENT_PRESETS = {
+            Martshift: {
+              vendorOrClientName: 'Martshift',
+              contactPersonName: 'Vikram Mehta',
+              contactPersonDesignation: 'VP Finance',
+              phoneNumber: '+91 9820112233',
+              emailAddress: 'accounts@martshift.com',
+              registeredOfficeAddress: 'Level 8, One BKC, Bandra Kurla Complex, Mumbai 400051',
+              clientBank: 'Axis Bank',
+              clientDetails: 'Martshift Retail Tech Pvt Ltd',
+              clientAccountHolderName: 'Martshift Retail Tech Pvt Ltd',
+              clientIfscCode: 'UTIB0000231',
+              swift: 'AXISINBB',
+              registrationLegalDetails: 'Private Limited — ROC Mumbai',
+              panNumber: 'AABCM9012K',
+              gstNumber: '27AABCM9012K1Z8',
+              tanNumber: 'MUMM30912C',
+              msmeNumber: 'UDYAM-MH-19-0078901',
+              cinNumber: 'U74999MH2019PTC321456'
+            },
+            Syrencloud: {
+              vendorOrClientName: 'Syrencloud',
+              contactPersonName: 'Neha Kapoor',
+              contactPersonDesignation: 'Head of Procurement',
+              phoneNumber: '+91 9910334455',
+              emailAddress: 'accounts@syrencloud.io',
+              registeredOfficeAddress: 'Tower B, DLF Cyber City, Phase III, Gurugram 122002',
+              clientBank: 'Kotak Mahindra Bank',
+              clientDetails: 'Syrencloud Systems India Pvt Ltd',
+              clientAccountHolderName: 'Syrencloud Systems India Pvt Ltd',
+              clientIfscCode: 'KKBK0000172',
+              swift: 'KKBKINBB',
+              registrationLegalDetails: 'Private Limited — ROC Delhi',
+              panNumber: 'AABCS3456L',
+              gstNumber: '06AABCS3456L1Z4',
+              tanNumber: 'DELS40123D',
+              msmeNumber: 'UDYAM-HR-05-0098765',
+              cinNumber: 'U72900HR2022PTC102345'
+            }
+          };
+
+          const clearVcFields = (nextType, nextAction) => ({
+            ...editEmpForm,
+            vendorOrClientType: nextType,
+            vcAction: nextAction,
+            vendorOrClientName: '',
+            contactPersonName: '',
+            contactPersonDesignation: '',
+            phoneNumber: '',
+            emailAddress: '',
+            registeredOfficeAddress: '',
+            vendorBank: '',
+            vendorAccountHolderName: '',
+            vendorIfscCode: '',
+            clientBank: '',
+            clientDetails: '',
+            clientAccountHolderName: '',
+            clientIfscCode: '',
+            swift: '',
+            registrationLegalDetails: '',
+            panNumber: '',
+            gstNumber: '',
+            tanNumber: '',
+            msmeNumber: '',
+            cinNumber: ''
+          });
+
           const vcFields = isClient
             ? [
-                ['vendorOrClientName', 'Client Company Name', 'Enter Client Company Name'],
-                ['contactPersonName', 'Client Contact Person Name', 'Enter Contact Person Name'],
-                ['contactPersonDesignation', 'Designation of Contact Person', 'Enter Designation'],
-                ['phoneNumber', 'Phone Number', 'Enter Phone Number'],
-                ['emailAddress', 'Email Address', 'Enter Email Address'],
-                ['registeredOfficeAddress', 'Registered Office Address', 'Enter Registered Office Address'],
+                ['contactPersonName', 'Client Contact Person', 'Enter Contact Person Name'],
+                ['emailAddress', 'Accounts Mail ID', 'Enter Accounts Email Address'],
+                ['registeredOfficeAddress', 'Office Address', 'Enter Office Address'],
                 ['clientBank', 'Client Bank', 'Enter Client Bank'],
-                ['clientDetails', 'Client Details', 'Enter Client Details'],
                 ['clientAccountHolderName', 'Client Account Holder Name', 'Enter Client Account Holder Name'],
                 ['clientIfscCode', 'Client IFSC Code', 'Enter Client IFSC Code'],
+                ['clientDetails', 'Client Details', 'Enter Client Details'],
+                ['gstNumber', 'GSTIN', 'Enter GSTIN'],
+                ['panNumber', 'PAN', 'Enter PAN Number'],
+                ['contactPersonDesignation', 'Designation of Contact Person', 'Enter Designation'],
+                ['phoneNumber', 'Phone Number', 'Enter Phone Number'],
                 ['swift', 'SWIFT', 'Enter SWIFT Code'],
                 ['registrationLegalDetails', 'Registration and Legal Details', 'Enter Registration & Legal Details'],
-                ['panNumber', 'PAN Number', 'Enter PAN Number'],
-                ['gstNumber', 'GST Number', 'Enter GST Number'],
                 ['tanNumber', 'TAN Number (if applicable)', 'Enter TAN Number'],
                 ['msmeNumber', 'MSME Registration Number (if applicable)', 'Enter MSME Number'],
                 ['cinNumber', 'CIN Number (if applicable)', 'Enter CIN Number']
               ]
             : [
-                ['vendorOrClientName', 'Vendor Company Name', 'Enter Vendor Company Name'],
-                ['contactPersonName', 'Vendor Contact Person Name', 'Enter Contact Person Name'],
-                ['contactPersonDesignation', 'Designation of Contact Person', 'Enter Designation'],
-                ['phoneNumber', 'Phone Number', 'Enter Phone Number'],
-                ['emailAddress', 'Email Address', 'Enter Email Address'],
-                ['registeredOfficeAddress', 'Registered Office Address', 'Enter Registered Office Address'],
+                ['contactPersonName', 'Vendor Contact Person', 'Enter Contact Person Name'],
+                ['emailAddress', 'Accounts Mail ID (Vendor)', 'Enter Accounts Email Address'],
+                ['registeredOfficeAddress', 'Office Address', 'Enter Office Address'],
                 ['vendorBank', 'Vendor Bank', 'Enter Vendor Bank'],
                 ['vendorAccountHolderName', 'Vendor Account Holder Name', 'Enter Vendor Account Holder Name'],
                 ['vendorIfscCode', 'Vendor IFSC Code', 'Enter Vendor IFSC Code'],
+                ['gstNumber', 'GSTIN', 'Enter GSTIN'],
+                ['panNumber', 'PAN', 'Enter PAN Number'],
+                ['contactPersonDesignation', 'Designation of Contact Person', 'Enter Designation'],
+                ['phoneNumber', 'Phone Number', 'Enter Phone Number'],
                 ['swift', 'SWIFT', 'Enter SWIFT Code'],
                 ['registrationLegalDetails', 'Registration and Legal Details', 'Enter Registration & Legal Details'],
-                ['panNumber', 'PAN Number', 'Enter PAN Number'],
-                ['gstNumber', 'GST Number', 'Enter GST Number'],
                 ['tanNumber', 'TAN Number (if applicable)', 'Enter TAN Number'],
                 ['msmeNumber', 'MSME Registration Number (if applicable)', 'Enter MSME Number'],
                 ['cinNumber', 'CIN Number (if applicable)', 'Enter CIN Number']
@@ -1402,7 +1509,7 @@ function AdminPortal() {
                   <div>
                     <h3 className="wizard-step-title" style={{ margin: 0 }}>Edit Employee — Vendor / Client &amp; Payment Mode</h3>
                     <p className="pane-desc" style={{ margin: '4px 0 0 0' }}>
-                      Select an employee, choose Vendor or Client if applicable, and configure their Payment Mode.
+                      Select an employee, choose Select/Edit Vendor or Select/Edit Client, and configure Payment Mode.
                     </p>
                   </div>
                   <div className="welcome-dashboard-switcher" style={{ margin: 0 }}>
@@ -1429,23 +1536,91 @@ function AdminPortal() {
                   </div>
 
                   {editEmpStep === 1 && (
-                    <div className="edit-field">
-                      <label>Select Vendor or Client (if applicable)</label>
-                      <select
-                        value={editEmpForm.vendorOrClientType}
-                        onChange={(e) => setEditEmpForm({ ...editEmpForm, vendorOrClientType: e.target.value })}
-                        className="reg-select"
-                      >
-                        <option value="none">Not Applicable</option>
-                        <option value="vendor">Vendor</option>
-                        <option value="client">Client</option>
-                      </select>
-                    </div>
+                    <>
+                      <div className="edit-field">
+                        <label>Select Vendor</label>
+                        <select
+                          value={vcMode === 'vendor' ? vcAction : 'none'}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            if (val === 'none') {
+                              setEditEmpForm(clearVcFields('none', 'select'));
+                            } else {
+                              setEditEmpForm(clearVcFields('vendor', val));
+                            }
+                          }}
+                          className="reg-select"
+                        >
+                          <option value="none">Not Applicable</option>
+                          <option value="select">Select Vendor</option>
+                          <option value="edit">Edit Vendor</option>
+                        </select>
+                      </div>
+
+                      <div className="edit-field">
+                        <label>Select Client</label>
+                        <select
+                          value={vcMode === 'client' ? vcAction : 'none'}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            if (val === 'none') {
+                              setEditEmpForm(clearVcFields('none', 'select'));
+                            } else {
+                              setEditEmpForm(clearVcFields('client', val));
+                            }
+                          }}
+                          className="reg-select"
+                        >
+                          <option value="none">Not Applicable</option>
+                          <option value="select">Select Client</option>
+                          <option value="edit">Edit Client</option>
+                        </select>
+                      </div>
+                    </>
                   )}
                 </div>
 
                 {editEmpId && editEmpStep === 1 && (vcMode === 'vendor' || vcMode === 'client') && (
                   <div className="position-fields-grid">
+                    <div className="pos-field">
+                      <label>{isClient ? 'Client Company Name' : 'Vendor Company Name'}</label>
+                      {vcAction === 'select' ? (
+                        <select
+                          value={editEmpForm.vendorOrClientName || ''}
+                          onChange={(e) => {
+                            const chosen = e.target.value;
+                            const preset = isClient ? CLIENT_PRESETS[chosen] : VENDOR_PRESETS[chosen];
+                            if (preset) {
+                              setEditEmpForm({ ...clearVcFields(vcMode, 'select'), ...preset });
+                            } else {
+                              setEditEmpForm(clearVcFields(vcMode, 'select'));
+                            }
+                          }}
+                          className="reg-select"
+                        >
+                          <option value="">{isClient ? '-- Select Client --' : '-- Select Vendor --'}</option>
+                          {isClient ? (
+                            <>
+                              <option value="Martshift">Martshift</option>
+                              <option value="Syrencloud">Syrencloud</option>
+                            </>
+                          ) : (
+                            <>
+                              <option value="Deltacubes">Deltacubes</option>
+                              <option value="Codevyasa">Codevyasa</option>
+                            </>
+                          )}
+                        </select>
+                      ) : (
+                        <input
+                          type="text"
+                          placeholder={isClient ? 'Enter Client Company Name' : 'Enter Vendor Company Name'}
+                          value={editEmpForm.vendorOrClientName || ''}
+                          onChange={(e) => setEditEmpForm({ ...editEmpForm, vendorOrClientName: e.target.value })}
+                        />
+                      )}
+                    </div>
+
                     {vcFields.map(([key, label, placeholder]) => (
                       <div key={key} className="pos-field">
                         <label>{label}</label>
