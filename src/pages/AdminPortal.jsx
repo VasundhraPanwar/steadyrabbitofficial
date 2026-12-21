@@ -187,7 +187,7 @@ function AdminPortal() {
   const [editingPayrollEmp, setEditingPayrollEmp] = useState(null);
   const [payrollForm, setPayrollForm] = useState({
     monthly_ctc: '', basic: '', hra: '', conveyance_allowance: '0', lta: '0', medical_allowance: '0',
-    special_allowance: '', pf_deduction: '0', tds_pt: '0', bank_name: '', account_number: '', ifsc_code: ''
+    special_allowance: '', pf_deduction: '0', tds_pt: '0', bank_name: '', account_holder_name: '', account_number: '', ifsc_code: ''
   });
   const [payrollMonth, setPayrollMonth] = useState(getLocalToday().slice(0, 7));
   const [payrollCompanyFilter, setPayrollCompanyFilter] = useState('All');
@@ -696,16 +696,17 @@ function AdminPortal() {
   const openEditPayroll = (emp) => {
     setEditingPayrollEmp(emp);
     setPayrollForm({
-      monthly_ctc: String(emp.monthly_ctc || 0),
-      basic: String(emp.basic || 0),
-      hra: String(emp.hra || 0),
-      conveyance_allowance: String(emp.conveyance_allowance || 0),
-      lta: String(emp.lta || 0),
-      medical_allowance: String(emp.medical_allowance || 0),
-      special_allowance: String(emp.special_allowance || 0),
-      pf_deduction: String(emp.pf_deduction ?? 0),
-      tds_pt: String(emp.tds_pt ?? 0),
+      monthly_ctc: String(emp.yearly_ctc ?? Math.round((emp.monthly_ctc || 0) * 12)),
+      basic: String(emp.yearly_basic ?? Math.round((emp.basic || 0) * 12)),
+      hra: String(emp.yearly_hra ?? Math.round((emp.hra || 0) * 12)),
+      conveyance_allowance: String(emp.yearly_conveyance ?? Math.round((emp.conveyance_allowance || 0) * 12)),
+      lta: String(emp.yearly_lta ?? Math.round((emp.lta || 0) * 12)),
+      medical_allowance: String(emp.yearly_medical ?? Math.round((emp.medical_allowance || 0) * 12)),
+      special_allowance: String(emp.yearly_special ?? Math.round((emp.special_allowance || 0) * 12)),
+      pf_deduction: String(emp.yearly_pf ?? Math.round((emp.pf_deduction ?? 0) * 12)),
+      tds_pt: String(emp.yearly_tds ?? Math.round((emp.tds_pt ?? 0) * 12)),
       bank_name: emp.bank_name || '',
+      account_holder_name: emp.account_holder_name || emp.name || '',
       account_number: emp.account_number || '',
       ifsc_code: emp.ifsc_code || ''
     });
@@ -719,10 +720,35 @@ function AdminPortal() {
   const handleSavePayrollEdit = async (e) => {
     e.preventDefault();
     if (!editingPayrollEmp) return;
+    const toMonthly = (v) => Math.round((Number(v) || 0) / 12);
+    const payload = {
+      yearly_ctc: Number(payrollForm.monthly_ctc) || 0,
+      yearly_basic: Number(payrollForm.basic) || 0,
+      yearly_hra: Number(payrollForm.hra) || 0,
+      yearly_conveyance: Number(payrollForm.conveyance_allowance) || 0,
+      yearly_lta: Number(payrollForm.lta) || 0,
+      yearly_medical: Number(payrollForm.medical_allowance) || 0,
+      yearly_special: Number(payrollForm.special_allowance) || 0,
+      yearly_pf: Number(payrollForm.pf_deduction) || 0,
+      yearly_tds: Number(payrollForm.tds_pt) || 0,
+      monthly_ctc: toMonthly(payrollForm.monthly_ctc),
+      basic: toMonthly(payrollForm.basic),
+      hra: toMonthly(payrollForm.hra),
+      conveyance_allowance: toMonthly(payrollForm.conveyance_allowance),
+      lta: toMonthly(payrollForm.lta),
+      medical_allowance: toMonthly(payrollForm.medical_allowance),
+      special_allowance: toMonthly(payrollForm.special_allowance),
+      pf_deduction: toMonthly(payrollForm.pf_deduction),
+      tds_pt: toMonthly(payrollForm.tds_pt),
+      bank_name: payrollForm.bank_name,
+      account_holder_name: payrollForm.account_holder_name,
+      account_number: payrollForm.account_number,
+      ifsc_code: payrollForm.ifsc_code
+    };
     const res = await fetch(`/api/admin/payroll/data/${editingPayrollEmp.employee_id}`, {
       method: 'PUT',
       headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify(payrollForm)
+      body: JSON.stringify(payload)
     });
     const data = await res.json();
     if (!res.ok) {
@@ -868,7 +894,7 @@ function AdminPortal() {
       })
     }).then(() => fetchAllAdminData()).catch(() => {});
 
-    const headers = ['Employee ID', 'Name', 'Company', 'Department', 'Month', 'Paid Days', 'LOP Days', 'Basic', 'HRA', 'Special Allowance', 'Gross Pay', 'PF', 'TDS/PT', 'Total Deduction', 'Net Pay', 'Status'];
+    const headers = ['Employee ID', 'Name', 'Company', 'Department', 'Month', 'Paid Days', 'LOP Days', 'Basic', 'HRA', 'Special Allowance', 'Gross Pay', 'PF', 'TDS', 'Total Deduction', 'Net Pay', 'Status'];
     const lines = [
       headers.join(','),
       ...statementData.rows.map(r =>
@@ -3165,7 +3191,7 @@ function AdminPortal() {
                         <th>LOP</th>
                         <th>Gross Pay</th>
                         <th>PF</th>
-                        <th>TDS / PT</th>
+                        <th>TDS</th>
                         <th>Net Pay Formula</th>
                         <th>{desktimeSalaryMode ? 'DeskTime Net Pay' : 'Net Pay'}</th>
                         <th>Status</th>
@@ -3301,12 +3327,16 @@ function AdminPortal() {
                     <input type="number" value={payrollForm.pf_deduction} onChange={e => setPayrollForm({ ...payrollForm, pf_deduction: e.target.value })} />
                   </div>
                   <div className="edit-field">
-                    <label>TDS / PT (₹)</label>
+                    <label>TDS (₹)</label>
                     <input type="number" value={payrollForm.tds_pt} onChange={e => setPayrollForm({ ...payrollForm, tds_pt: e.target.value })} />
                   </div>
                   <div className="edit-field">
                     <label>Bank Name</label>
                     <input type="text" value={payrollForm.bank_name} onChange={e => setPayrollForm({ ...payrollForm, bank_name: e.target.value })} />
+                  </div>
+                  <div className="edit-field">
+                    <label>Account Holder Name</label>
+                    <input type="text" value={payrollForm.account_holder_name} onChange={e => setPayrollForm({ ...payrollForm, account_holder_name: e.target.value })} placeholder="Enter Account Holder Name" />
                   </div>
                   <div className="edit-field">
                     <label>Account Number</label>
@@ -3316,6 +3346,36 @@ function AdminPortal() {
                     <label>IFSC Code</label>
                     <input type="text" value={payrollForm.ifsc_code} onChange={e => setPayrollForm({ ...payrollForm, ifsc_code: e.target.value })} />
                   </div>
+
+                  <div style={{ gridColumn: '1 / -1', marginTop: '14px', paddingTop: '14px', borderTop: '1px solid #e2e8f0' }}>
+                    <h4 style={{ margin: '0 0 12px 0', color: '#0f172a', fontSize: '15px', fontWeight: 700 }}>
+                      Review Monthly Breakup <span style={{ fontWeight: 400, fontSize: '12px', color: '#64748b' }}>(Auto-calculated: Yearly / 12)</span>
+                    </h4>
+                    <div className="profile-edit-form-grid">
+                      {[
+                        ['Monthly CTC (₹)', payrollForm.monthly_ctc],
+                        ['Monthly Basic Salary (₹)', payrollForm.basic],
+                        ['Monthly House Rent Allowance (HRA) (₹)', payrollForm.hra],
+                        ['Monthly Conveyance Allowance (₹)', payrollForm.conveyance_allowance],
+                        ['Monthly Leave Travel Allowance (LTA) (₹)', payrollForm.lta],
+                        ['Monthly Medical Allowance / Insurance (₹)', payrollForm.medical_allowance],
+                        ['Monthly Special Allowance (₹)', payrollForm.special_allowance],
+                        ['Monthly PF (₹)', payrollForm.pf_deduction],
+                        ['Monthly TDS (₹)', payrollForm.tds_pt],
+                      ].map(([label, val]) => (
+                        <div className="edit-field" key={label}>
+                          <label>{label}</label>
+                          <input
+                            type="number"
+                            value={Math.round((Number(val) || 0) / 12)}
+                            readOnly
+                            style={{ background: '#f8fafc', color: '#334155', fontWeight: 600 }}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
                   <div style={{ gridColumn: '1 / -1', display: 'flex', gap: '10px', marginTop: '8px' }}>
                     <button type="submit" className="greythr-blue-btn">Save Salary Breakup</button>
                   </div>
@@ -3440,7 +3500,7 @@ function AdminPortal() {
                         <th>Special</th>
                         <th>Gross</th>
                         <th>PF</th>
-                        <th>TDS/PT</th>
+                        <th>TDS</th>
                         <th>{desktimeSalaryMode ? 'DeskTime Net Pay' : 'Net Pay'}</th>
                         <th>Status</th>
                       </tr>

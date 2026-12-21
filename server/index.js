@@ -627,7 +627,7 @@ app.put('/api/admin/payroll/data/:id', authenticate, async (req, res) => {
     employeeId: req.params.id,
     employeeName: emp.name || req.params.id,
     subject: `[SteadyRabbit Payroll] Salary Updated: ${emp.name || req.params.id} (#${req.params.id})`,
-    body: `Hello Mudit & Sachin,\n\nSalary / Payroll details have been updated:\n- Employee: ${emp.name || req.params.id} (#${req.params.id})\n- Company: ${emp.company || 'Steady Rabbit'}\n- Monthly CTC: ₹${Number(prof.monthly_ctc || 0).toLocaleString('en-IN')}\n- Basic Pay: ₹${Number(prof.basic || 0).toLocaleString('en-IN')}\n- HRA: ₹${Number(prof.hra || 0).toLocaleString('en-IN')}\n- Special Allowance: ₹${Number(prof.special_allowance || 0).toLocaleString('en-IN')}\n- PF Deduction: ₹${Number(prof.pf_deduction || 0).toLocaleString('en-IN')}\n- TDS / PT: ₹${Number(prof.tds_pt || 0).toLocaleString('en-IN')}\n- Updated By: ${req.user.name} (#${req.user.employeeId})\n\nRegards,\nSteadyRabbit Payroll System`,
+    body: `Hello Mudit & Sachin,\n\nSalary / Payroll details have been updated:\n- Employee: ${emp.name || req.params.id} (#${req.params.id})\n- Company: ${emp.company || 'Steady Rabbit'}\n- Monthly CTC: ₹${Number(prof.monthly_ctc || 0).toLocaleString('en-IN')}\n- Basic Pay: ₹${Number(prof.basic || 0).toLocaleString('en-IN')}\n- HRA: ₹${Number(prof.hra || 0).toLocaleString('en-IN')}\n- Special Allowance: ₹${Number(prof.special_allowance || 0).toLocaleString('en-IN')}\n- PF Deduction: ₹${Number(prof.pf_deduction || 0).toLocaleString('en-IN')}\n- TDS: ₹${Number(prof.tds_pt || 0).toLocaleString('en-IN')}\n- Updated By: ${req.user.name} (#${req.user.employeeId})\n\nRegards,\nSteadyRabbit Payroll System`,
     triggeredBy: `${req.user.name} (#${req.user.employeeId})`
   });
   db.logHrEmail(mailPayload);
@@ -771,6 +771,7 @@ async function sendPendingSeparationChecklistReminders() {
   const pending = db.getPendingSeparationChecklistReminders(todayStr);
   for (const rec of pending) {
     const mailPayload = await sendHrNotificationEmail({
+      to: 'hr@steadyrabbit.in, accounts@steadyrabbit.in',
       eventType: 'SEPARATION_CHECKLIST_REMINDER',
       employeeId: rec.employee_id,
       employeeName: rec.employee_name,

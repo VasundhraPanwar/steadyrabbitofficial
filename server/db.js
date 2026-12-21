@@ -2427,6 +2427,7 @@ class DatabaseStore {
       pf_deduction: 0,
       tds_pt: 0,
       bank_name: emp.onboarding_details?.payment?.bankName || 'HDFC Bank',
+      account_holder_name: emp.onboarding_details?.payment?.accountHolderName || emp.name || '',
       account_number: emp.onboarding_details?.payment?.accountNumber || '',
       ifsc_code: emp.onboarding_details?.payment?.ifscCode || '',
       last_revised_date: emp.date_of_joining || '2025-04-01'
@@ -2489,7 +2490,19 @@ class DatabaseStore {
       special_allowance: special,
       pf_deduction: pf,
       tds_pt: tds,
+      ...(payload.yearly_ctc !== undefined ? {
+        yearly_ctc: Number(payload.yearly_ctc) || 0,
+        yearly_basic: Number(payload.yearly_basic) || 0,
+        yearly_hra: Number(payload.yearly_hra) || 0,
+        yearly_conveyance: Number(payload.yearly_conveyance) || 0,
+        yearly_lta: Number(payload.yearly_lta) || 0,
+        yearly_medical: Number(payload.yearly_medical) || 0,
+        yearly_special: Number(payload.yearly_special) || 0,
+        yearly_pf: Number(payload.yearly_pf) || 0,
+        yearly_tds: Number(payload.yearly_tds) || 0
+      } : {}),
       bank_name: payload.bank_name ?? prev.bank_name,
+      account_holder_name: payload.account_holder_name ?? prev.account_holder_name,
       account_number: payload.account_number ?? prev.account_number,
       ifsc_code: payload.ifsc_code ?? prev.ifsc_code,
       last_revised_date: getLocalDateStr(),
