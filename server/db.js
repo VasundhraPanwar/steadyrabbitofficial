@@ -366,6 +366,11 @@ class DatabaseStore {
         if (!Array.isArray(this.data.payroll_formulas)) {
           this.data.payroll_formulas = [];
         }
+        if (!this.data.mappings || typeof this.data.mappings !== 'object') {
+          this.data.mappings = { vendors: {}, clients: {} };
+        }
+        if (!this.data.mappings.vendors) this.data.mappings.vendors = {};
+        if (!this.data.mappings.clients) this.data.mappings.clients = {};
         if (!this.data.sr_track_attendance || typeof this.data.sr_track_attendance !== 'object') {
           this.data.sr_track_attendance = {};
         }
@@ -1643,6 +1648,31 @@ class DatabaseStore {
 
   // =============== ADMIN: ADD EMPLOYEE, SEPARATION, ACTIVITY, SALARY TRACKER ===============
 
+  getMappings() {
+    if (!this.data.mappings) this.data.mappings = { vendors: {}, clients: {} };
+    return this.data.mappings;
+  }
+
+  saveMapping(payload, adminId) {
+    if (!this.isAdmin(adminId)) return { error: 'Admin access required.' };
+    if (!this.data.mappings) this.data.mappings = { vendors: {}, clients: {} };
+    const type = payload.vendorOrClientType === 'client' ? 'client' : 'vendor';
+    const name = String(payload.vendorOrClientName || '').trim();
+    if (!name) return { error: `${type === 'client' ? 'Client' : 'Vendor'} Company Name is required.` };
+
+    const bucket = type === 'client' ? 'clients' : 'vendors';
+    if (!this.data.mappings[bucket]) this.data.mappings[bucket] = {};
+    this.data.mappings[bucket][name] = {
+      ...payload,
+      vendorOrClientType: type,
+      vendorOrClientName: name,
+      updated_by: adminId,
+      updated_at: new Date().toISOString()
+    };
+    this.save();
+    return { success: true, name, type, mappings: this.data.mappings };
+  }
+
   getNextEmployeeCode(company = 'Steady Rabbit', workerType = 'Employee') {
     const prefix = company === 'Torno Solution' ? 'TN-' : 'SR-';
     let maxNum = 0;
@@ -1654,7 +1684,10 @@ class DatabaseStore {
         if (Number.isFinite(n) && n > maxNum) maxNum = n;
       }
     }
-    const suffix = workerType === 'Contractor' ? 'C' : workerType === 'Vendor' ? 'V' : '';
+    const suffix =
+      workerType === 'Contractor' ? 'C' :
+      workerType === 'Vendor' ? 'V' :
+      workerType === 'Client' ? 'CL' : '';
     let candidate = `${prefix}${String(maxNum + 1).padStart(4, '0')}${suffix}`;
     while (this.data.employees.some(e => e.employee_id.toUpperCase() === candidate)) {
       maxNum++;
@@ -1670,6 +1703,7 @@ class DatabaseStore {
 
     const company = (payload.company || 'Steady Rabbit').trim();
     const workerType = (payload.workerType || 'Employee').trim();
+    const mappedPartner = (payload.mappedPartner || '').trim();
     const fullName = (payload.name || '').trim();
     const email = (payload.email || '').trim().toLowerCase();
 
@@ -1703,6 +1737,7 @@ class DatabaseStore {
       location: payload.location || 'Delhi',
       company,
       worker_type: workerType,
+      mapped_partner: mappedPartner,
       attendance_scheme: payload.attendanceScheme || '10:00 AM to 07:00 PM (GEN1)',
       division: payload.division || '',
       cost_center: payload.costCenter || '',
@@ -1724,8 +1759,10 @@ class DatabaseStore {
       bgv_submitted_at: null,
       bgv_data: null,
       onboarding_details: {
-        basic: { series, workerType },
-        position: { company }
+        basic: { series, workerType, mappedPartner },
+        position: { company },
+        vendorOrClientType: workerType === 'Vendor' ? 'vendor' : workerType === 'Client' ? 'client' : 'none',
+        vendorClient: mappedPartner ? { vendorOrClientName: mappedPartner } : {}
       },
       photo: null,
       starred: false,

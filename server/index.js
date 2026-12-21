@@ -692,6 +692,17 @@ app.get('/api/admin/bgv', authenticate, (req, res) => {
   res.json({ list: db.getAdminBgvList() });
 });
 
+app.get('/api/admin/mappings', authenticate, (req, res) => {
+  if (!db.isAdmin(req.user.employeeId)) return res.status(403).json({ error: 'Admin access required' });
+  res.json({ mappings: db.getMappings() });
+});
+
+app.post('/api/admin/mappings', authenticate, (req, res) => {
+  const result = db.saveMapping(req.body || {}, req.user.employeeId);
+  if (result.error) return res.status(400).json({ error: result.error });
+  res.json(result);
+});
+
 app.put('/api/admin/employees/:id/edit', authenticate, (req, res) => {
   const result = db.adminEditEmployeeDetails(req.params.id, req.body, req.user.employeeId);
   if (result.error) return res.status(400).json({ error: result.error });

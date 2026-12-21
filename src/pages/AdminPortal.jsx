@@ -32,6 +32,7 @@ function AdminPortal() {
     // Step 1: Basic Information
     company: 'Steady Rabbit',
     workerType: 'Employee',
+    mappedPartner: '',
     series: 'SR-',
     employeeNo: '',
     name: '',
@@ -159,6 +160,7 @@ function AdminPortal() {
   const [editEmpStep, setEditEmpStep] = useState(1); // 1: Vendor/Client, 2: Payment Mode
   const [editEmpForm, setEditEmpForm] = useState(initialEditEmpForm);
   const [savingEditEmp, setSavingEditEmp] = useState(false);
+  const [savedMappings, setSavedMappings] = useState({ vendors: {}, clients: {} });
 
   // ================= EMPLOYEE ACTIVITY STATE =================
   const getLocalToday = () => {
@@ -247,6 +249,11 @@ function AdminPortal() {
     fetch('/api/admin/bgv', { headers: { 'Authorization': `Bearer ${token}` } })
       .then(r => r.json())
       .then(d => setBgvList(d.list || []))
+      .catch(console.error);
+
+    fetch('/api/admin/mappings', { headers: { 'Authorization': `Bearer ${token}` } })
+      .then(r => r.json())
+      .then(d => setSavedMappings(d.mappings || { vendors: {}, clients: {} }))
       .catch(console.error);
   };
 
@@ -453,7 +460,10 @@ function AdminPortal() {
         if (Number.isFinite(n) && n > maxNum) maxNum = n;
       }
     }
-    const suffix = workerType === 'Contractor' ? 'C' : workerType === 'Vendor' ? 'V' : '';
+    const suffix =
+      workerType === 'Contractor' ? 'C' :
+      workerType === 'Vendor' ? 'V' :
+      workerType === 'Client' ? 'CL' : '';
     return `${prefix}${String(maxNum + 1).padStart(4, '0')}${suffix}`;
   };
 
@@ -469,6 +479,10 @@ function AdminPortal() {
       setBannerMsg({ type: 'error', text: 'Valid Email Address is required.' });
       return;
     }
+    if ((empForm.workerType === 'Vendor' || empForm.workerType === 'Client') && !empForm.mappedPartner) {
+      setBannerMsg({ type: 'error', text: `Please select a ${empForm.workerType}.` });
+      return;
+    }
 
     setSavingEmp(true);
     try {
@@ -478,6 +492,7 @@ function AdminPortal() {
         body: JSON.stringify({
           company: empForm.company || 'Steady Rabbit',
           workerType: empForm.workerType || 'Employee',
+          mappedPartner: empForm.mappedPartner || '',
           name: empForm.name.trim(),
           email: empForm.email.trim(),
           sendBgv
@@ -607,29 +622,35 @@ function AdminPortal() {
   };
 
   const handleSaveEditEmployee = async () => {
-    if (!editEmpId) {
-      setBannerMsg({ type: 'error', text: 'Please select an employee to edit.' });
+    if (editEmpForm.vendorOrClientType !== 'vendor' && editEmpForm.vendorOrClientType !== 'client') {
+      setBannerMsg({ type: 'error', text: 'Please click Add Vendor or Add Client first.' });
+      return;
+    }
+    if (!String(editEmpForm.vendorOrClientName || '').trim()) {
+      setBannerMsg({ type: 'error', text: 'Company Name is required.' });
       return;
     }
     setSavingEditEmp(true);
     setBannerMsg({ type: '', text: '' });
     try {
-      const res = await fetch(`/api/admin/employees/${editEmpId}/edit`, {
-        method: 'PUT',
+      const res = await fetch('/api/admin/mappings', {
+        method: 'POST',
         headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify(editEmpForm)
       });
       const data = await res.json();
       if (!res.ok) {
-        setBannerMsg({ type: 'error', text: data.error || 'Failed to save employee details.' });
+        setBannerMsg({ type: 'error', text: data.error || 'Failed to save mapping.' });
         return;
       }
-      setBannerMsg({ type: 'success', text: `Updated Vendor/Client & Payment details for ${data.employee.name} (#${data.employee.employee_id}).` });
-      setEmployees(prev => prev.map(e => (e.employee_id === data.employee.employee_id ? data.employee : e)));
+      if (data.mappings) setSavedMappings(data.mappings);
+      setBannerMsg({
+        type: 'success',
+        text: `${editEmpForm.vendorOrClientType === 'client' ? 'Client' : 'Vendor'} "${data.name}" saved!`
+      });
       fetchAllAdminData();
-      fetchPayrollData();
     } catch (err) {
-      setBannerMsg({ type: 'error', text: 'Server error saving employee details.' });
+      setBannerMsg({ type: 'error', text: 'Server error saving mapping.' });
     } finally {
       setSavingEditEmp(false);
     }
@@ -1194,17 +1215,42 @@ function AdminPortal() {
                 </div>
 
                 <div className="edit-field">
-                  <label>Contractor / Vendor / Employee <span className="req">*</span></label>
+                  <label>Employee / Contractor / Vendor / Client <span className="req">*</span></label>
                   <select
                     value={empForm.workerType || 'Employee'}
-                    onChange={(e) => setEmpForm({ ...empForm, workerType: e.target.value })}
+                    onChange={(e) => setEmpForm({ ...empForm, workerType: e.target.value, mappedPartner: '' })}
                     required
                   >
                     <option value="Employee">Employee</option>
                     <option value="Contractor">Contractor</option>
                     <option value="Vendor">Vendor</option>
+                    <option value="Client">Client</option>
                   </select>
                 </div>
+
+                {(empForm.workerType === 'Vendor' || empForm.workerType === 'Client') && (
+                  <div className="edit-field" style={{ gridColumn: '1 / -1' }}>
+                    <label>
+                      {empForm.workerType === 'Client' ? 'Select Client' : 'Select Vendor'} <span className="req">*</span>
+                    </label>
+                    <select
+                      value={empForm.mappedPartner || ''}
+                      onChange={(e) => setEmpForm({ ...empForm, mappedPartner: e.target.value })}
+                      required
+                    >
+                      <option value="">
+                        {empForm.workerType === 'Client' ? '-- Select Client --' : '-- Select Vendor --'}
+                      </option>
+                      {empForm.workerType === 'Client'
+                        ? Array.from(new Set(['Martshift', 'Syrencloud', ...Object.keys(savedMappings.clients || {})])).map(c => (
+                            <option key={c} value={c}>{c}</option>
+                          ))
+                        : Array.from(new Set(['Deltacubes', 'Codevyasa', ...Object.keys(savedMappings.vendors || {})])).map(v => (
+                            <option key={v} value={v}>{v}</option>
+                          ))}
+                    </select>
+                  </div>
+                )}
 
                 <div className="edit-field">
                   <label>Full Name <span className="req">*</span></label>
@@ -1504,7 +1550,7 @@ function AdminPortal() {
                   <div>
                     <h3 className="wizard-step-title" style={{ margin: 0 }}>Mapping — Vendor / Client &amp; Payment Mode</h3>
                     <p className="pane-desc" style={{ margin: '4px 0 0 0' }}>
-                      Select an employee, click Add Vendor or Add Client, and configure Payment Mode.
+                      Click Add Vendor or Add Client to configure details and Payment Mode.
                     </p>
                   </div>
                   <div className="welcome-dashboard-switcher" style={{ margin: 0 }}>
@@ -1517,54 +1563,40 @@ function AdminPortal() {
                   </div>
                 </div>
 
-                <div className="profile-edit-form-grid" style={{ marginBottom: '18px' }}>
-                  <div className="edit-field">
-                    <label>Select Employee <span className="req">*</span></label>
-                    <select value={editEmpId} onChange={(e) => handleSelectEditEmployee(e.target.value)} className="reg-select">
-                      <option value="">-- Select Employee --</option>
-                      {employees.map(emp => (
-                        <option key={emp.employee_id} value={emp.employee_id}>
-                          {emp.name} (#{emp.employee_id})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  {editEmpStep === 1 && (
-                    <div className="edit-field">
-                      <label>Mapping Type</label>
-                      <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '4px' }}>
+                {editEmpStep === 1 && (
+                  <div className="edit-field" style={{ marginBottom: '18px' }}>
+                    <label>Mapping Type</label>
+                    <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '4px' }}>
+                      <button
+                        type="button"
+                        className={vcMode === 'vendor' ? 'greythr-blue-btn' : 'dir-btn'}
+                        style={{ padding: '8px 16px', fontWeight: '600' }}
+                        onClick={() => setEditEmpForm(clearVcFields('vendor', 'select'))}
+                      >
+                        Add Vendor
+                      </button>
+                      <button
+                        type="button"
+                        className={vcMode === 'client' ? 'greythr-blue-btn' : 'dir-btn'}
+                        style={{ padding: '8px 16px', fontWeight: '600' }}
+                        onClick={() => setEditEmpForm(clearVcFields('client', 'select'))}
+                      >
+                        Add Client
+                      </button>
+                      {vcMode !== 'none' && (
                         <button
                           type="button"
-                          className={vcMode === 'vendor' ? 'greythr-blue-btn' : 'dir-btn'}
-                          style={{ padding: '8px 16px', fontWeight: '600' }}
-                          onClick={() => setEditEmpForm(clearVcFields('vendor', 'select'))}
+                          className="dir-btn"
+                          onClick={() => setEditEmpForm(clearVcFields('none', 'select'))}
                         >
-                          Add Vendor
+                          Clear
                         </button>
-                        <button
-                          type="button"
-                          className={vcMode === 'client' ? 'greythr-blue-btn' : 'dir-btn'}
-                          style={{ padding: '8px 16px', fontWeight: '600' }}
-                          onClick={() => setEditEmpForm(clearVcFields('client', 'select'))}
-                        >
-                          Add Client
-                        </button>
-                        {vcMode !== 'none' && (
-                          <button
-                            type="button"
-                            className="dir-btn"
-                            onClick={() => setEditEmpForm(clearVcFields('none', 'select'))}
-                          >
-                            Clear
-                          </button>
-                        )}
-                      </div>
+                      )}
                     </div>
-                  )}
-                </div>
+                  </div>
+                )}
 
-                {editEmpId && editEmpStep === 1 && (vcMode === 'vendor' || vcMode === 'client') && (
+                {editEmpStep === 1 && (vcMode === 'vendor' || vcMode === 'client') && (
                   <div className="position-fields-grid">
                     <div className="pos-field">
                       <label>{isClient ? 'Client Company Name' : 'Vendor Company Name'}</label>
@@ -1575,7 +1607,10 @@ function AdminPortal() {
                           if (chosen === 'Custom') {
                             setEditEmpForm(clearVcFields(vcMode, 'edit'));
                           } else {
-                            const preset = isClient ? CLIENT_PRESETS[chosen] : VENDOR_PRESETS[chosen];
+                            const savedBucket = isClient ? savedMappings.clients : savedMappings.vendors;
+                            const preset =
+                              (savedBucket && savedBucket[chosen]) ||
+                              (isClient ? CLIENT_PRESETS[chosen] : VENDOR_PRESETS[chosen]);
                             if (preset) {
                               setEditEmpForm({ ...clearVcFields(vcMode, 'select'), ...preset });
                             } else {
@@ -1586,17 +1621,13 @@ function AdminPortal() {
                         className="reg-select"
                       >
                         <option value="">{isClient ? '-- Select Client --' : '-- Select Vendor --'}</option>
-                        {isClient ? (
-                          <>
-                            <option value="Martshift">Martshift</option>
-                            <option value="Syrencloud">Syrencloud</option>
-                          </>
-                        ) : (
-                          <>
-                            <option value="Deltacubes">Deltacubes</option>
-                            <option value="Codevyasa">Codevyasa</option>
-                          </>
-                        )}
+                        {isClient
+                          ? Array.from(new Set(['Martshift', 'Syrencloud', ...Object.keys(savedMappings.clients || {})])).map(c => (
+                              <option key={c} value={c}>{c}</option>
+                            ))
+                          : Array.from(new Set(['Deltacubes', 'Codevyasa', ...Object.keys(savedMappings.vendors || {})])).map(v => (
+                              <option key={v} value={v}>{v}</option>
+                            ))}
                         <option value="Custom">Custom (Enter New)</option>
                       </select>
                     </div>
@@ -1627,7 +1658,7 @@ function AdminPortal() {
                   </div>
                 )}
 
-                {editEmpId && editEmpStep === 2 && (
+                {editEmpStep === 2 && (
                   <div className="statutory-form-wrap" style={{ maxWidth: '540px' }}>
                     <h4 style={{ marginBottom: '12px', color: '#1e293b' }}>Step 2: Payment Mode</h4>
                     <div className="w-field-row">
@@ -1692,7 +1723,7 @@ function AdminPortal() {
                       <button
                         type="button"
                         className="btn-wizard-primary"
-                        disabled={!editEmpId}
+                        disabled={vcMode === 'none'}
                         onClick={() => setEditEmpStep(2)}
                       >
                         Next →
@@ -1700,20 +1731,20 @@ function AdminPortal() {
                       <button
                         type="button"
                         className="btn-wizard-save"
-                        disabled={savingEditEmp || !editEmpId}
+                        disabled={savingEditEmp || vcMode === 'none'}
                         onClick={handleSaveEditEmployee}
                       >
-                        {savingEditEmp ? 'Saving...' : '✓ Save Employee Details'}
+                        {savingEditEmp ? 'Saving...' : '✓ Save Mapping'}
                       </button>
                     </>
                   ) : (
                     <button
                       type="button"
                       className="btn-wizard-save"
-                      disabled={savingEditEmp || !editEmpId}
+                      disabled={savingEditEmp || vcMode === 'none'}
                       onClick={handleSaveEditEmployee}
                     >
-                      {savingEditEmp ? 'Saving...' : '✓ Save Employee Details'}
+                      {savingEditEmp ? 'Saving...' : '✓ Save Mapping'}
                     </button>
                   )}
 
