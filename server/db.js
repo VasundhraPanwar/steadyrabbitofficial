@@ -1418,6 +1418,7 @@ class DatabaseStore {
     const monthShort = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
     for (const emp of this.data.employees) {
+      if (emp.employment_status === 'Separated') continue;
       // 1. Check Birthday
       const dobParts = this.parseDateParts(emp.dob);
       if (dobParts && dobParts.month && dobParts.day) {

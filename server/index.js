@@ -203,6 +203,9 @@ app.get('/api/employees', authenticate, (req, res) => {
 app.post('/api/employees/:id/photo', authenticate, (req, res) => {
   const { photo } = req.body;
   const empId = req.params.id;
+  if (String(req.user.employeeId || '').toUpperCase() !== String(empId || '').toUpperCase()) {
+    return res.status(403).json({ error: 'You can only change your own profile picture.' });
+  }
   if (!photo) return res.status(400).json({ error: 'Photo data required' });
 
   const success = db.updateEmployeePhoto(empId, photo);

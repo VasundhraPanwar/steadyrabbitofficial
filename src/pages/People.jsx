@@ -308,37 +308,45 @@ function People() {
           </div>
 
           {/* Right Column: Selected Employee Detailed View */}
-          {selectedEmp && (
+          {selectedEmp && (() => {
+            const isOwnProfile = String(selectedEmp.employee_id || '').toUpperCase() === String(user?.employeeId || user?.employee_id || '').toUpperCase();
+            return (
             <div className="people-right-column">
               <div className="profile-detail-card">
                 <div className="profile-avatar-block">
                   <div 
                     className="profile-large-circle" 
-                    style={{ backgroundColor: getAvatarColor(selectedEmp.name) }}
-                    onClick={handlePhotoClick}
-                    title="Click to Upload / Change Photo"
+                    style={{ backgroundColor: getAvatarColor(selectedEmp.name), cursor: isOwnProfile ? 'pointer' : 'default' }}
+                    onClick={isOwnProfile ? handlePhotoClick : undefined}
+                    title={isOwnProfile ? 'Click to Upload / Change Photo' : selectedEmp.name}
                   >
                     {selectedEmp.photo ? (
                       <img src={selectedEmp.photo} alt={selectedEmp.name} className="large-photo-img" />
                     ) : (
                       <span className="large-initials">{getInitials(selectedEmp.name)}</span>
                     )}
-                    <div className="photo-hover-overlay">
-                      <span>📷 Change</span>
-                    </div>
+                    {isOwnProfile && (
+                      <div className="photo-hover-overlay">
+                        <span>📷 Change</span>
+                      </div>
+                    )}
                   </div>
 
-                  <input 
-                    type="file" 
-                    ref={fileInputRef} 
-                    onChange={handleFileChange} 
-                    accept="image/*" 
-                    style={{ display: 'none' }} 
-                  />
+                  {isOwnProfile && (
+                    <>
+                      <input 
+                        type="file" 
+                        ref={fileInputRef} 
+                        onChange={handleFileChange} 
+                        accept="image/*" 
+                        style={{ display: 'none' }} 
+                      />
 
-                  <button className="btn-upload-photo" onClick={handlePhotoClick} disabled={uploading}>
-                    {uploading ? 'Uploading...' : '📷 Upload / Change Photo'}
-                  </button>
+                      <button className="btn-upload-photo" onClick={handlePhotoClick} disabled={uploading}>
+                        {uploading ? 'Uploading...' : '📷 Upload / Change Photo'}
+                      </button>
+                    </>
+                  )}
                   {!isEditing && (
                     <button className="btn-upload-photo" onClick={startEdit}>
                       ✏️ Edit Details
@@ -526,7 +534,8 @@ function People() {
                 )}
               </div>
             </div>
-          )}
+            );
+          })()}
         </div>
       ) : (
         /* ORG CHART VIEW */
