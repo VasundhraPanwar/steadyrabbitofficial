@@ -4873,6 +4873,68 @@ button, input, select, textarea {
   top: 0;
   height: 100vh;
   overflow-y: auto;
+  transition: width 0.2s ease, padding 0.2s ease;
+}
+
+.admin-sidebar.collapsed {
+  width: 68px;
+  padding: 18px 10px;
+  align-items: center;
+}
+
+.admin-sidebar.collapsed .admin-brand-title,
+.admin-sidebar.collapsed .admin-sidebar-section-label,
+.admin-sidebar.collapsed .admin-nav-label {
+  display: none;
+}
+
+.admin-sidebar.collapsed .admin-sidebar-brand {
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 0 14px;
+}
+
+.admin-sidebar.collapsed .admin-nav-pill {
+  justify-content: center;
+  padding: 9px 6px;
+  text-align: center;
+}
+
+.admin-sidebar-toggle-btn {
+  margin-left: auto;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.admin-sidebar-toggle-btn:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.admin-sidebar.collapsed .admin-sidebar-toggle-btn {
+  margin-left: 0;
+}
+
+.admin-nav-short {
+  display: none;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+
+.admin-sidebar.collapsed .admin-nav-short {
+  display: inline-block;
 }
 
 .admin-sidebar-brand {
@@ -4881,6 +4943,7 @@ button, input, select, textarea {
   gap: 10px;
   padding: 4px 8px 18px;
   cursor: pointer;
+  width: 100%;
 }
 
 .admin-sr-badge {

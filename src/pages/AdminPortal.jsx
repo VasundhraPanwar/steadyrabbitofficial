@@ -193,6 +193,9 @@ function AdminPortal() {
   const [payrollCompanyFilter, setPayrollCompanyFilter] = useState('All');
   const [statementData, setStatementData] = useState(null);
   const [processingPayroll, setProcessingPayroll] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [payrollConfiguredOnly, setPayrollConfiguredOnly] = useState(false);
+  const [payrollSearchFilter, setPayrollSearchFilter] = useState('');
   const [bgvList, setBgvList] = useState([]);
   const [selectedBgvEmp, setSelectedBgvEmp] = useState(null);
   const [sendBgv, setSendBgv] = useState(false);
@@ -992,86 +995,63 @@ function AdminPortal() {
   return (
     <div className="admin-portal-root">
       {/* Left Sidebar Navigation */}
-      <aside className="admin-sidebar">
-        <div className="admin-sidebar-brand" onClick={() => { stopSalaryInspection(); setActiveTab('welcome'); }}>
-          <span className="admin-sr-badge">SR</span>
-          <span className="admin-brand-title">Admin Portal</span>
+      <aside className={`admin-sidebar ${sidebarCollapsed ? 'collapsed' : ''}`}>
+        <div className="admin-sidebar-brand">
+          <span
+            className="admin-sr-badge"
+            onClick={() => { stopSalaryInspection(); setActiveTab('welcome'); }}
+            title="Admin Portal"
+          >
+            SR
+          </span>
+          <span
+            className="admin-brand-title"
+            onClick={() => { stopSalaryInspection(); setActiveTab('welcome'); }}
+          >
+            Admin Portal
+          </span>
+          <button
+            type="button"
+            className="admin-sidebar-toggle-btn"
+            onClick={() => setSidebarCollapsed(prev => !prev)}
+            title={sidebarCollapsed ? 'Expand Sidebar' : 'Minimize Sidebar'}
+          >
+            {sidebarCollapsed ? '»' : '«'}
+          </button>
         </div>
 
         <nav className="admin-side-nav">
-          <button
-            className={`admin-nav-pill ${activeTab === 'welcome' ? 'active' : ''}`}
-            onClick={() => { stopSalaryInspection(); setActiveTab('welcome'); }}
-          >
-            <span>Welcome</span>
-          </button>
-          <button
-            className={`admin-nav-pill ${activeTab === 'employee-overview' ? 'active' : ''}`}
-            onClick={() => { stopSalaryInspection(); setActiveTab('employee-overview'); }}
-          >
-            <span>Overview</span>
-          </button>
-
-          <div className="admin-sidebar-section-label">PEOPLE</div>
-          <button
-            className={`admin-nav-pill ${activeTab === 'add-employee' ? 'active' : ''}`}
-            onClick={() => { stopSalaryInspection(); setActiveTab('add-employee'); }}
-          >
-            <span>Add Employee</span>
-          </button>
-          <button
-            className={`admin-nav-pill ${activeTab === 'edit-employee' ? 'active' : ''}`}
-            onClick={() => { stopSalaryInspection(); setActiveTab('edit-employee'); }}
-          >
-            <span>Mapping</span>
-          </button>
-          <button
-            className={`admin-nav-pill ${activeTab === 'leave-overview' ? 'active' : ''}`}
-            onClick={() => { stopSalaryInspection(); setActiveTab('leave-overview'); }}
-          >
-            <span>Leave Granted</span>
-          </button>
-          <button
-            className={`admin-nav-pill ${activeTab === 'activity' ? 'active' : ''}`}
-            onClick={() => { stopSalaryInspection(); setActiveTab('activity'); }}
-          >
-            <span>Attendance</span>
-            {regularizationAlerts.length > 0 && (
-              <span className="nav-alert-count">{regularizationAlerts.length}</span>
-            )}
-          </button>
-          <button
-            className={`admin-nav-pill ${activeTab === 'separation' ? 'active' : ''}`}
-            onClick={() => { stopSalaryInspection(); setActiveTab('separation'); }}
-          >
-            <span>Separation</span>
-          </button>
-
-          <div className="admin-sidebar-section-label">PAYROLL</div>
-          <button
-            className={`admin-nav-pill ${activeTab === 'process-payroll' ? 'active' : ''}`}
-            onClick={() => { stopSalaryInspection(); setActiveTab('process-payroll'); }}
-          >
-            <span>Process Payroll</span>
-          </button>
-          <button
-            className={`admin-nav-pill ${activeTab === 'salary-statement' ? 'active' : ''}`}
-            onClick={() => { stopSalaryInspection(); setActiveTab('salary-statement'); }}
-          >
-            <span>Salary Statement</span>
-          </button>
-          <button
-            className={`admin-nav-pill ${activeTab === 'update-payroll' ? 'active' : ''}`}
-            onClick={() => { stopSalaryInspection(); setActiveTab('update-payroll'); }}
-          >
-            <span>Update Payroll</span>
-          </button>
-          <button
-            className={`admin-nav-pill ${activeTab === 'salary-tracker' ? 'active' : ''}`}
-            onClick={() => setActiveTab('salary-tracker')}
-          >
-            <span>Salary Tracker Audit</span>
-          </button>
+          {[
+            { id: 'welcome', label: 'Welcome', short: 'WL', section: null },
+            { id: 'employee-overview', label: 'Overview', short: 'OV', section: null },
+            { id: 'add-employee', label: 'Add Employee', short: 'AE', section: 'PEOPLE' },
+            { id: 'edit-employee', label: 'Mapping', short: 'MP', section: null },
+            { id: 'leave-overview', label: 'Leave Granted', short: 'LG', section: null },
+            { id: 'activity', label: 'Attendance', short: 'AT', section: null, badge: regularizationAlerts.length },
+            { id: 'separation', label: 'Separation', short: 'SP', section: null },
+            { id: 'process-payroll', label: 'Process Payroll', short: 'PP', section: 'PAYROLL' },
+            { id: 'salary-statement', label: 'Salary Statement', short: 'SS', section: null },
+            { id: 'update-payroll', label: 'Update Payroll', short: 'UP', section: null },
+            { id: 'salary-tracker', label: 'Salary Tracker Audit', short: 'ST', section: null }
+          ].map(item => (
+            <React.Fragment key={item.id}>
+              {item.section && <div className="admin-sidebar-section-label">{item.section}</div>}
+              <button
+                className={`admin-nav-pill ${activeTab === item.id ? 'active' : ''}`}
+                title={item.label}
+                onClick={() => {
+                  if (item.id !== 'salary-tracker') stopSalaryInspection();
+                  setActiveTab(item.id);
+                }}
+              >
+                <span className="admin-nav-short">{item.short}</span>
+                <span className="admin-nav-label">{item.label}</span>
+                {item.badge > 0 && !sidebarCollapsed && (
+                  <span className="nav-alert-count">{item.badge}</span>
+                )}
+              </button>
+            </React.Fragment>
+          ))}
         </nav>
       </aside>
 
@@ -3104,58 +3084,111 @@ function AdminPortal() {
         {/* ==================== 9. PROCESS PAYROLL TAB ==================== */}
         {activeTab === 'process-payroll' && (
           <div className="admin-payroll-view">
-            <div className="reg-top-bar" style={{ flexWrap: 'wrap', gap: '12px' }}>
+            <div className="reg-top-bar" style={{ flexWrap: 'wrap', gap: '12px', marginBottom: '14px' }}>
               <div className="reg-title-tag">
                 <span className="purple-indicator-square"></span>
-                <h2>Process Payroll</h2>
+                <div>
+                  <h2 style={{ margin: 0 }}>Process Payroll</h2>
+                  <div style={{ fontSize: '12px', color: '#64748b', marginTop: '2px' }}>
+                    Review monthly salaries, apply DeskTime attendance, and generate employee payslips.
+                  </div>
+                </div>
                 <span className="status-chip pending" style={{ marginLeft: '10px' }}>● Audit Tracker Active</span>
               </div>
-              <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
-                <label style={{ fontSize: '12px', fontWeight: '600', color: '#5e6c84' }}>Company:</label>
+              <button
+                type="button"
+                className="greythr-blue-btn"
+                style={{ padding: '10px 18px', fontSize: '13.5px', fontWeight: 700 }}
+                disabled={processingPayroll}
+                onClick={handleProcessPayroll}
+              >
+                {processingPayroll ? 'Processing...' : `⚡ Process Payroll (${payrollMonth})`}
+              </button>
+            </div>
+
+            <div
+              style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: '14px',
+                alignItems: 'flex-end',
+                background: '#f8fafc',
+                border: '1px solid #e2e8f0',
+                borderRadius: '10px',
+                padding: '14px 16px',
+                marginBottom: '18px'
+              }}
+            >
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', minWidth: '170px' }}>
+                <label style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Company</label>
                 <select
                   value={payrollCompanyFilter}
                   onChange={(e) => setPayrollCompanyFilter(e.target.value)}
                   className="reg-select"
-                  style={{ width: '165px' }}
+                  style={{ width: '100%' }}
                 >
                   <option value="All">All Companies</option>
                   <option value="Steady Rabbit">Steady Rabbit</option>
                   <option value="Torno Solution">Torno Solution</option>
                 </select>
-                <label style={{ fontSize: '12px', fontWeight: '600', color: '#5e6c84' }}>Payroll Month:</label>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', minWidth: '165px' }}>
+                <label style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Payroll Month</label>
                 <input
                   type="month"
                   value={payrollMonth}
                   onChange={(e) => setPayrollMonth(e.target.value)}
                   className="greythr-date-input"
-                  style={{ width: '155px' }}
+                  style={{ width: '100%' }}
                 />
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', flex: '1 1 200px' }}>
+                <label style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Search Employee</label>
+                <input
+                  type="text"
+                  placeholder="Name or #ID..."
+                  value={payrollSearchFilter}
+                  onChange={(e) => setPayrollSearchFilter(e.target.value)}
+                  className="greythr-date-input"
+                  style={{ width: '100%' }}
+                />
+              </div>
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                 <button
                   type="button"
-                  className={desktimeSalaryMode ? 'greythr-blue-btn' : 'dir-btn'}
-                  style={desktimeSalaryMode ? { background: '#0f766e', borderColor: '#0f766e' } : { fontWeight: '600' }}
-                  onClick={() => setDesktimeSalaryMode(prev => !prev)}
+                  className={payrollConfiguredOnly ? 'greythr-blue-btn' : 'dir-btn'}
+                  style={payrollConfiguredOnly ? { background: '#1e293b', borderColor: '#1e293b' } : { fontWeight: 600 }}
+                  onClick={() => setPayrollConfiguredOnly(prev => !prev)}
                 >
-                  {desktimeSalaryMode ? '✓ Salary According to DeskTime' : '⏱ Salary According to DeskTime'}
+                  {payrollConfiguredOnly ? '✓ Configured Salary Only' : 'Show Configured Salary Only'}
                 </button>
                 <button
                   type="button"
-                  className="greythr-blue-btn"
-                  disabled={processingPayroll}
-                  onClick={handleProcessPayroll}
+                  className={desktimeSalaryMode ? 'greythr-blue-btn' : 'dir-btn'}
+                  style={desktimeSalaryMode ? { background: '#0f766e', borderColor: '#0f766e' } : { fontWeight: 600 }}
+                  onClick={() => setDesktimeSalaryMode(prev => !prev)}
                 >
-                  {processingPayroll ? 'Processing...' : `⚡ Process Payroll (${payrollMonth})`}
+                  {desktimeSalaryMode ? '✓ DeskTime Mode On' : '⏱ Salary by DeskTime'}
                 </button>
               </div>
             </div>
 
             {statementData && (() => {
-              const filteredPayrollRows = statementData.rows.filter(
-                r => payrollCompanyFilter === 'All' || r.company === payrollCompanyFilter
-              );
+              const pq = payrollSearchFilter.trim().toLowerCase();
+              const filteredPayrollRows = statementData.rows
+                .filter(r => payrollCompanyFilter === 'All' || r.company === payrollCompanyFilter)
+                .filter(r => !payrollConfiguredOnly || Number(r.gross_pay || 0) > 0)
+                .filter(r => !pq || r.name.toLowerCase().includes(pq) || r.employee_id.toLowerCase().includes(pq))
+                .slice()
+                .sort((a, b) => {
+                  const aHas = Number(a.gross_pay || 0) > 0 ? 1 : 0;
+                  const bHas = Number(b.gross_pay || 0) > 0 ? 1 : 0;
+                  if (aHas !== bHas) return bHas - aHas;
+                  return a.name.localeCompare(b.name);
+                });
               return (
               <>
-                <div className="att-metrics-grid">
+                <div className="att-metrics-grid" style={{ marginBottom: '18px' }}>
                   <div className="metric-box">
                     <div className="metric-title">PAYROLL STATUS ({payrollMonth})</div>
                     <div className="metric-value" style={{ fontSize: '18px', color: statementData.isProcessed ? '#15803d' : '#b45309' }}>
@@ -3163,7 +3196,7 @@ function AdminPortal() {
                     </div>
                   </div>
                   <div className="metric-box">
-                    <div className="metric-title">EMPLOYEES INCLUDED</div>
+                    <div className="metric-title">EMPLOYEES SHOWN</div>
                     <div className="metric-value">{filteredPayrollRows.length}</div>
                   </div>
                   <div className="metric-box">
@@ -3180,55 +3213,59 @@ function AdminPortal() {
                   </div>
                 </div>
 
-                <div className="admin-card-box" style={{ overflowX: 'auto' }}>
-                  <table className="leave-data-table">
+                <div className="admin-card-box" style={{ overflowX: 'auto', padding: '4px 0' }}>
+                  <table className="leave-data-table" style={{ width: '100%' }}>
                     <thead>
                       <tr>
-                        <th>Employee</th>
-                        <th>Company</th>
-                        <th>Paid / Total Days</th>
-                        {desktimeSalaryMode && <th>DeskTime (Hrs Present / Total Hrs)</th>}
-                        <th>LOP</th>
-                        <th>Gross Pay</th>
-                        <th>PF</th>
-                        <th>TDS</th>
-                        <th>Net Pay Formula</th>
-                        <th>{desktimeSalaryMode ? 'DeskTime Net Pay' : 'Net Pay'}</th>
-                        <th>Status</th>
+                        <th style={{ whiteSpace: 'nowrap' }}>Employee</th>
+                        <th style={{ whiteSpace: 'nowrap' }}>Company</th>
+                        <th style={{ whiteSpace: 'nowrap', textAlign: 'center' }}>Paid Days</th>
+                        {desktimeSalaryMode && <th style={{ whiteSpace: 'nowrap', textAlign: 'center' }}>DeskTime (Hrs)</th>}
+                        <th style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>Gross Pay</th>
+                        <th style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>PF</th>
+                        <th style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>TDS</th>
+                        <th style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>{desktimeSalaryMode ? 'DeskTime Net Pay' : 'Net Pay'}</th>
+                        <th style={{ whiteSpace: 'nowrap', textAlign: 'center' }}>Status</th>
                       </tr>
                     </thead>
                     <tbody>
                       {filteredPayrollRows.map(r => (
                         <tr key={r.employee_id}>
-                          <td><strong>{r.name}</strong> <span style={{ color: '#64748b', fontSize: '11px' }}>#{r.employee_id}</span></td>
-                          <td>{r.company}</td>
-                          <td>{r.paid_days} / {r.total_days}</td>
+                          <td style={{ whiteSpace: 'nowrap' }}>
+                            <div style={{ fontWeight: 600, color: '#0f172a' }}>{r.name}</div>
+                            <div style={{ fontSize: '11px', color: '#64748b' }}>#{r.employee_id}</div>
+                          </td>
+                          <td style={{ whiteSpace: 'nowrap', color: '#334155' }}>{r.company}</td>
+                          <td style={{ whiteSpace: 'nowrap', textAlign: 'center' }}>
+                            <span>{r.paid_days} / {r.total_days}</span>
+                            {Number(r.lop_days || 0) > 0 && (
+                              <span style={{ marginLeft: '6px', fontSize: '10.5px', color: '#b91c1c', background: '#fee2e2', padding: '1px 6px', borderRadius: '999px' }}>
+                                LOP {r.lop_days}
+                              </span>
+                            )}
+                          </td>
                           {desktimeSalaryMode && (
-                            <td>
+                            <td style={{ whiteSpace: 'nowrap', textAlign: 'center' }}>
                               <span className="status-chip approved" style={{ fontFamily: 'monospace' }}>
                                 {r.desktime_hrs_label || `${r.desktime_present_hrs || 0}h / ${r.desktime_total_hrs || 0}h`}
                               </span>
                             </td>
                           )}
-                          <td>{r.lop_days}</td>
-                          <td>₹{r.gross_pay.toLocaleString('en-IN')}</td>
-                          <td>₹{r.pf_deduction.toLocaleString('en-IN')}</td>
-                          <td>₹{r.tds_pt.toLocaleString('en-IN')}</td>
-                          <td>
-                            {r.net_pay_formula ? (
-                              <code style={{ fontSize: '11px', background: '#eff6ff', color: '#1d4ed8', padding: '2px 6px', borderRadius: '4px' }}>
-                                {r.net_pay_formula}
-                              </code>
-                            ) : (
-                              <span style={{ fontSize: '11px', color: '#94a3b8' }}>Default</span>
-                            )}
+                          <td style={{ whiteSpace: 'nowrap', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+                            ₹{r.gross_pay.toLocaleString('en-IN')}
                           </td>
-                          <td>
-                            <strong style={{ color: desktimeSalaryMode ? '#0f766e' : undefined }}>
+                          <td style={{ whiteSpace: 'nowrap', textAlign: 'right', fontVariantNumeric: 'tabular-nums', color: '#475569' }}>
+                            ₹{r.pf_deduction.toLocaleString('en-IN')}
+                          </td>
+                          <td style={{ whiteSpace: 'nowrap', textAlign: 'right', fontVariantNumeric: 'tabular-nums', color: '#475569' }}>
+                            ₹{r.tds_pt.toLocaleString('en-IN')}
+                          </td>
+                          <td style={{ whiteSpace: 'nowrap', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+                            <strong style={{ color: desktimeSalaryMode ? '#0f766e' : '#0f172a', fontSize: '13.5px' }}>
                               ₹{(desktimeSalaryMode ? (r.desktime_net_pay ?? r.net_pay) : r.net_pay).toLocaleString('en-IN')}
                             </strong>
                           </td>
-                          <td>
+                          <td style={{ whiteSpace: 'nowrap', textAlign: 'center' }}>
                             <span className={`status-chip ${r.status === 'Processed' ? 'approved' : 'pending'}`}>
                               {r.status}
                             </span>
