@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 
 function Login() {
   const [mode, setMode] = useState('login'); // 'login' or 'signup'
-  const [employeeInput, setEmployeeInput] = useState('vasundhra.panwar@steadyrabbit.in');
+  const [employeeInput, setEmployeeInput] = useState('');
   const [password, setPassword] = useState('');
   const [signupForm, setSignupForm] = useState({
     name: '',
@@ -259,7 +259,7 @@ function Login() {
                       type="text"
                       value={employeeInput}
                       onChange={handleEmployeeInputChange}
-                      placeholder="e.g. SR-0047 or vasundhra.panwar@steadyrabbit.in"
+                      placeholder="e.g. SR-0047 or name@steadyrabbit.in"
                       required
                       className="greythr-input"
                       autoFocus
