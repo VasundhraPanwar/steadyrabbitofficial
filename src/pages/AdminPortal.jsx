@@ -1025,7 +1025,8 @@ function AdminPortal() {
             { id: 'welcome', label: 'Welcome', short: 'WL', section: null },
             { id: 'employee-overview', label: 'Overview', short: 'OV', section: null },
             { id: 'add-employee', label: 'Add Employee', short: 'AE', section: 'PEOPLE' },
-            { id: 'edit-employee', label: 'Mapping', short: 'MP', section: null },
+            { id: 'edit-employee', label: 'Vendor Management', short: 'VM', section: null },
+            { id: 'client-management', label: 'Client Management', short: 'CM', section: null },
             { id: 'leave-overview', label: 'Leave Granted', short: 'LG', section: null },
             { id: 'activity', label: 'Attendance', short: 'AT', section: null, badge: regularizationAlerts.length },
             { id: 'separation', label: 'Separation', short: 'SP', section: null },
@@ -1041,6 +1042,13 @@ function AdminPortal() {
                 title={item.label}
                 onClick={() => {
                   if (item.id !== 'salary-tracker') stopSalaryInspection();
+                  if (item.id === 'edit-employee') {
+                    setEditEmpForm({ ...initialEditEmpForm, vendorOrClientType: 'vendor', vcAction: 'select' });
+                    setEditEmpStep(1);
+                  } else if (item.id === 'client-management') {
+                    setEditEmpForm({ ...initialEditEmpForm, vendorOrClientType: 'client', vcAction: 'select' });
+                    setEditEmpStep(1);
+                  }
                   setActiveTab(item.id);
                 }}
               >
@@ -1113,11 +1121,17 @@ function AdminPortal() {
                         </div>
                         <span>Add Employee</span>
                       </div>
-                      <div className="fav-tile" onClick={() => setActiveTab('edit-employee')}>
+                      <div className="fav-tile" onClick={() => { setEditEmpForm({ ...initialEditEmpForm, vendorOrClientType: 'vendor', vcAction: 'select' }); setEditEmpStep(1); setActiveTab('edit-employee'); }}>
                         <div className="fav-icon-box blue">
                           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
                         </div>
-                        <span>Mapping</span>
+                        <span>Vendor Management</span>
+                      </div>
+                      <div className="fav-tile" onClick={() => { setEditEmpForm({ ...initialEditEmpForm, vendorOrClientType: 'client', vcAction: 'select' }); setEditEmpStep(1); setActiveTab('client-management'); }}>
+                        <div className="fav-icon-box blue">
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                        </div>
+                        <span>Client Management</span>
                       </div>
                       <div className="fav-tile" onClick={() => setActiveTab('employee-overview')}>
                         <div className="fav-icon-box blue">
@@ -1406,10 +1420,11 @@ function AdminPortal() {
         )}
 
         {/* ==================== 2B. EDIT EMPLOYEE (VENDOR / CLIENT & PAYMENT MODE) ==================== */}
-        {activeTab === 'edit-employee' && (() => {
-          const vcMode = editEmpForm.vendorOrClientType;
+        {(activeTab === 'edit-employee' || activeTab === 'client-management') && (() => {
+          const isClientTab = activeTab === 'client-management';
+          const vcMode = isClientTab ? 'client' : 'vendor';
           const vcAction = editEmpForm.vcAction || 'select';
-          const isClient = vcMode === 'client';
+          const isClient = isClientTab;
 
           const VENDOR_PRESETS = {
             Deltacubes: {
@@ -1554,53 +1569,22 @@ function AdminPortal() {
               <div className="admin-card-box">
                 <div className="ov-card-header" style={{ marginBottom: '16px' }}>
                   <div>
-                    <h3 className="wizard-step-title" style={{ margin: 0 }}>Mapping — Vendor / Client &amp; Payment Mode</h3>
+                    <h3 className="wizard-step-title" style={{ margin: 0 }}>
+                      {isClientTab ? 'Client Management — Client Details & Payment Mode' : 'Vendor Management — Vendor Details & Payment Mode'}
+                    </h3>
                     <p className="pane-desc" style={{ margin: '4px 0 0 0' }}>
-                      Click Add Vendor or Add Client to configure details and Payment Mode.
+                      {isClientTab ? 'Select or add a Client to configure details and Payment Mode.' : 'Select or add a Vendor to configure details and Payment Mode.'}
                     </p>
                   </div>
                   <div className="welcome-dashboard-switcher" style={{ margin: 0 }}>
                     <button type="button" className={`wd-pill ${editEmpStep === 1 ? 'active' : ''}`} onClick={() => setEditEmpStep(1)}>
-                      1. Vendor / Client Details
+                      {isClientTab ? '1. Client Details' : '1. Vendor Details'}
                     </button>
                     <button type="button" className={`wd-pill ${editEmpStep === 2 ? 'active' : ''}`} onClick={() => setEditEmpStep(2)}>
                       2. Payment Mode
                     </button>
                   </div>
                 </div>
-
-                {editEmpStep === 1 && (
-                  <div className="edit-field" style={{ marginBottom: '18px' }}>
-                    <label>Mapping Type</label>
-                    <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '4px' }}>
-                      <button
-                        type="button"
-                        className={vcMode === 'vendor' ? 'greythr-blue-btn' : 'dir-btn'}
-                        style={{ padding: '8px 16px', fontWeight: '600' }}
-                        onClick={() => setEditEmpForm(clearVcFields('vendor', 'select'))}
-                      >
-                        Add Vendor
-                      </button>
-                      <button
-                        type="button"
-                        className={vcMode === 'client' ? 'greythr-blue-btn' : 'dir-btn'}
-                        style={{ padding: '8px 16px', fontWeight: '600' }}
-                        onClick={() => setEditEmpForm(clearVcFields('client', 'select'))}
-                      >
-                        Add Client
-                      </button>
-                      {vcMode !== 'none' && (
-                        <button
-                          type="button"
-                          className="dir-btn"
-                          onClick={() => setEditEmpForm(clearVcFields('none', 'select'))}
-                        >
-                          Clear
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                )}
 
                 {editEmpStep === 1 && (vcMode === 'vendor' || vcMode === 'client') && (
                   <div className="position-fields-grid">
@@ -1740,7 +1724,7 @@ function AdminPortal() {
                         disabled={savingEditEmp || vcMode === 'none'}
                         onClick={handleSaveEditEmployee}
                       >
-                        {savingEditEmp ? 'Saving...' : '✓ Save Mapping'}
+                        {savingEditEmp ? 'Saving...' : (isClientTab ? '✓ Save Client' : '✓ Save Vendor')}
                       </button>
                     </>
                   ) : (
@@ -1750,7 +1734,7 @@ function AdminPortal() {
                       disabled={savingEditEmp || vcMode === 'none'}
                       onClick={handleSaveEditEmployee}
                     >
-                      {savingEditEmp ? 'Saving...' : '✓ Save Mapping'}
+                      {savingEditEmp ? 'Saving...' : (isClientTab ? '✓ Save Client' : '✓ Save Vendor')}
                     </button>
                   )}
 
