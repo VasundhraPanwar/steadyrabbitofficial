@@ -419,14 +419,25 @@ class DatabaseStore {
   }
 
   // Employees
+  _emailVariants(email) {
+    const low = String(email || '').trim().toLowerCase();
+    if (!low.includes('@')) return [low];
+    const [local, domain] = low.split('@');
+    if (domain === 'steadyrabbit.in' || domain === 'steady-rabbit.com') {
+      return [`${local}@steadyrabbit.in`, `${local}@steady-rabbit.com`];
+    }
+    return [low];
+  }
+
   findEmployee(query) {
     if (!query) return null;
     const clean = query.trim().toUpperCase().replace(/^#/, '');
     const cleanEmail = query.trim().toLowerCase();
+    const queryEmails = this._emailVariants(cleanEmail);
     return this.data.employees.find(e => 
       e.employee_id.toUpperCase() === clean || 
-      e.email.toLowerCase() === cleanEmail ||
-      e.name.toLowerCase() === cleanEmail
+      queryEmails.includes((e.email || '').toLowerCase()) ||
+      (e.name || '').toLowerCase() === cleanEmail
     ) || null;
   }
 
@@ -444,11 +455,12 @@ class DatabaseStore {
   registerEmployee({ employeeId, name, email, hashedPassword }) {
     const cleanId = employeeId ? employeeId.trim().toUpperCase().replace(/^#/, '') : '';
     const cleanEmail = email ? email.trim().toLowerCase() : '';
+    const emailOpts = cleanEmail ? this._emailVariants(cleanEmail) : [];
 
     // Check if employee already exists by ID or email
     const existing = this.data.employees.find(e =>
       (cleanId && e.employee_id.toUpperCase() === cleanId) ||
-      (cleanEmail && e.email.toLowerCase() === cleanEmail)
+      (emailOpts.length > 0 && emailOpts.includes((e.email || '').toLowerCase()))
     );
 
     if (existing) {
