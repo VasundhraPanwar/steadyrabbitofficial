@@ -1756,6 +1756,13 @@ class DatabaseStore {
       company,
       worker_type: workerType,
       mapped_partner: mappedPartner,
+      ...(workerType === 'Vendor' ? {
+        billable_status: payload.billableStatus || 'Billable',
+        employment_type: payload.employmentType || 'FTE',
+        mapped_client_name: payload.mappedClientName || '',
+        client_rate_inr: Number(payload.clientRateInr) || 0,
+        billing_frequency: payload.billingFrequency || '-'
+      } : {}),
       attendance_scheme: payload.attendanceScheme || '10:00 AM to 07:00 PM (GEN1)',
       division: payload.division || '',
       cost_center: payload.costCenter || '',

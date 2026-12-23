@@ -81,6 +81,11 @@ function AdminPortal() {
     msmeNumber: '',
     cinNumber: '',
     vendorBank: '',
+    billableStatus: 'Billable',
+    employmentType: 'FTE',
+    mappedClientName: '',
+    clientRateInr: '0',
+    billingFrequency: '-',
 
     // Step 3: Statutory Info
     statutoryPanNumber: '',
@@ -496,6 +501,13 @@ function AdminPortal() {
           company: empForm.company || 'Steady Rabbit',
           workerType: empForm.workerType || 'Employee',
           mappedPartner: empForm.mappedPartner || '',
+          ...(empForm.workerType === 'Vendor' ? {
+            billableStatus: empForm.billableStatus || 'Billable',
+            employmentType: empForm.employmentType || 'FTE',
+            mappedClientName: empForm.mappedClientName || '',
+            clientRateInr: empForm.clientRateInr ?? '0',
+            billingFrequency: empForm.billingFrequency || '-'
+          } : {}),
           name: empForm.name.trim(),
           email: empForm.email.trim(),
           sendBgv
@@ -1272,6 +1284,69 @@ function AdminPortal() {
                   </div>
                 )}
 
+                {empForm.workerType === 'Vendor' && (
+                  <>
+                    <div className="edit-field">
+                      <label>Billable / Non Billable</label>
+                      <select
+                        value={empForm.billableStatus || 'Billable'}
+                        onChange={(e) => setEmpForm({ ...empForm, billableStatus: e.target.value })}
+                      >
+                        <option value="Billable">Billable</option>
+                        <option value="Non Billable">Non Billable</option>
+                      </select>
+                    </div>
+                    <div className="edit-field">
+                      <label>Type of Employment</label>
+                      <select
+                        value={empForm.employmentType || 'FTE'}
+                        onChange={(e) => setEmpForm({ ...empForm, employmentType: e.target.value })}
+                      >
+                        <option value="FTE">FTE</option>
+                        <option value="C2C">C2C</option>
+                        <option value="Contract">Contract</option>
+                        <option value="Consultant">Consultant</option>
+                      </select>
+                    </div>
+                    <div className="edit-field">
+                      <label>Client Name</label>
+                      <input
+                        type="text"
+                        list="add-emp-client-options"
+                        placeholder="e.g. Smartshift, Crateful, Stake MFG, Inhouse"
+                        value={empForm.mappedClientName || ''}
+                        onChange={(e) => setEmpForm({ ...empForm, mappedClientName: e.target.value })}
+                      />
+                      <datalist id="add-emp-client-options">
+                        {Array.from(new Set(['Inhouse', 'Smartshift', 'Martshift', 'Syrencloud', 'Crateful', 'Stake MFG', ...Object.keys(savedMappings.clients || {})])).map(c => (
+                          <option key={c} value={c} />
+                        ))}
+                      </datalist>
+                    </div>
+                    <div className="edit-field">
+                      <label>Client Rates - INR</label>
+                      <input
+                        type="number"
+                        placeholder="0"
+                        value={empForm.clientRateInr ?? '0'}
+                        onChange={(e) => setEmpForm({ ...empForm, clientRateInr: e.target.value })}
+                      />
+                    </div>
+                    <div className="edit-field">
+                      <label>Hourly / Monthly / Day</label>
+                      <select
+                        value={empForm.billingFrequency || '-'}
+                        onChange={(e) => setEmpForm({ ...empForm, billingFrequency: e.target.value })}
+                      >
+                        <option value="-">-</option>
+                        <option value="H">H (Hourly)</option>
+                        <option value="M">M (Monthly)</option>
+                        <option value="D">D (Day)</option>
+                      </select>
+                    </div>
+                  </>
+                )}
+
                 <div className="edit-field">
                   <label>Full Name <span className="req">*</span></label>
                   <input
@@ -1650,72 +1725,6 @@ function AdminPortal() {
                         />
                       </div>
                     ))}
-
-                    {!isClient && (
-                      <>
-                        <div className="pos-field">
-                          <label>Billable / Non Billable</label>
-                          <select
-                            className="reg-select"
-                            value={editEmpForm.billableStatus || 'Billable'}
-                            onChange={(e) => setEditEmpForm({ ...editEmpForm, billableStatus: e.target.value })}
-                          >
-                            <option value="Billable">Billable</option>
-                            <option value="Non Billable">Non Billable</option>
-                          </select>
-                        </div>
-                        <div className="pos-field">
-                          <label>Type of Employment</label>
-                          <select
-                            className="reg-select"
-                            value={editEmpForm.employmentType || 'FTE'}
-                            onChange={(e) => setEditEmpForm({ ...editEmpForm, employmentType: e.target.value })}
-                          >
-                            <option value="FTE">FTE</option>
-                            <option value="C2C">C2C</option>
-                            <option value="Contract">Contract</option>
-                            <option value="Consultant">Consultant</option>
-                          </select>
-                        </div>
-                        <div className="pos-field">
-                          <label>Client Name</label>
-                          <input
-                            type="text"
-                            list="vendor-client-options"
-                            placeholder="e.g. Smartshift, Crateful, Stake MFG, Inhouse"
-                            value={editEmpForm.mappedClientName || ''}
-                            onChange={(e) => setEditEmpForm({ ...editEmpForm, mappedClientName: e.target.value })}
-                          />
-                          <datalist id="vendor-client-options">
-                            {Array.from(new Set(['Inhouse', 'Smartshift', 'Martshift', 'Syrencloud', 'Crateful', 'Stake MFG', ...Object.keys(savedMappings.clients || {})])).map(c => (
-                              <option key={c} value={c} />
-                            ))}
-                          </datalist>
-                        </div>
-                        <div className="pos-field">
-                          <label>Client Rates - INR</label>
-                          <input
-                            type="number"
-                            placeholder="0"
-                            value={editEmpForm.clientRateInr ?? '0'}
-                            onChange={(e) => setEditEmpForm({ ...editEmpForm, clientRateInr: e.target.value })}
-                          />
-                        </div>
-                        <div className="pos-field">
-                          <label>Hourly / Monthly / Day</label>
-                          <select
-                            className="reg-select"
-                            value={editEmpForm.billingFrequency || '-'}
-                            onChange={(e) => setEditEmpForm({ ...editEmpForm, billingFrequency: e.target.value })}
-                          >
-                            <option value="-">-</option>
-                            <option value="H">H (Hourly)</option>
-                            <option value="M">M (Monthly)</option>
-                            <option value="D">D (Day)</option>
-                          </select>
-                        </div>
-                      </>
-                    )}
                   </div>
                 )}
 
@@ -3145,7 +3154,7 @@ function AdminPortal() {
                 <div>
                   <h2 style={{ margin: 0 }}>Process Payroll</h2>
                   <div style={{ fontSize: '12px', color: '#64748b', marginTop: '2px' }}>
-                    Review monthly salaries, apply DeskTime attendance, and generate employee payslips.
+                    Review monthly salaries as configured in Update Payroll and generate employee payslips.
                   </div>
                 </div>
                 <span className="status-chip pending" style={{ marginLeft: '10px' }}>● Audit Tracker Active</span>
@@ -3217,14 +3226,6 @@ function AdminPortal() {
                 >
                   {payrollConfiguredOnly ? '✓ Configured Salary Only' : 'Show Configured Salary Only'}
                 </button>
-                <button
-                  type="button"
-                  className={desktimeSalaryMode ? 'greythr-blue-btn' : 'dir-btn'}
-                  style={desktimeSalaryMode ? { background: '#0f766e', borderColor: '#0f766e' } : { fontWeight: 600 }}
-                  onClick={() => setDesktimeSalaryMode(prev => !prev)}
-                >
-                  {desktimeSalaryMode ? '✓ DeskTime Mode On' : '⏱ Salary by DeskTime'}
-                </button>
               </div>
             </div>
 
@@ -3261,9 +3262,9 @@ function AdminPortal() {
                     </div>
                   </div>
                   <div className="metric-box">
-                    <div className="metric-title">{desktimeSalaryMode ? 'TOTAL DESKTIME NET PAYOUT' : 'TOTAL NET PAYOUT'}</div>
-                    <div className="metric-value" style={{ fontSize: '20px', color: desktimeSalaryMode ? '#0f766e' : '#2563eb' }}>
-                      ₹{filteredPayrollRows.reduce((s, r) => s + (desktimeSalaryMode ? (r.desktime_net_pay ?? r.net_pay) : r.net_pay), 0).toLocaleString('en-IN')}
+                    <div className="metric-title">TOTAL NET PAYOUT</div>
+                    <div className="metric-value" style={{ fontSize: '20px', color: '#2563eb' }}>
+                      ₹{filteredPayrollRows.reduce((s, r) => s + r.net_pay, 0).toLocaleString('en-IN')}
                     </div>
                   </div>
                 </div>
@@ -3275,11 +3276,10 @@ function AdminPortal() {
                         <th style={{ whiteSpace: 'nowrap' }}>Employee</th>
                         <th style={{ whiteSpace: 'nowrap' }}>Company</th>
                         <th style={{ whiteSpace: 'nowrap', textAlign: 'center' }}>Paid Days</th>
-                        {desktimeSalaryMode && <th style={{ whiteSpace: 'nowrap', textAlign: 'center' }}>DeskTime (Hrs)</th>}
                         <th style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>Gross Pay</th>
                         <th style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>PF</th>
                         <th style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>TDS</th>
-                        <th style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>{desktimeSalaryMode ? 'DeskTime Net Pay' : 'Net Pay'}</th>
+                        <th style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>Net Pay</th>
                         <th style={{ whiteSpace: 'nowrap', textAlign: 'center' }}>Status</th>
                       </tr>
                     </thead>
@@ -3299,13 +3299,6 @@ function AdminPortal() {
                               </span>
                             )}
                           </td>
-                          {desktimeSalaryMode && (
-                            <td style={{ whiteSpace: 'nowrap', textAlign: 'center' }}>
-                              <span className="status-chip approved" style={{ fontFamily: 'monospace' }}>
-                                {r.desktime_hrs_label || `${r.desktime_present_hrs || 0}h / ${r.desktime_total_hrs || 0}h`}
-                              </span>
-                            </td>
-                          )}
                           <td style={{ whiteSpace: 'nowrap', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
                             ₹{r.gross_pay.toLocaleString('en-IN')}
                           </td>
@@ -3316,8 +3309,8 @@ function AdminPortal() {
                             ₹{r.tds_pt.toLocaleString('en-IN')}
                           </td>
                           <td style={{ whiteSpace: 'nowrap', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
-                            <strong style={{ color: desktimeSalaryMode ? '#0f766e' : '#0f172a', fontSize: '13.5px' }}>
-                              ₹{(desktimeSalaryMode ? (r.desktime_net_pay ?? r.net_pay) : r.net_pay).toLocaleString('en-IN')}
+                            <strong style={{ color: '#0f172a', fontSize: '13.5px' }}>
+                              ₹{r.net_pay.toLocaleString('en-IN')}
                             </strong>
                           </td>
                           <td style={{ whiteSpace: 'nowrap', textAlign: 'center' }}>
@@ -3548,14 +3541,6 @@ function AdminPortal() {
                   className="greythr-date-input"
                   style={{ width: '155px' }}
                 />
-                <button
-                  type="button"
-                  className={desktimeSalaryMode ? 'greythr-blue-btn' : 'dir-btn'}
-                  style={desktimeSalaryMode ? { background: '#0f766e', borderColor: '#0f766e' } : { fontWeight: '600' }}
-                  onClick={() => setDesktimeSalaryMode(prev => !prev)}
-                >
-                  {desktimeSalaryMode ? '✓ Salary According to DeskTime' : '⏱ Salary According to DeskTime'}
-                </button>
                 <button type="button" className="greythr-blue-btn" onClick={handleDownloadStatementCsv}>
                   ⬇ Download CSV Register
                 </button>
@@ -3586,14 +3571,13 @@ function AdminPortal() {
                         <th>Name</th>
                         <th>Department</th>
                         <th>Paid Days</th>
-                        {desktimeSalaryMode && <th>DeskTime (Hrs Present / Total Hrs)</th>}
                         <th>Basic</th>
                         <th>HRA</th>
                         <th>Special</th>
                         <th>Gross</th>
                         <th>PF</th>
                         <th>TDS</th>
-                        <th>{desktimeSalaryMode ? 'DeskTime Net Pay' : 'Net Pay'}</th>
+                        <th>Net Pay</th>
                         <th>Status</th>
                       </tr>
                     </thead>
@@ -3604,13 +3588,6 @@ function AdminPortal() {
                           <td>{r.name}</td>
                           <td>{r.department}</td>
                           <td>{r.paid_days}</td>
-                          {desktimeSalaryMode && (
-                            <td>
-                              <span className="status-chip approved" style={{ fontFamily: 'monospace' }}>
-                                {r.desktime_hrs_label || `${r.desktime_present_hrs || 0}h / ${r.desktime_total_hrs || 0}h`}
-                              </span>
-                            </td>
-                          )}
                           <td>₹{r.basic.toLocaleString('en-IN')}</td>
                           <td>₹{r.hra.toLocaleString('en-IN')}</td>
                           <td>₹{r.special_allowance.toLocaleString('en-IN')}</td>
@@ -3618,9 +3595,7 @@ function AdminPortal() {
                           <td>₹{r.pf_deduction.toLocaleString('en-IN')}</td>
                           <td>₹{r.tds_pt.toLocaleString('en-IN')}</td>
                           <td>
-                            <strong style={{ color: desktimeSalaryMode ? '#0f766e' : undefined }}>
-                              ₹{(desktimeSalaryMode ? (r.desktime_net_pay ?? r.net_pay) : r.net_pay).toLocaleString('en-IN')}
-                            </strong>
+                            <strong>₹{r.net_pay.toLocaleString('en-IN')}</strong>
                           </td>
                           <td><span className={`status-chip ${r.status === 'Processed' ? 'approved' : 'pending'}`}>{r.status}</span></td>
                         </tr>
