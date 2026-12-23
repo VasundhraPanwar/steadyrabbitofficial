@@ -2756,7 +2756,13 @@ class DatabaseStore {
 
   _buildMonthStatementRows(monthStr, markProcessed = false, adminId = null) {
     const [yr, mo] = monthStr.split('-').map(Number);
-    const daysInMonth = new Date(yr, mo, 0).getDate() || 30;
+    const calendarDaysInMonth = new Date(yr, mo, 0).getDate() || 30;
+    let daysInMonth = 0;
+    for (let d = 1; d <= calendarDaysInMonth; d++) {
+      const dow = new Date(yr, mo - 1, d).getDay();
+      if (dow !== 0 && dow !== 6) daysInMonth++;
+    }
+    if (!daysInMonth) daysInMonth = 22;
     const totalExpectedHrs = this._getMonthWorkingDaysCount(monthStr) * 9;
 
     return this.data.employees
@@ -2959,9 +2965,9 @@ class DatabaseStore {
     const processedStatements = Object.keys(this.data.payroll_runs || {})
       .sort((a, b) => b.localeCompare(a))
       .map(mo => {
-        const run = this.data.payroll_runs[mo];
-        const row = run?.rows?.find(r => r.employee_id === employeeId);
-        return row ? { ...row, processed_at: run.processed_at } : null;
+        const stmt = this.getSalaryStatementForMonth(mo);
+        const row = stmt?.rows?.find(r => r.employee_id === employeeId);
+        return row ? { ...row, processed_at: stmt.processedAt } : null;
       })
       .filter(Boolean);
 

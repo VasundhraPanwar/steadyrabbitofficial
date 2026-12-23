@@ -257,7 +257,7 @@ function Dashboard() {
   const liveStruct = payrollSummary?.structure;
   const payslipDisplay = {
     month: latestPayslip?.month_year || liveRow?.month || 'Dec 2026',
-    paidDays: latestPayslip?.paid_days || liveRow?.paid_days || 31,
+    paidDays: liveRow?.paid_days || latestPayslip?.paid_days || 22,
     grossPay: latestPayslip?.gross_pay || (liveRow ? `₹ ${Number(liveRow.gross_pay).toLocaleString('en-IN')}` : liveStruct ? `₹ ${Number(liveStruct.gross_pay).toLocaleString('en-IN')}` : '--'),
     deduction: latestPayslip?.deduction || (liveRow ? `₹ ${Number(liveRow.total_deduction).toLocaleString('en-IN')}` : liveStruct ? `₹ ${Number(liveStruct.total_deduction).toLocaleString('en-IN')}` : '--'),
     netPay: latestPayslip?.net_pay || (liveRow ? `₹ ${Number(liveRow.net_pay).toLocaleString('en-IN')}` : liveStruct ? `₹ ${Number(liveStruct.net_pay).toLocaleString('en-IN')}` : '--')
