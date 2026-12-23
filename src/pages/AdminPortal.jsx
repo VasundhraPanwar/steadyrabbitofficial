@@ -3731,20 +3731,16 @@ function AdminPortal() {
                       </div>
                       <div className="edit-field">
                         <label>Calculation Criteria <span className="req">*</span></label>
-                        <input
-                          type="text"
-                          list="vendor-calc-criteria-list"
-                          placeholder="e.g. Monthly, Hourly, Daily, Fixed"
+                        <select
                           value={payrollForm.calculation_criteria ?? 'Monthly'}
                           onChange={e => setPayrollForm({ ...payrollForm, calculation_criteria: e.target.value })}
                           required
-                        />
-                        <datalist id="vendor-calc-criteria-list">
-                          <option value="Monthly" />
-                          <option value="Hourly" />
-                          <option value="Daily" />
-                          <option value="Fixed" />
-                        </datalist>
+                        >
+                          <option value="Monthly">Monthly</option>
+                          <option value="Hourly">Hourly</option>
+                          <option value="Daily">Daily</option>
+                          <option value="Fixed">Fixed</option>
+                        </select>
                       </div>
                     </>
                   ) : (
@@ -3849,47 +3845,86 @@ function AdminPortal() {
                 <div style={{ padding: '24px 16px', textAlign: 'center', color: '#64748b', fontSize: '13.5px' }}>
                   No employee found matching &quot;{payrollSearch}&quot;.
                 </div>
-              ) : (
-              <table className="leave-data-table">
-                <thead>
-                  <tr>
-                    <th>Employee</th>
-                    <th>CTC</th>
-                    <th>Basic Salary</th>
-                    <th>House Rent Allowance (HRA)</th>
-                    <th>Conveyance Allowance</th>
-                    <th>Leave Travel Allowance (LTA)</th>
-                    <th>Medical Allowance / Insurance</th>
-                    <th>Special Allowance</th>
-                    <th>PF</th>
-                    <th>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {matchedPayrollEmployees.map(emp => (
-                    <tr key={emp.employee_id}>
-                      <td>
-                        <strong>{emp.name}</strong>
-                        <div style={{ fontSize: '11px', color: '#64748b' }}>#{emp.employee_id} · {emp.designation}</div>
-                      </td>
-                      <td>₹{Number(emp.monthly_ctc || 0).toLocaleString('en-IN')}</td>
-                      <td>₹{Number(emp.basic || 0).toLocaleString('en-IN')}</td>
-                      <td>₹{Number(emp.hra || 0).toLocaleString('en-IN')}</td>
-                      <td>₹{Number(emp.conveyance_allowance || 0).toLocaleString('en-IN')}</td>
-                      <td>₹{Number(emp.lta || 0).toLocaleString('en-IN')}</td>
-                      <td>₹{Number(emp.medical_allowance || 0).toLocaleString('en-IN')}</td>
-                      <td>₹{Number(emp.special_allowance || 0).toLocaleString('en-IN')}</td>
-                      <td>₹{Number(emp.pf_deduction || 0).toLocaleString('en-IN')}</td>
-                      <td>
-                        <button type="button" className="btn-mini-approve" onClick={() => openEditPayroll(emp)}>
-                          Edit Salary
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              )}
+              ) : (() => {
+                const vendorMatches = matchedPayrollEmployees.filter(e => e.worker_type === 'Vendor');
+                const regularMatches = matchedPayrollEmployees.filter(e => e.worker_type !== 'Vendor');
+                return (
+                  <>
+                    {vendorMatches.length > 0 && (
+                      <table className="leave-data-table" style={{ marginBottom: regularMatches.length > 0 ? '18px' : 0 }}>
+                        <thead>
+                          <tr>
+                            <th>Employee</th>
+                            <th>Monthly Cost</th>
+                            <th>GST %</th>
+                            <th>Calculation Criteria</th>
+                            <th>Action</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {vendorMatches.map(emp => (
+                            <tr key={emp.employee_id}>
+                              <td>
+                                <strong>{emp.name}</strong>
+                                <div style={{ fontSize: '11px', color: '#64748b' }}>#{emp.employee_id} · {emp.designation}</div>
+                              </td>
+                              <td>₹{Number(emp.monthly_cost ?? emp.monthly_ctc ?? 0).toLocaleString('en-IN')}</td>
+                              <td>{Number(emp.gst_pct ?? 18)}%</td>
+                              <td>{emp.calculation_criteria || 'Monthly'}</td>
+                              <td>
+                                <button type="button" className="btn-mini-approve" onClick={() => openEditPayroll(emp)}>
+                                  Edit Salary
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    )}
+                    {regularMatches.length > 0 && (
+                      <table className="leave-data-table">
+                        <thead>
+                          <tr>
+                            <th>Employee</th>
+                            <th>CTC</th>
+                            <th>Basic Salary</th>
+                            <th>House Rent Allowance (HRA)</th>
+                            <th>Conveyance Allowance</th>
+                            <th>Leave Travel Allowance (LTA)</th>
+                            <th>Medical Allowance / Insurance</th>
+                            <th>Special Allowance</th>
+                            <th>PF</th>
+                            <th>Action</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {regularMatches.map(emp => (
+                            <tr key={emp.employee_id}>
+                              <td>
+                                <strong>{emp.name}</strong>
+                                <div style={{ fontSize: '11px', color: '#64748b' }}>#{emp.employee_id} · {emp.designation}</div>
+                              </td>
+                              <td>₹{Number(emp.monthly_ctc || 0).toLocaleString('en-IN')}</td>
+                              <td>₹{Number(emp.basic || 0).toLocaleString('en-IN')}</td>
+                              <td>₹{Number(emp.hra || 0).toLocaleString('en-IN')}</td>
+                              <td>₹{Number(emp.conveyance_allowance || 0).toLocaleString('en-IN')}</td>
+                              <td>₹{Number(emp.lta || 0).toLocaleString('en-IN')}</td>
+                              <td>₹{Number(emp.medical_allowance || 0).toLocaleString('en-IN')}</td>
+                              <td>₹{Number(emp.special_allowance || 0).toLocaleString('en-IN')}</td>
+                              <td>₹{Number(emp.pf_deduction || 0).toLocaleString('en-IN')}</td>
+                              <td>
+                                <button type="button" className="btn-mini-approve" onClick={() => openEditPayroll(emp)}>
+                                  Edit Salary
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    )}
+                  </>
+                );
+              })()}
             </div>
           </div>
           );
