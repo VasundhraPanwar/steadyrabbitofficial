@@ -706,6 +706,12 @@ app.post('/api/admin/mappings', authenticate, (req, res) => {
   res.json(result);
 });
 
+app.put('/api/admin/employees/:id/mapping', authenticate, (req, res) => {
+  const result = db.updateEmployeeBillingMapping(req.params.id, req.body || {}, req.user.employeeId);
+  if (result.error) return res.status(400).json({ error: result.error });
+  res.json(result);
+});
+
 app.put('/api/admin/employees/:id/edit', authenticate, (req, res) => {
   const result = db.adminEditEmployeeDetails(req.params.id, req.body, req.user.employeeId);
   if (result.error) return res.status(400).json({ error: result.error });

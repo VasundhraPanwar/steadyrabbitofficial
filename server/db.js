@@ -559,6 +559,9 @@ class DatabaseStore {
       bgv_submitted_at: emp.bgv_submitted_at || null,
       bgv_data: emp.bgv_data || null,
       onboarding_details: emp.onboarding_details || null,
+      worker_type: emp.worker_type || 'Employee',
+      mapped_partner: emp.mapped_partner || '',
+      billing_mapping: emp.billing_mapping || null,
       isAdmin: this.isAdmin(emp.employee_id)
     };
   }
@@ -1691,6 +1694,33 @@ class DatabaseStore {
     return { success: true, name, type, mappings: this.data.mappings };
   }
 
+  updateEmployeeBillingMapping(employeeId, payload, adminId) {
+    if (!this.isAdmin(adminId)) return { error: 'Admin access required.' };
+    const emp = this.data.employees.find(e => e.employee_id === employeeId);
+    if (!emp) return { error: 'Employee not found.' };
+
+    const billableStatus = payload.billable_status === 'Billable' ? 'Billable' : 'Non Billable';
+    emp.billing_mapping = {
+      billable_status: billableStatus,
+      client_name: billableStatus === 'Billable' ? String(payload.client_name || '').trim() : '',
+      client_rate: billableStatus === 'Billable' ? (Number(payload.client_rate) || 0) : 0,
+      vendor_name: billableStatus === 'Billable' ? String(payload.vendor_name || emp.mapped_partner || '').trim() : '',
+      vendor_rate: billableStatus === 'Billable' ? (Number(payload.vendor_rate) || 0) : 0,
+      rate_frequency: billableStatus === 'Billable' ? String(payload.rate_frequency || 'Monthly') : '',
+      updated_by: adminId,
+      updated_at: new Date().toISOString()
+    };
+
+    if (billableStatus === 'Non Billable' && payload.payroll) {
+      const pRes = this.updateEmployeePayrollData(employeeId, payload.payroll, adminId);
+      if (pRes.error) return pRes;
+    } else {
+      this.save();
+    }
+
+    return { success: true, employee: this.sanitizeEmployee(emp) };
+  }
+
   getNextEmployeeCode(company = 'Steady Rabbit', workerType = 'Employee') {
     const prefix = company === 'Torno Solution' ? 'TN-' : 'SR-';
     let maxNum = 0;
@@ -1756,13 +1786,6 @@ class DatabaseStore {
       company,
       worker_type: workerType,
       mapped_partner: mappedPartner,
-      ...(workerType === 'Vendor' ? {
-        billable_status: payload.billableStatus || 'Billable',
-        employment_type: payload.employmentType || 'FTE',
-        mapped_client_name: payload.mappedClientName || '',
-        client_rate_inr: Number(payload.clientRateInr) || 0,
-        billing_frequency: payload.billingFrequency || '-'
-      } : {}),
       attendance_scheme: payload.attendanceScheme || '10:00 AM to 07:00 PM (GEN1)',
       division: payload.division || '',
       cost_center: payload.costCenter || '',

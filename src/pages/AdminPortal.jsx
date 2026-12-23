@@ -81,11 +81,6 @@ function AdminPortal() {
     msmeNumber: '',
     cinNumber: '',
     vendorBank: '',
-    billableStatus: 'Billable',
-    employmentType: 'FTE',
-    mappedClientName: '',
-    clientRateInr: '0',
-    billingFrequency: '-',
 
     // Step 3: Statutory Info
     statutoryPanNumber: '',
@@ -201,6 +196,32 @@ function AdminPortal() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [payrollConfiguredOnly, setPayrollConfiguredOnly] = useState(false);
   const [payrollSearchFilter, setPayrollSearchFilter] = useState('');
+
+  // ================= EMPLOYEE MAPPING (BILLABLE / NON BILLABLE) STATE =================
+  const [empMappingSearch, setEmpMappingSearch] = useState('');
+  const [selectedMappingEmp, setSelectedMappingEmp] = useState(null);
+  const [empMappingForm, setEmpMappingForm] = useState({
+    billable_status: 'Non Billable',
+    client_name: '',
+    client_rate: '0',
+    vendor_name: '',
+    vendor_rate: '0',
+    rate_frequency: 'Monthly',
+    yearly_ctc: '0',
+    yearly_basic: '0',
+    yearly_hra: '0',
+    yearly_conveyance: '0',
+    yearly_lta: '0',
+    yearly_medical: '0',
+    yearly_special: '0',
+    yearly_pf: '0',
+    yearly_tds: '0',
+    bank_name: '',
+    account_holder_name: '',
+    account_number: '',
+    ifsc_code: ''
+  });
+  const [savingEmpMapping, setSavingEmpMapping] = useState(false);
   const [bgvList, setBgvList] = useState([]);
   const [selectedBgvEmp, setSelectedBgvEmp] = useState(null);
   const [sendBgv, setSendBgv] = useState(false);
@@ -501,13 +522,6 @@ function AdminPortal() {
           company: empForm.company || 'Steady Rabbit',
           workerType: empForm.workerType || 'Employee',
           mappedPartner: empForm.mappedPartner || '',
-          ...(empForm.workerType === 'Vendor' ? {
-            billableStatus: empForm.billableStatus || 'Billable',
-            employmentType: empForm.employmentType || 'FTE',
-            mappedClientName: empForm.mappedClientName || '',
-            clientRateInr: empForm.clientRateInr ?? '0',
-            billingFrequency: empForm.billingFrequency || '-'
-          } : {}),
           name: empForm.name.trim(),
           email: empForm.email.trim(),
           sendBgv
@@ -704,6 +718,101 @@ function AdminPortal() {
       });
       fetchActivity(activityDate, activityMonth);
       fetchAllAdminData();
+    }
+  };
+
+  // ================= EMPLOYEE MAPPING HANDLERS =================
+  const openEmpMapping = (emp, overrideStatus) => {
+    const payProf = payrollEmployees.find(p => p.employee_id === emp.employee_id) || {};
+    const bm = emp.billing_mapping || {};
+    const status = overrideStatus || bm.billable_status || (emp.worker_type === 'Vendor' ? 'Billable' : 'Non Billable');
+    setSelectedMappingEmp(emp);
+    setEmpMappingForm({
+      billable_status: status,
+      client_name: bm.client_name || '',
+      client_rate: String(bm.client_rate ?? 0),
+      vendor_name: bm.vendor_name || emp.mapped_partner || '',
+      vendor_rate: String(bm.vendor_rate ?? 0),
+      rate_frequency: bm.rate_frequency || 'Monthly',
+      yearly_ctc: String(payProf.yearly_ctc ?? Math.round((payProf.monthly_ctc || 0) * 12)),
+      yearly_basic: String(payProf.yearly_basic ?? Math.round((payProf.basic || 0) * 12)),
+      yearly_hra: String(payProf.yearly_hra ?? Math.round((payProf.hra || 0) * 12)),
+      yearly_conveyance: String(payProf.yearly_conveyance ?? Math.round((payProf.conveyance_allowance || 0) * 12)),
+      yearly_lta: String(payProf.yearly_lta ?? Math.round((payProf.lta || 0) * 12)),
+      yearly_medical: String(payProf.yearly_medical ?? Math.round((payProf.medical_allowance || 0) * 12)),
+      yearly_special: String(payProf.yearly_special ?? Math.round((payProf.special_allowance || 0) * 12)),
+      yearly_pf: String(payProf.yearly_pf ?? Math.round((payProf.pf_deduction || 0) * 12)),
+      yearly_tds: String(payProf.yearly_tds ?? Math.round((payProf.tds_pt || 0) * 12)),
+      bank_name: payProf.bank_name || '',
+      account_holder_name: payProf.account_holder_name || emp.name || '',
+      account_number: payProf.account_number || '',
+      ifsc_code: payProf.ifsc_code || ''
+    });
+  };
+
+  const handleSaveEmpMapping = async (e) => {
+    e.preventDefault();
+    if (!selectedMappingEmp) return;
+    setSavingEmpMapping(true);
+    setBannerMsg({ type: '', text: '' });
+    try {
+      const toMonthly = (v) => Math.round((Number(v) || 0) / 12);
+      const body = {
+        billable_status: empMappingForm.billable_status,
+        client_name: empMappingForm.client_name,
+        client_rate: Number(empMappingForm.client_rate) || 0,
+        vendor_name: empMappingForm.vendor_name || selectedMappingEmp.mapped_partner || '',
+        vendor_rate: Number(empMappingForm.vendor_rate) || 0,
+        rate_frequency: empMappingForm.rate_frequency || 'Monthly'
+      };
+      if (empMappingForm.billable_status === 'Non Billable') {
+        body.payroll = {
+          yearly_ctc: Number(empMappingForm.yearly_ctc) || 0,
+          yearly_basic: Number(empMappingForm.yearly_basic) || 0,
+          yearly_hra: Number(empMappingForm.yearly_hra) || 0,
+          yearly_conveyance: Number(empMappingForm.yearly_conveyance) || 0,
+          yearly_lta: Number(empMappingForm.yearly_lta) || 0,
+          yearly_medical: Number(empMappingForm.yearly_medical) || 0,
+          yearly_special: Number(empMappingForm.yearly_special) || 0,
+          yearly_pf: Number(empMappingForm.yearly_pf) || 0,
+          yearly_tds: Number(empMappingForm.yearly_tds) || 0,
+          monthly_ctc: toMonthly(empMappingForm.yearly_ctc),
+          basic: toMonthly(empMappingForm.yearly_basic),
+          hra: toMonthly(empMappingForm.yearly_hra),
+          conveyance_allowance: toMonthly(empMappingForm.yearly_conveyance),
+          lta: toMonthly(empMappingForm.yearly_lta),
+          medical_allowance: toMonthly(empMappingForm.yearly_medical),
+          special_allowance: toMonthly(empMappingForm.yearly_special),
+          pf_deduction: toMonthly(empMappingForm.yearly_pf),
+          tds_pt: toMonthly(empMappingForm.yearly_tds),
+          bank_name: empMappingForm.bank_name,
+          account_holder_name: empMappingForm.account_holder_name,
+          account_number: empMappingForm.account_number,
+          ifsc_code: empMappingForm.ifsc_code
+        };
+      }
+      const res = await fetch(`/api/admin/employees/${selectedMappingEmp.employee_id}/mapping`, {
+        method: 'PUT',
+        headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setBannerMsg({ type: 'error', text: data.error || 'Failed to save mapping.' });
+        return;
+      }
+      setBannerMsg({
+        type: 'success',
+        text: `Mapping saved for ${selectedMappingEmp.name} (#${selectedMappingEmp.employee_id}) as ${empMappingForm.billable_status}.`
+      });
+      setSelectedMappingEmp(null);
+      fetchAllAdminData();
+      fetchPayrollData();
+      fetchSalaryStatement(payrollMonth);
+    } catch (err) {
+      setBannerMsg({ type: 'error', text: 'Server error saving mapping.' });
+    } finally {
+      setSavingEmpMapping(false);
     }
   };
 
@@ -1037,6 +1146,7 @@ function AdminPortal() {
             { id: 'welcome', label: 'Welcome', short: 'WL', section: null },
             { id: 'employee-overview', label: 'Overview', short: 'OV', section: null },
             { id: 'add-employee', label: 'Add Employee', short: 'AE', section: 'PEOPLE' },
+            { id: 'employee-mapping', label: 'Mapping', short: 'MP', section: null },
             { id: 'edit-employee', label: 'Vendor Management', short: 'VM', section: null },
             { id: 'client-management', label: 'Client Management', short: 'CM', section: null },
             { id: 'leave-overview', label: 'Leave Granted', short: 'LG', section: null },
@@ -1284,69 +1394,6 @@ function AdminPortal() {
                   </div>
                 )}
 
-                {empForm.workerType === 'Vendor' && (
-                  <>
-                    <div className="edit-field">
-                      <label>Billable / Non Billable</label>
-                      <select
-                        value={empForm.billableStatus || 'Billable'}
-                        onChange={(e) => setEmpForm({ ...empForm, billableStatus: e.target.value })}
-                      >
-                        <option value="Billable">Billable</option>
-                        <option value="Non Billable">Non Billable</option>
-                      </select>
-                    </div>
-                    <div className="edit-field">
-                      <label>Type of Employment</label>
-                      <select
-                        value={empForm.employmentType || 'FTE'}
-                        onChange={(e) => setEmpForm({ ...empForm, employmentType: e.target.value })}
-                      >
-                        <option value="FTE">FTE</option>
-                        <option value="C2C">C2C</option>
-                        <option value="Contract">Contract</option>
-                        <option value="Consultant">Consultant</option>
-                      </select>
-                    </div>
-                    <div className="edit-field">
-                      <label>Client Name</label>
-                      <input
-                        type="text"
-                        list="add-emp-client-options"
-                        placeholder="e.g. Smartshift, Crateful, Stake MFG, Inhouse"
-                        value={empForm.mappedClientName || ''}
-                        onChange={(e) => setEmpForm({ ...empForm, mappedClientName: e.target.value })}
-                      />
-                      <datalist id="add-emp-client-options">
-                        {Array.from(new Set(['Inhouse', 'Smartshift', 'Martshift', 'Syrencloud', 'Crateful', 'Stake MFG', ...Object.keys(savedMappings.clients || {})])).map(c => (
-                          <option key={c} value={c} />
-                        ))}
-                      </datalist>
-                    </div>
-                    <div className="edit-field">
-                      <label>Client Rates - INR</label>
-                      <input
-                        type="number"
-                        placeholder="0"
-                        value={empForm.clientRateInr ?? '0'}
-                        onChange={(e) => setEmpForm({ ...empForm, clientRateInr: e.target.value })}
-                      />
-                    </div>
-                    <div className="edit-field">
-                      <label>Hourly / Monthly / Day</label>
-                      <select
-                        value={empForm.billingFrequency || '-'}
-                        onChange={(e) => setEmpForm({ ...empForm, billingFrequency: e.target.value })}
-                      >
-                        <option value="-">-</option>
-                        <option value="H">H (Hourly)</option>
-                        <option value="M">M (Monthly)</option>
-                        <option value="D">D (Day)</option>
-                      </select>
-                    </div>
-                  </>
-                )}
-
                 <div className="edit-field">
                   <label>Full Name <span className="req">*</span></label>
                   <input
@@ -1495,6 +1542,287 @@ function AdminPortal() {
         )}
 
         {/* ==================== 2B. EDIT EMPLOYEE (VENDOR / CLIENT & PAYMENT MODE) ==================== */}
+        {/* ==================== EMPLOYEE MAPPING TAB (BILLABLE / NON BILLABLE) ==================== */}
+        {activeTab === 'employee-mapping' && (() => {
+          const mq = empMappingSearch.trim().toLowerCase();
+          const activeEmps = employees
+            .filter(e => e.employment_status !== 'Separated')
+            .filter(e => !mq || e.name.toLowerCase().includes(mq) || e.employee_id.toLowerCase().includes(mq));
+
+          return (
+            <div className="admin-payroll-view">
+              <div className="reg-top-bar" style={{ flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
+                <div className="reg-title-tag">
+                  <span className="purple-indicator-square"></span>
+                  <div>
+                    <h2 style={{ margin: 0 }}>Employee Mapping (Billable / Non Billable)</h2>
+                    <div style={{ fontSize: '12px', color: '#64748b', marginTop: '2px' }}>
+                      Select Billable or Non Billable for each employee to configure client/vendor rates or salary breakup.
+                    </div>
+                  </div>
+                </div>
+                <input
+                  type="text"
+                  placeholder="Search employee by name or #ID..."
+                  value={empMappingSearch}
+                  onChange={(e) => setEmpMappingSearch(e.target.value)}
+                  className="greythr-date-input"
+                  style={{ width: '240px' }}
+                />
+              </div>
+
+              {selectedMappingEmp && (
+                <div className="admin-card-box" style={{ marginBottom: '18px', border: '1.5px solid #3b82f6' }}>
+                  <div className="ov-card-header" style={{ marginBottom: '14px' }}>
+                    <div>
+                      <strong>
+                        Configure Mapping — {selectedMappingEmp.name} (#{selectedMappingEmp.employee_id})
+                      </strong>
+                      {selectedMappingEmp.worker_type === 'Vendor' && (
+                        <span className="status-chip approved" style={{ marginLeft: '10px' }}>
+                          Vendor: {selectedMappingEmp.mapped_partner || 'Selected'}
+                        </span>
+                      )}
+                    </div>
+                    <button type="button" className="btn-mini-reject" onClick={() => setSelectedMappingEmp(null)}>
+                      ✕ Close
+                    </button>
+                  </div>
+
+                  <form onSubmit={handleSaveEmpMapping} className="profile-edit-form-grid">
+                    <div className="edit-field" style={{ gridColumn: '1 / -1' }}>
+                      <label>Billing Type <span className="req">*</span></label>
+                      <select
+                        value={empMappingForm.billable_status}
+                        onChange={(e) => setEmpMappingForm({ ...empMappingForm, billable_status: e.target.value })}
+                        style={{ maxWidth: '280px' }}
+                      >
+                        <option value="Non Billable">Non Billable</option>
+                        <option value="Billable">Billable</option>
+                      </select>
+                    </div>
+
+                    {empMappingForm.billable_status === 'Billable' ? (
+                      <>
+                        {selectedMappingEmp.worker_type === 'Vendor' && (
+                          <div className="edit-field">
+                            <label>Vendor Name (Auto-picked)</label>
+                            <input
+                              type="text"
+                              value={empMappingForm.vendor_name || selectedMappingEmp.mapped_partner || ''}
+                              readOnly
+                              style={{ background: '#f8fafc', fontWeight: 600 }}
+                            />
+                          </div>
+                        )}
+                        <div className="edit-field">
+                          <label>Client Name <span className="req">*</span></label>
+                          <input
+                            type="text"
+                            list="mapping-client-list"
+                            placeholder="e.g. Smartshift, Martshift, Syrencloud"
+                            value={empMappingForm.client_name}
+                            onChange={(e) => setEmpMappingForm({ ...empMappingForm, client_name: e.target.value })}
+                            required
+                          />
+                          <datalist id="mapping-client-list">
+                            {Array.from(new Set(['Smartshift', 'Martshift', 'Syrencloud', 'Crateful', 'Stake MFG', ...Object.keys(savedMappings.clients || {})])).map(c => (
+                              <option key={c} value={c} />
+                            ))}
+                          </datalist>
+                        </div>
+                        {selectedMappingEmp.worker_type === 'Vendor' ? (
+                          <>
+                            <div className="edit-field">
+                              <label>Vendor Rate (₹) <span className="req">*</span></label>
+                              <input
+                                type="number"
+                                value={empMappingForm.vendor_rate}
+                                onChange={(e) => setEmpMappingForm({ ...empMappingForm, vendor_rate: e.target.value })}
+                                required
+                              />
+                            </div>
+                            <div className="edit-field">
+                              <label>Rate (Hourly / Daily / Monthly) <span className="req">*</span></label>
+                              <select
+                                value={empMappingForm.rate_frequency}
+                                onChange={(e) => setEmpMappingForm({ ...empMappingForm, rate_frequency: e.target.value })}
+                              >
+                                <option value="Hourly">Hourly</option>
+                                <option value="Daily">Daily</option>
+                                <option value="Monthly">Monthly</option>
+                              </select>
+                            </div>
+                            <div className="edit-field">
+                              <label>Client Rate (₹)</label>
+                              <input
+                                type="number"
+                                value={empMappingForm.client_rate}
+                                onChange={(e) => setEmpMappingForm({ ...empMappingForm, client_rate: e.target.value })}
+                              />
+                            </div>
+                          </>
+                        ) : (
+                          <div className="edit-field">
+                            <label>Client Rate (₹) <span className="req">*</span></label>
+                            <input
+                              type="number"
+                              value={empMappingForm.client_rate}
+                              onChange={(e) => setEmpMappingForm({ ...empMappingForm, client_rate: e.target.value })}
+                              required
+                            />
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        <div className="edit-field">
+                          <label>CTC (₹)</label>
+                          <input type="number" value={empMappingForm.yearly_ctc} onChange={e => setEmpMappingForm({ ...empMappingForm, yearly_ctc: e.target.value })} required />
+                        </div>
+                        <div className="edit-field">
+                          <label>Basic Salary (₹)</label>
+                          <input type="number" value={empMappingForm.yearly_basic} onChange={e => setEmpMappingForm({ ...empMappingForm, yearly_basic: e.target.value })} required />
+                        </div>
+                        <div className="edit-field">
+                          <label>House Rent Allowance (HRA) (₹)</label>
+                          <input type="number" value={empMappingForm.yearly_hra} onChange={e => setEmpMappingForm({ ...empMappingForm, yearly_hra: e.target.value })} required />
+                        </div>
+                        <div className="edit-field">
+                          <label>Conveyance Allowance (₹)</label>
+                          <input type="number" value={empMappingForm.yearly_conveyance} onChange={e => setEmpMappingForm({ ...empMappingForm, yearly_conveyance: e.target.value })} />
+                        </div>
+                        <div className="edit-field">
+                          <label>Leave Travel Allowance (LTA) (₹)</label>
+                          <input type="number" value={empMappingForm.yearly_lta} onChange={e => setEmpMappingForm({ ...empMappingForm, yearly_lta: e.target.value })} />
+                        </div>
+                        <div className="edit-field">
+                          <label>Medical Allowance / Insurance (₹)</label>
+                          <input type="number" value={empMappingForm.yearly_medical} onChange={e => setEmpMappingForm({ ...empMappingForm, yearly_medical: e.target.value })} />
+                        </div>
+                        <div className="edit-field">
+                          <label>Special Allowance (₹)</label>
+                          <input type="number" value={empMappingForm.yearly_special} onChange={e => setEmpMappingForm({ ...empMappingForm, yearly_special: e.target.value })} required />
+                        </div>
+                        <div className="edit-field">
+                          <label>PF (₹)</label>
+                          <input type="number" value={empMappingForm.yearly_pf} onChange={e => setEmpMappingForm({ ...empMappingForm, yearly_pf: e.target.value })} />
+                        </div>
+                        <div className="edit-field">
+                          <label>TDS (₹)</label>
+                          <input type="number" value={empMappingForm.yearly_tds} onChange={e => setEmpMappingForm({ ...empMappingForm, yearly_tds: e.target.value })} />
+                        </div>
+                        <div className="edit-field">
+                          <label>Bank Name</label>
+                          <input type="text" value={empMappingForm.bank_name} onChange={e => setEmpMappingForm({ ...empMappingForm, bank_name: e.target.value })} />
+                        </div>
+                        <div className="edit-field">
+                          <label>Account Holder Name</label>
+                          <input type="text" value={empMappingForm.account_holder_name} onChange={e => setEmpMappingForm({ ...empMappingForm, account_holder_name: e.target.value })} />
+                        </div>
+                        <div className="edit-field">
+                          <label>Account Number</label>
+                          <input type="text" value={empMappingForm.account_number} onChange={e => setEmpMappingForm({ ...empMappingForm, account_number: e.target.value })} />
+                        </div>
+                        <div className="edit-field">
+                          <label>IFSC Code</label>
+                          <input type="text" value={empMappingForm.ifsc_code} onChange={e => setEmpMappingForm({ ...empMappingForm, ifsc_code: e.target.value })} />
+                        </div>
+
+                        <div style={{ gridColumn: '1 / -1', marginTop: '12px', paddingTop: '12px', borderTop: '1px solid #e2e8f0' }}>
+                          <h4 style={{ margin: '0 0 10px 0', color: '#0f172a', fontSize: '15px', fontWeight: 700 }}>
+                            Review Monthly Breakup <span style={{ fontWeight: 400, fontSize: '12px', color: '#64748b' }}>(Auto-calculated: Yearly / 12)</span>
+                          </h4>
+                          <div className="profile-edit-form-grid">
+                            {[
+                              ['Monthly CTC (₹)', empMappingForm.yearly_ctc],
+                              ['Monthly Basic Salary (₹)', empMappingForm.yearly_basic],
+                              ['Monthly House Rent Allowance (HRA) (₹)', empMappingForm.yearly_hra],
+                              ['Monthly Conveyance Allowance (₹)', empMappingForm.yearly_conveyance],
+                              ['Monthly Leave Travel Allowance (LTA) (₹)', empMappingForm.yearly_lta],
+                              ['Monthly Medical Allowance / Insurance (₹)', empMappingForm.yearly_medical],
+                              ['Monthly Special Allowance (₹)', empMappingForm.yearly_special],
+                              ['Monthly PF (₹)', empMappingForm.yearly_pf],
+                              ['Monthly TDS (₹)', empMappingForm.yearly_tds]
+                            ].map(([label, val]) => (
+                              <div className="edit-field" key={label}>
+                                <label>{label}</label>
+                                <input type="number" value={Math.round((Number(val) || 0) / 12)} readOnly style={{ background: '#f8fafc', fontWeight: 600 }} />
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      </>
+                    )}
+
+                    <div style={{ gridColumn: '1 / -1', display: 'flex', gap: '10px', marginTop: '8px' }}>
+                      <button type="submit" className="greythr-blue-btn" disabled={savingEmpMapping}>
+                        {savingEmpMapping ? 'Saving...' : 'Save Mapping'}
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              )}
+
+              <div className="admin-card-box" style={{ overflowX: 'auto' }}>
+                <table className="leave-data-table" style={{ width: '100%' }}>
+                  <thead>
+                    <tr>
+                      <th>Employee</th>
+                      <th>Type</th>
+                      <th>Vendor (if any)</th>
+                      <th>Billable / Non Billable</th>
+                      <th>Details</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {activeEmps.map(emp => {
+                      const bm = emp.billing_mapping;
+                      return (
+                        <tr key={emp.employee_id}>
+                          <td>
+                            <strong>{emp.name}</strong>
+                            <div style={{ fontSize: '11px', color: '#64748b' }}>#{emp.employee_id}</div>
+                          </td>
+                          <td>{emp.worker_type || 'Employee'}</td>
+                          <td>{emp.worker_type === 'Vendor' ? (emp.mapped_partner || '--') : '--'}</td>
+                          <td>
+                            <select
+                              className="reg-select"
+                              style={{ width: '155px' }}
+                              value={bm?.billable_status || ''}
+                              onChange={(e) => {
+                                if (e.target.value) openEmpMapping(emp, e.target.value);
+                              }}
+                            >
+                              <option value="">-- Select --</option>
+                              <option value="Billable">Billable</option>
+                              <option value="Non Billable">Non Billable</option>
+                            </select>
+                          </td>
+                          <td style={{ fontSize: '12px', color: '#334155' }}>
+                            {bm?.billable_status === 'Billable'
+                              ? `${bm.client_name || '--'} · ${emp.worker_type === 'Vendor' ? `Vendor ₹${bm.vendor_rate || 0} (${bm.rate_frequency || 'Monthly'})` : `Client ₹${bm.client_rate || 0}`}`
+                              : bm?.billable_status === 'Non Billable'
+                                ? 'Salary Breakup Configured'
+                                : '--'}
+                          </td>
+                          <td>
+                            <button type="button" className="btn-mini-approve" onClick={() => openEmpMapping(emp)}>
+                              Configure
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          );
+        })()}
+
         {(activeTab === 'edit-employee' || activeTab === 'client-management') && (() => {
           const isClientTab = activeTab === 'client-management';
           const vcMode = isClientTab ? 'client' : 'vendor';
