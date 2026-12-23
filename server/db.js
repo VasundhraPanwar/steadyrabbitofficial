@@ -2472,6 +2472,7 @@ class DatabaseStore {
         Number(profile.medical_allowance || 0) +
         Number(profile.special_allowance || 0);
       const deductions = Number(profile.pf_deduction || 0) + Number(profile.tds_pt || 0);
+      const monthlyCtc = Number(profile.monthly_ctc) || gross;
       return {
         employee_id: emp.employee_id,
         name: emp.name,
@@ -2483,7 +2484,7 @@ class DatabaseStore {
         ...profile,
         gross_pay: gross,
         total_deduction: deductions,
-        net_pay: Math.max(0, gross - deductions)
+        net_pay: Math.max(0, monthlyCtc - deductions)
       };
     });
   }
@@ -2728,13 +2729,14 @@ class DatabaseStore {
         const tds = Number(p.tds_pt) || 0;
         const totalDeduction = pf + tds;
         const monthlyCtc = Number(p.monthly_ctc) || gross;
+        const proratedCtc = Math.round(monthlyCtc * factor);
         const customRule = this._getFormulaForEmployee(emp.employee_id);
         const customNet = customRule
           ? this._evaluateNetPayFormula(customRule.expression, {
               gross, basic, hra, special, pf, tds, totalDeduction, monthlyCtc, paidDays, daysInMonth, lopDays
             })
           : null;
-        const netPay = customNet !== null ? customNet : Math.max(0, gross - totalDeduction);
+        const netPay = customNet !== null ? customNet : Math.max(0, proratedCtc - totalDeduction);
         const dt = this._getEmployeeMonthDesktime(emp, monthStr, totalExpectedHrs);
         const desktimeRatio = totalExpectedHrs > 0 ? Math.min(1, dt.desktime_present_sec / (totalExpectedHrs * 3600)) : 0;
         const desktimeNetPay = Math.round(netPay * desktimeRatio);
@@ -2899,7 +2901,8 @@ class DatabaseStore {
       Number(p.medical_allowance || 0) +
       Number(p.special_allowance || 0);
     const deductions = Number(p.pf_deduction || 0) + Number(p.tds_pt || 0);
-    const net = Math.max(0, gross - deductions);
+    const monthlyCtcVal = Number(p.monthly_ctc) || gross;
+    const net = Math.max(0, monthlyCtcVal - deductions);
 
     const processedStatements = Object.keys(this.data.payroll_runs || {})
       .sort((a, b) => b.localeCompare(a))
