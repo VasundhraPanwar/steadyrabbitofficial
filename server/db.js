@@ -2871,40 +2871,18 @@ class DatabaseStore {
   getSalaryStatementForMonth(monthStr) {
     const targetMonth = monthStr || getLocalDateStr().slice(0, 7);
     const existingRun = this.data.payroll_runs?.[targetMonth];
-    if (existingRun) {
-      const totalExpectedHrs = this._getMonthWorkingDaysCount(targetMonth) * 9;
-      const enrichedRows = existingRun.rows
-        .filter(row => {
-          const emp = this.data.employees.find(e => e.employee_id === row.employee_id);
-          return !emp || emp.employment_status !== 'Separated';
-        })
-        .map(row => {
-        const emp = this.data.employees.find(e => e.employee_id === row.employee_id) || {
-          employee_id: row.employee_id,
-          name: row.name
-        };
-        const dt = this._getEmployeeMonthDesktime(emp, targetMonth, totalExpectedHrs);
-        const ratio = totalExpectedHrs > 0 ? Math.min(1, dt.desktime_present_sec / (totalExpectedHrs * 3600)) : 0;
-        return {
-          ...row,
-          ...dt,
-          desktime_net_pay: Math.round((Number(row.net_pay) || 0) * ratio)
-        };
-      });
-      return {
-        month: targetMonth,
-        isProcessed: true,
-        processedAt: existingRun.processed_at,
-        processedBy: existingRun.processed_by,
-        rows: enrichedRows
-      };
-    }
+    const rows = this._buildMonthStatementRows(
+      targetMonth,
+      Boolean(existingRun),
+      existingRun?.processed_by || null
+    ).map(r => (existingRun ? { ...r, processed_at: existingRun.processed_at } : r));
+
     return {
       month: targetMonth,
-      isProcessed: false,
-      processedAt: null,
-      processedBy: null,
-      rows: this._buildMonthStatementRows(targetMonth, false, null)
+      isProcessed: Boolean(existingRun),
+      processedAt: existingRun?.processed_at || null,
+      processedBy: existingRun?.processed_by || null,
+      rows
     };
   }
 
