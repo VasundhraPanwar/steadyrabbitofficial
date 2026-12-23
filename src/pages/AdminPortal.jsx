@@ -1529,7 +1529,12 @@ function AdminPortal() {
             gstNumber: '',
             tanNumber: '',
             msmeNumber: '',
-            cinNumber: ''
+            cinNumber: '',
+            billableStatus: 'Billable',
+            employmentType: 'FTE',
+            mappedClientName: '',
+            clientRateInr: '0',
+            billingFrequency: '-'
           });
 
           const vcFields = isClient
@@ -1645,6 +1650,72 @@ function AdminPortal() {
                         />
                       </div>
                     ))}
+
+                    {!isClient && (
+                      <>
+                        <div className="pos-field">
+                          <label>Billable / Non Billable</label>
+                          <select
+                            className="reg-select"
+                            value={editEmpForm.billableStatus || 'Billable'}
+                            onChange={(e) => setEditEmpForm({ ...editEmpForm, billableStatus: e.target.value })}
+                          >
+                            <option value="Billable">Billable</option>
+                            <option value="Non Billable">Non Billable</option>
+                          </select>
+                        </div>
+                        <div className="pos-field">
+                          <label>Type of Employment</label>
+                          <select
+                            className="reg-select"
+                            value={editEmpForm.employmentType || 'FTE'}
+                            onChange={(e) => setEditEmpForm({ ...editEmpForm, employmentType: e.target.value })}
+                          >
+                            <option value="FTE">FTE</option>
+                            <option value="C2C">C2C</option>
+                            <option value="Contract">Contract</option>
+                            <option value="Consultant">Consultant</option>
+                          </select>
+                        </div>
+                        <div className="pos-field">
+                          <label>Client Name</label>
+                          <input
+                            type="text"
+                            list="vendor-client-options"
+                            placeholder="e.g. Smartshift, Crateful, Stake MFG, Inhouse"
+                            value={editEmpForm.mappedClientName || ''}
+                            onChange={(e) => setEditEmpForm({ ...editEmpForm, mappedClientName: e.target.value })}
+                          />
+                          <datalist id="vendor-client-options">
+                            {Array.from(new Set(['Inhouse', 'Smartshift', 'Martshift', 'Syrencloud', 'Crateful', 'Stake MFG', ...Object.keys(savedMappings.clients || {})])).map(c => (
+                              <option key={c} value={c} />
+                            ))}
+                          </datalist>
+                        </div>
+                        <div className="pos-field">
+                          <label>Client Rates - INR</label>
+                          <input
+                            type="number"
+                            placeholder="0"
+                            value={editEmpForm.clientRateInr ?? '0'}
+                            onChange={(e) => setEditEmpForm({ ...editEmpForm, clientRateInr: e.target.value })}
+                          />
+                        </div>
+                        <div className="pos-field">
+                          <label>Hourly / Monthly / Day</label>
+                          <select
+                            className="reg-select"
+                            value={editEmpForm.billingFrequency || '-'}
+                            onChange={(e) => setEditEmpForm({ ...editEmpForm, billingFrequency: e.target.value })}
+                          >
+                            <option value="-">-</option>
+                            <option value="H">H (Hourly)</option>
+                            <option value="M">M (Monthly)</option>
+                            <option value="D">D (Day)</option>
+                          </select>
+                        </div>
+                      </>
+                    )}
                   </div>
                 )}
 
