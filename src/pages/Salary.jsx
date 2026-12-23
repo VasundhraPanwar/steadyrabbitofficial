@@ -792,8 +792,9 @@ function Salary() {
                       <img src="/steadyrabbit-logo.png" alt="Steady Rabbit" style={{ height: '52px', objectFit: 'contain' }} />
                     </div>
                     <div style={{ flex: 1, textAlign: 'center' }}>
-                      <div style={{ fontSize: '18px', fontWeight: 700 }}>{ps.company || 'Steady Rabbit'}</div>
-                      {ps.location && <div style={{ fontSize: '12px', marginTop: '2px' }}>{ps.location}</div>}
+                      <div style={{ fontSize: '18px', fontWeight: 700 }}>
+                        {!ps.company || ps.company === 'Steady Rabbit' ? 'Steady Rabbit Technology Pvt Ltd' : ps.company}
+                      </div>
                       <div style={{ fontSize: '15px', fontWeight: 700, marginTop: '6px' }}>
                         Payslip for the month of {formatPayslipMonth(ps.month)}
                       </div>
