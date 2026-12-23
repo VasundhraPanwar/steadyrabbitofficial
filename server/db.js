@@ -2504,6 +2504,8 @@ class DatabaseStore {
         department: emp.department || 'Engineering & Product',
         designation: emp.designation || 'Associate',
         employment_status: emp.employment_status || 'Active',
+        worker_type: emp.worker_type || 'Employee',
+        mapped_partner: emp.mapped_partner || '',
         ...profile,
         gross_pay: gross,
         total_deduction: deductions,
@@ -2519,6 +2521,33 @@ class DatabaseStore {
     if (!this.data.payroll_profiles) this.data.payroll_profiles = {};
 
     const prev = this._getPayrollProfile(emp);
+    if (payload.monthly_cost !== undefined) {
+      const monthlyCost = Number(payload.monthly_cost) || 0;
+      const gstPct = Number(payload.gst_pct) || 0;
+      const totalWithGst = Math.round(monthlyCost + (monthlyCost * gstPct) / 100);
+      const updated = {
+        ...prev,
+        monthly_cost: monthlyCost,
+        gst_pct: gstPct,
+        calculation_criteria: String(payload.calculation_criteria || 'Monthly').trim(),
+        monthly_ctc: totalWithGst,
+        basic: monthlyCost,
+        hra: 0,
+        conveyance_allowance: 0,
+        lta: 0,
+        medical_allowance: 0,
+        special_allowance: 0,
+        pf_deduction: 0,
+        tds_pt: 0,
+        last_revised_date: getLocalDateStr(),
+        updated_by: adminId,
+        updated_at: new Date().toISOString()
+      };
+      this.data.payroll_profiles[employeeId] = updated;
+      this.save();
+      return { success: true, profile: updated };
+    }
+
     const basic = Number(payload.basic ?? prev.basic) || 0;
     const hra = Number(payload.hra ?? prev.hra) || 0;
     const conveyance = Number(payload.conveyance_allowance ?? prev.conveyance_allowance) || 0;
