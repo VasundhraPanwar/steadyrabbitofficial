@@ -518,8 +518,9 @@ app.post('/api/admin/employees', authenticate, async (req, res) => {
   });
   const candidateEmailLog = db.logHrEmail(candidateMailPayload);
 
-  // 2. Also notify hr@steadyrabbit.in
+  // 2. Also notify hr@steadyrabbit.in and accounts@steadyrabbit.in (Shiv)
   const mailPayload = await sendHrNotificationEmail({
+    to: 'hr@steadyrabbit.in, accounts@steadyrabbit.in',
     eventType: 'ONBOARDING',
     employeeId: emp.employee_id,
     employeeName: emp.name,
