@@ -7,10 +7,12 @@ const __dirname = path.dirname(__filename);
 const DATA_FILE = path.join(__dirname, 'data.json');
 
 export function getLocalDateStr(d = new Date()) {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).format(d);
 }
 
 const INITIAL_EMPLOYEES = [
@@ -979,8 +981,8 @@ class DatabaseStore {
       return { error: 'Already signed in today' };
     }
 
-    const timeStr = new Date(isoTimestamp).toLocaleTimeString('en-IN', { hour12: false });
-    const shiftStart = new Date(`${dateStr}T10:00:00`);
+    const timeStr = new Date(isoTimestamp).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour12: false });
+    const shiftStart = new Date(`${dateStr}T10:00:00+05:30`);
     const actualSign = new Date(isoTimestamp);
     const isLate = actualSign > shiftStart;
 
@@ -1019,7 +1021,7 @@ class DatabaseStore {
     const rec = this.getTodayAttendance(employee_id, dateStr);
     if (!rec || !rec.sign_in) return { error: 'Not signed in today' };
     
-    const timeStr = new Date(isoTimestamp).toLocaleTimeString('en-IN', { hour12: false });
+    const timeStr = new Date(isoTimestamp).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour12: false });
     rec.sign_out = timeStr;
     rec.sign_out_iso = isoTimestamp;
 
