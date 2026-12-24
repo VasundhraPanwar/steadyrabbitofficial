@@ -877,20 +877,24 @@ class DatabaseStore {
           lateInStr = formatDurationHM(inMins - shiftStartMins);
         }
 
+        let isEarlyOut = false;
         if (att.sign_out) {
           const outMins = toMinutes(att.sign_out);
           const shiftEndMins = 19 * 60; // 7:00 PM
           if (outMins !== null && outMins < shiftEndMins) {
+            isEarlyOut = true;
             earlyOutStr = formatDurationHM(shiftEndMins - outMins);
           }
         }
+        const forgotSignOut = Boolean(att.sign_in && !att.sign_out && dateStr < todayStr);
 
         if (att.total_work_seconds > 0) {
           totalWorkSecondsSum += att.total_work_seconds;
           workedDaysWithSeconds++;
         }
 
-        const hasException = isLateIn || !!att.requires_regularization;
+        const legacyLateOutOnly = Boolean(att.requires_regularization && String(att.regularization_reason || '').trim() === 'Work extended beyond 7:00 PM');
+        const hasException = isLateIn || isEarlyOut || forgotSignOut || (Boolean(att.requires_regularization) && !legacyLateOutOnly);
         if (isLateIn) lateInCount++;
 
         const isAlreadyHandled =
@@ -903,11 +907,17 @@ class DatabaseStore {
           exceptionCount++;
         }
 
-        label = isLateIn
-          ? `Late In (${lateInStr} after 10:00 AM)`
-          : att.requires_regularization
-            ? (att.regularization_reason || 'Shift Exception')
-            : 'Present (GEN1 Shift)';
+        label = isLateIn && isEarlyOut
+          ? `Late In & Early Out`
+          : isLateIn
+            ? `Late In (${lateInStr} after 10:00 AM)`
+            : isEarlyOut
+              ? `Early Out (${earlyOutStr} before 7:00 PM)`
+              : forgotSignOut
+                ? 'Forgot to Sign Out (Regularization Required)'
+                : hasException
+                  ? (att.regularization_reason || 'Shift Exception')
+                  : 'Present (GEN1 Shift)';
       } else if (leave && leave.status === 'Pending') {
         statusType = 'L';
         label = `${leave.leave_type_name} (Pending Approval)`;
@@ -946,6 +956,7 @@ class DatabaseStore {
         label,
         isAbsent,
         isLateIn,
+        forgotSignOut: Boolean(att?.sign_in && !att?.sign_out && dateStr < todayStr && !(att?.regularization_status === 'Approved' || reg?.status === 'Approved')),
         lateInStr,
         earlyOutStr,
         needsRegularization,
@@ -1030,11 +1041,8 @@ class DatabaseStore {
     const seconds = Math.max(0, Math.floor((outTime - inTime) / 1000));
     rec.total_work_seconds = seconds;
 
-    const shiftEnd = new Date(`${dateStr}T19:00:00`);
-    if (outTime > shiftEnd) {
-      rec.requires_regularization = true;
-      rec.regularization_reason = (rec.regularization_reason ? rec.regularization_reason + '; ' : '') + 'Work extended beyond 7:00 PM';
-    } else if (outTime < shiftEnd && seconds < 9 * 3600) {
+    const shiftEnd = new Date(`${dateStr}T19:00:00+05:30`);
+    if (outTime < shiftEnd) {
       rec.requires_regularization = true;
       rec.regularization_reason = (rec.regularization_reason ? rec.regularization_reason + '; ' : '') + 'Early sign-out before 7:00 PM';
     }
@@ -1339,9 +1347,19 @@ class DatabaseStore {
         }
       : null;
 
+    const myAttSummary = this.getAttendanceSummary(userId, getLocalDateStr().slice(0, 7));
+    const forgotSignOutReminders = (myAttSummary.days || [])
+      .filter(d => d.forgotSignOut && d.needsRegularization)
+      .map(d => ({
+        date: d.date,
+        sign_in: d.record?.sign_in || '--',
+        label: d.label || 'Forgot to Sign Out'
+      }));
+
     return {
       leaves: pendingLeaves,
       regularizations: pendingRegs,
+      forgotSignOutReminders,
       myBgvTask,
       totalCount: pendingLeaves.length + pendingRegs.length + (myBgvTask ? 1 : 0),
       done: {

@@ -125,6 +125,35 @@ function ToDo() {
         Review and authorize pending leave requests and attendance regularizations submitted by your team members.
       </p>
 
+      {approvals.forgotSignOutReminders?.length > 0 && (
+        <div
+          style={{
+            background: '#fffbeb',
+            border: '1px solid #f59e0b',
+            borderRadius: '10px',
+            padding: '14px 16px',
+            marginBottom: '16px',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '10px'
+          }}
+        >
+          <div>
+            <strong style={{ color: '#92400e', fontSize: '14px' }}>
+              ⏰ Reminder: You forgot to Sign Out on {approvals.forgotSignOutReminders.length} day(s)
+            </strong>
+            <div style={{ fontSize: '12.5px', color: '#78350f', marginTop: '4px' }}>
+              {approvals.forgotSignOutReminders.map(r => `${r.date} (Signed in at ${r.sign_in})`).join(' · ')} — please submit a Regularization request.
+            </div>
+          </div>
+          <a href="/regularization" className="greythr-blue-btn" style={{ textDecoration: 'none', fontSize: '12.5px' }}>
+            Regularize Now →
+          </a>
+        </div>
+      )}
+
       {/* Tabs */}
       <div className="todo-tabs-row">
         <button 
