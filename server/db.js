@@ -1699,6 +1699,15 @@ class DatabaseStore {
     const emp = this.data.employees.find(e => e.employee_id === employeeId);
     if (!emp) return { error: 'Employee not found.' };
 
+    if (payload.worker_type !== undefined) {
+      emp.worker_type = payload.worker_type || 'Employee';
+    }
+    if (payload.mapped_partner !== undefined) {
+      emp.mapped_partner = (emp.worker_type === 'Vendor' || emp.worker_type === 'Client')
+        ? String(payload.mapped_partner || '').trim()
+        : '';
+    }
+
     const billableStatus = payload.billable_status === 'Billable' ? 'Billable' : 'Non Billable';
     emp.billing_mapping = {
       billable_status: billableStatus,

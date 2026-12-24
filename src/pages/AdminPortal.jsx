@@ -728,6 +728,8 @@ function AdminPortal() {
     const status = overrideStatus || bm.billable_status || (emp.worker_type === 'Vendor' ? 'Billable' : 'Non Billable');
     setSelectedMappingEmp(emp);
     setEmpMappingForm({
+      worker_type: emp.worker_type || 'Employee',
+      mapped_partner: emp.mapped_partner || '',
       billable_status: status,
       client_name: bm.client_name || '',
       client_rate: String(bm.client_rate ?? 0),
@@ -758,10 +760,12 @@ function AdminPortal() {
     try {
       const toMonthly = (v) => Math.round((Number(v) || 0) / 12);
       const body = {
+        worker_type: empMappingForm.worker_type || 'Employee',
+        mapped_partner: empMappingForm.mapped_partner || '',
         billable_status: empMappingForm.billable_status,
         client_name: empMappingForm.client_name,
         client_rate: Number(empMappingForm.client_rate) || 0,
-        vendor_name: empMappingForm.vendor_name || selectedMappingEmp.mapped_partner || '',
+        vendor_name: empMappingForm.vendor_name || empMappingForm.mapped_partner || selectedMappingEmp.mapped_partner || '',
         vendor_rate: Number(empMappingForm.vendor_rate) || 0,
         rate_frequency: empMappingForm.rate_frequency || 'Monthly'
       };
@@ -1653,14 +1657,67 @@ function AdminPortal() {
                                 </div>
 
                                 <form onSubmit={handleSaveEmpMapping} className="profile-edit-form-grid">
+                                  <div className="edit-field">
+                                    <label>Employee / Contractor / Vendor / Client</label>
+                                    <select
+                                      value={empMappingForm.worker_type || 'Employee'}
+                                      onChange={(e) => {
+                                        const wt = e.target.value;
+                                        setEmpMappingForm({
+                                          ...empMappingForm,
+                                          worker_type: wt,
+                                          mapped_partner: '',
+                                          vendor_name: wt === 'Vendor' ? '' : empMappingForm.vendor_name
+                                        });
+                                      }}
+                                    >
+                                      <option value="Employee">Employee</option>
+                                      <option value="Contractor">Contractor</option>
+                                      <option value="Vendor">Vendor</option>
+                                      <option value="Client">Client</option>
+                                    </select>
+                                  </div>
+
+                                  {(empMappingForm.worker_type === 'Vendor' || empMappingForm.worker_type === 'Client') && (
+                                    <div className="edit-field">
+                                      <label>
+                                        {empMappingForm.worker_type === 'Client' ? 'Select Client' : 'Select Vendor'} <span className="req">*</span>
+                                      </label>
+                                      <select
+                                        value={empMappingForm.mapped_partner || ''}
+                                        onChange={(e) => {
+                                          const partner = e.target.value;
+                                          setEmpMappingForm({
+                                            ...empMappingForm,
+                                            mapped_partner: partner,
+                                            vendor_name: empMappingForm.worker_type === 'Vendor' ? partner : empMappingForm.vendor_name,
+                                            client_name: empMappingForm.worker_type === 'Client' && !empMappingForm.client_name ? partner : empMappingForm.client_name
+                                          });
+                                        }}
+                                        required
+                                      >
+                                        <option value="">
+                                          {empMappingForm.worker_type === 'Client' ? '-- Select Client --' : '-- Select Vendor --'}
+                                        </option>
+                                        {empMappingForm.worker_type === 'Client'
+                                          ? Array.from(new Set(['Martshift', 'Syrencloud', ...Object.keys(savedMappings.clients || {})])).map(c => (
+                                              <option key={c} value={c}>{c}</option>
+                                            ))
+                                          : Array.from(new Set(['Deltacubes', 'Codevyasa', ...Object.keys(savedMappings.vendors || {})])).map(v => (
+                                              <option key={v} value={v}>{v}</option>
+                                            ))}
+                                      </select>
+                                    </div>
+                                  )}
+
                                   {empMappingForm.billable_status === 'Billable' ? (
                                     <>
-                                      {selectedMappingEmp.worker_type === 'Vendor' && (
+                                      {empMappingForm.worker_type === 'Vendor' && (
                                         <div className="edit-field">
                                           <label>Vendor Name (Auto-picked)</label>
                                           <input
                                             type="text"
-                                            value={empMappingForm.vendor_name || selectedMappingEmp.mapped_partner || ''}
+                                            value={empMappingForm.vendor_name || empMappingForm.mapped_partner || selectedMappingEmp.mapped_partner || ''}
                                             readOnly
                                             style={{ background: '#ffffff', fontWeight: 600 }}
                                           />
@@ -1682,7 +1739,7 @@ function AdminPortal() {
                                           ))}
                                         </datalist>
                                       </div>
-                                      {selectedMappingEmp.worker_type === 'Vendor' ? (
+                                      {empMappingForm.worker_type === 'Vendor' ? (
                                         <>
                                           <div className="edit-field">
                                             <label>Vendor Rate (₹) <span className="req">*</span></label>
