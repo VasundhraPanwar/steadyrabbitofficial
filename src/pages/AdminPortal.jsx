@@ -11,7 +11,10 @@ function AdminPortal() {
     ['TN-0011', 'SR-0047', 'SR-0030'].includes(String(user?.employee_id || user?.employeeId || '').toUpperCase())
   );
 
-  const [activeTab, setActiveTab] = useState('welcome'); // 'welcome' | 'employee-overview' | 'leave-overview' | 'add-employee' | 'separation' | 'activity' | 'salary-tracker'
+  const [activeTab, setActiveTab] = useState(() => {
+    if (user?.is_super_admin || !Array.isArray(user?.admin_permissions)) return 'welcome';
+    return user.admin_permissions[0] || 'welcome';
+  });
   const [employees, setEmployees] = useState([]);
   const [pendingCount, setPendingCount] = useState(0);
   const [globalSearch, setGlobalSearch] = useState('');
@@ -224,6 +227,35 @@ function AdminPortal() {
     ifsc_code: ''
   });
   const [savingEmpMapping, setSavingEmpMapping] = useState(false);
+
+  // ================= USER MANAGEMENT (ADMIN ROLES & TAB PERMISSIONS) =================
+  const ALL_ADMIN_TABS = [
+    { id: 'welcome', label: 'Welcome', group: 'General' },
+    { id: 'employee-overview', label: 'Overview', group: 'General' },
+    { id: 'add-employee', label: 'Add Employee', group: 'PEOPLE' },
+    { id: 'employee-mapping', label: 'Mapping', group: 'PEOPLE' },
+    { id: 'edit-employee', label: 'Vendor Management', group: 'PEOPLE' },
+    { id: 'client-management', label: 'Client Management', group: 'PEOPLE' },
+    { id: 'leave-overview', label: 'Leave Granted', group: 'PEOPLE' },
+    { id: 'activity', label: 'Attendance', group: 'PEOPLE' },
+    { id: 'separation', label: 'Separation', group: 'PEOPLE' },
+    { id: 'user-management', label: 'User Management', group: 'PEOPLE' },
+    { id: 'process-payroll', label: 'Process Payroll', group: 'PAYROLL' },
+    { id: 'salary-statement', label: 'Salary Statement', group: 'PAYROLL' },
+    { id: 'update-payroll', label: 'Update Payroll', group: 'PAYROLL' },
+    { id: 'salary-tracker', label: 'Salary Tracker Audit', group: 'PAYROLL' }
+  ];
+  const allowedAdminTabs =
+    user?.is_super_admin || !Array.isArray(user?.admin_permissions)
+      ? null
+      : user.admin_permissions;
+  const canAccessTab = (tabId) => allowedAdminTabs === null || allowedAdminTabs.includes(tabId);
+
+  const [userMgmtSearch, setUserMgmtSearch] = useState('');
+  const [userMgmtFilter, setUserMgmtFilter] = useState('All');
+  const [selectedUserMgmtEmp, setSelectedUserMgmtEmp] = useState(null);
+  const [userMgmtForm, setUserMgmtForm] = useState({ is_admin: false, admin_permissions: [] });
+  const [savingUserMgmt, setSavingUserMgmt] = useState(false);
   const [bgvList, setBgvList] = useState([]);
   const [selectedBgvEmp, setSelectedBgvEmp] = useState(null);
   const [sendBgv, setSendBgv] = useState(false);
@@ -857,6 +889,64 @@ function AdminPortal() {
     }
   };
 
+  // ================= USER MANAGEMENT HANDLERS =================
+  const openUserMgmt = (emp) => {
+    setSelectedUserMgmtEmp(emp);
+    const defaultPerms = Array.isArray(emp.admin_permissions)
+      ? emp.admin_permissions
+      : ALL_ADMIN_TABS.map(t => t.id);
+    setUserMgmtForm({
+      is_admin: Boolean(emp.isAdmin || emp.is_super_admin),
+      admin_permissions: defaultPerms
+    });
+  };
+
+  const toggleUserMgmtTab = (tabId) => {
+    setUserMgmtForm(prev => {
+      const has = prev.admin_permissions.includes(tabId);
+      return {
+        ...prev,
+        admin_permissions: has
+          ? prev.admin_permissions.filter(id => id !== tabId)
+          : [...prev.admin_permissions, tabId]
+      };
+    });
+  };
+
+  const handleSaveUserMgmt = async (e) => {
+    e.preventDefault();
+    if (!selectedUserMgmtEmp) return;
+    setSavingUserMgmt(true);
+    setBannerMsg({ type: '', text: '' });
+    try {
+      const res = await fetch(`/api/admin/users/${selectedUserMgmtEmp.employee_id}/permissions`, {
+        method: 'PUT',
+        headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          is_admin: userMgmtForm.is_admin,
+          admin_permissions: userMgmtForm.is_admin ? userMgmtForm.admin_permissions : []
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setBannerMsg({ type: 'error', text: data.error || 'Failed to update user permissions.' });
+        return;
+      }
+      setBannerMsg({
+        type: 'success',
+        text: userMgmtForm.is_admin
+          ? `${selectedUserMgmtEmp.name} (#${selectedUserMgmtEmp.employee_id}) granted Admin access (${userMgmtForm.admin_permissions.length} tabs).`
+          : `Admin access removed for ${selectedUserMgmtEmp.name} (#${selectedUserMgmtEmp.employee_id}).`
+      });
+      setSelectedUserMgmtEmp(null);
+      fetchAllAdminData();
+    } catch (err) {
+      setBannerMsg({ type: 'error', text: 'Server error updating permissions.' });
+    } finally {
+      setSavingUserMgmt(false);
+    }
+  };
+
   // ================= PAYROLL HANDLERS =================
   const openEditPayroll = (emp) => {
     setEditingPayrollEmp(emp);
@@ -1194,45 +1284,52 @@ function AdminPortal() {
 
         <nav className="admin-side-nav">
           {[
-            { id: 'welcome', label: 'Welcome', short: 'WL', section: null },
-            { id: 'employee-overview', label: 'Overview', short: 'OV', section: null },
-            { id: 'add-employee', label: 'Add Employee', short: 'AE', section: 'PEOPLE' },
-            { id: 'employee-mapping', label: 'Mapping', short: 'MP', section: null },
-            { id: 'edit-employee', label: 'Vendor Management', short: 'VM', section: null },
-            { id: 'client-management', label: 'Client Management', short: 'CM', section: null },
-            { id: 'leave-overview', label: 'Leave Granted', short: 'LG', section: null },
-            { id: 'activity', label: 'Attendance', short: 'AT', section: null, badge: regularizationAlerts.length },
-            { id: 'separation', label: 'Separation', short: 'SP', section: null },
-            { id: 'process-payroll', label: 'Process Payroll', short: 'PP', section: 'PAYROLL' },
-            { id: 'salary-statement', label: 'Salary Statement', short: 'SS', section: null },
-            { id: 'update-payroll', label: 'Update Payroll', short: 'UP', section: null },
-            { id: 'salary-tracker', label: 'Salary Tracker Audit', short: 'ST', section: null }
-          ].map(item => (
-            <React.Fragment key={item.id}>
-              {item.section && <div className="admin-sidebar-section-label">{item.section}</div>}
-              <button
-                className={`admin-nav-pill ${activeTab === item.id ? 'active' : ''}`}
-                title={item.label}
-                onClick={() => {
-                  if (item.id !== 'salary-tracker') stopSalaryInspection();
-                  if (item.id === 'edit-employee') {
-                    setEditEmpForm({ ...initialEditEmpForm, vendorOrClientType: 'vendor', vcAction: 'select' });
-                    setEditEmpStep(1);
-                  } else if (item.id === 'client-management') {
-                    setEditEmpForm({ ...initialEditEmpForm, vendorOrClientType: 'client', vcAction: 'select' });
-                    setEditEmpStep(1);
-                  }
-                  setActiveTab(item.id);
-                }}
-              >
-                <span className="admin-nav-short">{item.short}</span>
-                <span className="admin-nav-label">{item.label}</span>
-                {item.badge > 0 && !sidebarCollapsed && (
-                  <span className="nav-alert-count">{item.badge}</span>
-                )}
-              </button>
-            </React.Fragment>
-          ))}
+            { id: 'welcome', label: 'Welcome', short: 'WL', group: null },
+            { id: 'employee-overview', label: 'Overview', short: 'OV', group: null },
+            { id: 'add-employee', label: 'Add Employee', short: 'AE', group: 'PEOPLE' },
+            { id: 'employee-mapping', label: 'Mapping', short: 'MP', group: 'PEOPLE' },
+            { id: 'edit-employee', label: 'Vendor Management', short: 'VM', group: 'PEOPLE' },
+            { id: 'client-management', label: 'Client Management', short: 'CM', group: 'PEOPLE' },
+            { id: 'leave-overview', label: 'Leave Granted', short: 'LG', group: 'PEOPLE' },
+            { id: 'activity', label: 'Attendance', short: 'AT', group: 'PEOPLE', badge: regularizationAlerts.length },
+            { id: 'separation', label: 'Separation', short: 'SP', group: 'PEOPLE' },
+            { id: 'user-management', label: 'User Management', short: 'UM', group: 'PEOPLE' },
+            { id: 'process-payroll', label: 'Process Payroll', short: 'PP', group: 'PAYROLL' },
+            { id: 'salary-statement', label: 'Salary Statement', short: 'SS', group: 'PAYROLL' },
+            { id: 'update-payroll', label: 'Update Payroll', short: 'UP', group: 'PAYROLL' },
+            { id: 'salary-tracker', label: 'Salary Tracker Audit', short: 'ST', group: 'PAYROLL' }
+          ]
+            .filter(item => canAccessTab(item.id))
+            .map((item, idx, visibleArr) => {
+              const prevGroup = idx > 0 ? visibleArr[idx - 1].group : null;
+              const showSection = item.group && item.group !== prevGroup ? item.group : null;
+              return (
+                <React.Fragment key={item.id}>
+                  {showSection && <div className="admin-sidebar-section-label">{showSection}</div>}
+                  <button
+                    className={`admin-nav-pill ${activeTab === item.id ? 'active' : ''}`}
+                    title={item.label}
+                    onClick={() => {
+                      if (item.id !== 'salary-tracker') stopSalaryInspection();
+                      if (item.id === 'edit-employee') {
+                        setEditEmpForm({ ...initialEditEmpForm, vendorOrClientType: 'vendor', vcAction: 'select' });
+                        setEditEmpStep(1);
+                      } else if (item.id === 'client-management') {
+                        setEditEmpForm({ ...initialEditEmpForm, vendorOrClientType: 'client', vcAction: 'select' });
+                        setEditEmpStep(1);
+                      }
+                      setActiveTab(item.id);
+                    }}
+                  >
+                    <span className="admin-nav-short">{item.short}</span>
+                    <span className="admin-nav-label">{item.label}</span>
+                    {item.badge > 0 && !sidebarCollapsed && (
+                      <span className="nav-alert-count">{item.badge}</span>
+                    )}
+                  </button>
+                </React.Fragment>
+              );
+            })}
         </nav>
       </aside>
 
@@ -3624,6 +3721,246 @@ function AdminPortal() {
             </div>
           </div>
         )}
+
+        {/* ==================== USER MANAGEMENT TAB (ADMIN ROLES & TAB PERMISSIONS) ==================== */}
+        {activeTab === 'user-management' && (() => {
+          const uq = userMgmtSearch.trim().toLowerCase();
+          const filteredUsers = employees
+            .filter(e => e.employment_status !== 'Separated')
+            .filter(e => userMgmtFilter === 'All' || e.isAdmin || e.is_super_admin)
+            .filter(e => !uq || e.name.toLowerCase().includes(uq) || e.employee_id.toLowerCase().includes(uq))
+            .slice()
+            .sort((a, b) => {
+              const aAdm = (a.isAdmin || a.is_super_admin) ? 1 : 0;
+              const bAdm = (b.isAdmin || b.is_super_admin) ? 1 : 0;
+              if (aAdm !== bAdm) return bAdm - aAdm;
+              return a.name.localeCompare(b.name);
+            });
+
+          return (
+            <div className="admin-payroll-view">
+              <div className="reg-top-bar" style={{ flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
+                <div className="reg-title-tag">
+                  <span className="purple-indicator-square"></span>
+                  <div>
+                    <h2 style={{ margin: 0 }}>User Management (Admin Access &amp; Permissions)</h2>
+                    <div style={{ fontSize: '12px', color: '#64748b', marginTop: '2px' }}>
+                      Click any employee to grant Admin access and select which Admin Portal tabs they can access.
+                    </div>
+                  </div>
+                </div>
+                <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+                  <select
+                    value={userMgmtFilter}
+                    onChange={(e) => setUserMgmtFilter(e.target.value)}
+                    className="reg-select"
+                    style={{ width: '155px' }}
+                  >
+                    <option value="All">All Employees</option>
+                    <option value="Admins">Admins Only</option>
+                  </select>
+                  <input
+                    type="text"
+                    placeholder="Search employee or #ID..."
+                    value={userMgmtSearch}
+                    onChange={(e) => setUserMgmtSearch(e.target.value)}
+                    className="greythr-date-input"
+                    style={{ width: '230px' }}
+                  />
+                </div>
+              </div>
+
+              <div className="admin-card-box" style={{ overflowX: 'auto' }}>
+                <table className="leave-data-table" style={{ width: '100%' }}>
+                  <thead>
+                    <tr>
+                      <th>Employee</th>
+                      <th>Department</th>
+                      <th>Role</th>
+                      <th>Admin Tab Permissions</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredUsers.map(emp => {
+                      const isRowOpen = selectedUserMgmtEmp?.employee_id === emp.employee_id;
+                      const isSuper = Boolean(emp.is_super_admin);
+                      const isAdm = Boolean(emp.isAdmin || isSuper);
+                      const permList = Array.isArray(emp.admin_permissions) ? emp.admin_permissions : null;
+                      return (
+                        <React.Fragment key={emp.employee_id}>
+                          <tr
+                            onClick={() => openUserMgmt(emp)}
+                            style={{ cursor: 'pointer', background: isRowOpen ? '#eff6ff' : undefined }}
+                          >
+                            <td>
+                              <strong>{emp.name}</strong>
+                              <div style={{ fontSize: '11px', color: '#64748b' }}>#{emp.employee_id} · {emp.designation || 'Employee'}</div>
+                            </td>
+                            <td>{emp.department || '--'}</td>
+                            <td>
+                              {isSuper ? (
+                                <span className="status-chip approved">Super Admin</span>
+                              ) : isAdm ? (
+                                <span className="status-chip approved" style={{ background: '#dbeafe', color: '#1d4ed8' }}>Admin</span>
+                              ) : (
+                                <span className="status-chip pending" style={{ background: '#f1f5f9', color: '#475569' }}>Employee</span>
+                              )}
+                            </td>
+                            <td style={{ fontSize: '12px', color: '#334155' }}>
+                              {isSuper
+                                ? 'All Tabs (Full Access)'
+                                : isAdm
+                                  ? (permList ? `${permList.length} / ${ALL_ADMIN_TABS.length} Tabs` : 'All Tabs')
+                                  : 'No Admin Access'}
+                            </td>
+                            <td>
+                              <button
+                                type="button"
+                                className="btn-mini-approve"
+                                onClick={(e) => { e.stopPropagation(); openUserMgmt(emp); }}
+                              >
+                                {isRowOpen ? 'Editing' : 'Manage Access'}
+                              </button>
+                            </td>
+                          </tr>
+
+                          {isRowOpen && (
+                            <tr>
+                              <td colSpan={5} style={{ background: '#f8fafc', padding: '16px', borderBottom: '2px solid #3b82f6' }}>
+                                <div className="ov-card-header" style={{ marginBottom: '12px' }}>
+                                  <div>
+                                    <strong>Permissions for {emp.name} (#{emp.employee_id})</strong>
+                                    {isSuper && (
+                                      <span className="status-chip approved" style={{ marginLeft: '10px' }}>
+                                        Primary Super Admin (Always Full Access)
+                                      </span>
+                                    )}
+                                  </div>
+                                  <button type="button" className="btn-mini-reject" onClick={() => setSelectedUserMgmtEmp(null)}>
+                                    ✕ Close
+                                  </button>
+                                </div>
+
+                                <form onSubmit={handleSaveUserMgmt}>
+                                  <label
+                                    className="checkbox-opt"
+                                    style={{
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      gap: '8px',
+                                      fontSize: '13.5px',
+                                      fontWeight: 600,
+                                      color: '#0f172a',
+                                      background: '#ffffff',
+                                      padding: '10px 14px',
+                                      borderRadius: '8px',
+                                      border: '1px solid #cbd5e1',
+                                      cursor: isSuper ? 'not-allowed' : 'pointer',
+                                      marginBottom: '14px'
+                                    }}
+                                  >
+                                    <input
+                                      type="checkbox"
+                                      checked={userMgmtForm.is_admin}
+                                      disabled={isSuper}
+                                      onChange={(e) => {
+                                        const checked = e.target.checked;
+                                        setUserMgmtForm(prev => ({
+                                          ...prev,
+                                          is_admin: checked,
+                                          admin_permissions: checked && prev.admin_permissions.length === 0
+                                            ? ['welcome']
+                                            : prev.admin_permissions
+                                        }));
+                                      }}
+                                    />
+                                    <span>Make Admin (Grant Admin Portal Access)</span>
+                                  </label>
+
+                                  {userMgmtForm.is_admin && (
+                                    <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '14px', marginBottom: '14px' }}>
+                                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
+                                        <strong style={{ fontSize: '13px', color: '#0f172a' }}>Allowed Admin Portal Tabs</strong>
+                                        {!isSuper && (
+                                          <div style={{ display: 'flex', gap: '8px' }}>
+                                            <button
+                                              type="button"
+                                              className="dir-btn"
+                                              style={{ fontSize: '12px', padding: '4px 10px' }}
+                                              onClick={() => setUserMgmtForm(prev => ({ ...prev, admin_permissions: ALL_ADMIN_TABS.map(t => t.id) }))}
+                                            >
+                                              Select All
+                                            </button>
+                                            <button
+                                              type="button"
+                                              className="dir-btn"
+                                              style={{ fontSize: '12px', padding: '4px 10px' }}
+                                              onClick={() => setUserMgmtForm(prev => ({ ...prev, admin_permissions: [] }))}
+                                            >
+                                              Clear All
+                                            </button>
+                                          </div>
+                                        )}
+                                      </div>
+
+                                      {['General', 'PEOPLE', 'PAYROLL'].map(grp => (
+                                        <div key={grp} style={{ marginBottom: '12px' }}>
+                                          <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', marginBottom: '6px' }}>
+                                            {grp}
+                                          </div>
+                                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', gap: '8px' }}>
+                                            {ALL_ADMIN_TABS.filter(t => t.group === grp).map(tab => {
+                                              const checked = isSuper || userMgmtForm.admin_permissions.includes(tab.id);
+                                              return (
+                                                <label
+                                                  key={tab.id}
+                                                  style={{
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    gap: '8px',
+                                                    fontSize: '13px',
+                                                    padding: '6px 10px',
+                                                    borderRadius: '6px',
+                                                    border: checked ? '1px solid #93c5fd' : '1px solid #e2e8f0',
+                                                    background: checked ? '#eff6ff' : '#f8fafc',
+                                                    cursor: isSuper ? 'not-allowed' : 'pointer'
+                                                  }}
+                                                >
+                                                  <input
+                                                    type="checkbox"
+                                                    checked={checked}
+                                                    disabled={isSuper}
+                                                    onChange={() => toggleUserMgmtTab(tab.id)}
+                                                  />
+                                                  <span>{tab.label}</span>
+                                                </label>
+                                              );
+                                            })}
+                                          </div>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  )}
+
+                                  {!isSuper && (
+                                    <button type="submit" className="greythr-blue-btn" disabled={savingUserMgmt}>
+                                      {savingUserMgmt ? 'Saving...' : '✓ Save Permissions'}
+                                    </button>
+                                  )}
+                                </form>
+                              </td>
+                            </tr>
+                          )}
+                        </React.Fragment>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          );
+        })()}
 
         {/* ==================== 9. PROCESS PAYROLL TAB ==================== */}
         {activeTab === 'process-payroll' && (

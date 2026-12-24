@@ -562,7 +562,9 @@ class DatabaseStore {
       worker_type: emp.worker_type || 'Employee',
       mapped_partner: emp.mapped_partner || '',
       billing_mapping: emp.billing_mapping || null,
-      isAdmin: this.isAdmin(emp.employee_id)
+      isAdmin: this.isAdmin(emp.employee_id),
+      is_super_admin: ['TN-0011', 'SR-0047', 'SR-0030'].includes(String(emp.employee_id || '').toUpperCase()),
+      admin_permissions: Array.isArray(emp.admin_permissions) ? emp.admin_permissions : null
     };
   }
 
@@ -1553,7 +1555,32 @@ class DatabaseStore {
   // =============== DOCUMENTS & SALARY DOCS ===============
 
   isAdmin(employeeId) {
-    return ['TN-0011', 'SR-0047', 'SR-0030'].includes(String(employeeId || '').toUpperCase());
+    const code = String(employeeId || '').toUpperCase();
+    if (['TN-0011', 'SR-0047', 'SR-0030'].includes(code)) return true;
+    const emp = (this.data.employees || []).find(e => String(e.employee_id || '').toUpperCase() === code);
+    return Boolean(emp && emp.is_admin && emp.employment_status !== 'Separated');
+  }
+
+  updateUserAdminPermissions(employeeId, payload, adminId) {
+    if (!this.isAdmin(adminId)) return { error: 'Admin access required.' };
+    const code = String(employeeId || '').toUpperCase();
+    const emp = this.data.employees.find(e => String(e.employee_id || '').toUpperCase() === code);
+    if (!emp) return { error: 'Employee not found.' };
+
+    const isSuper = ['TN-0011', 'SR-0047', 'SR-0030'].includes(code);
+    if (isSuper) {
+      emp.is_admin = true;
+      emp.admin_permissions = null;
+    } else {
+      emp.is_admin = Boolean(payload.is_admin);
+      emp.admin_permissions = emp.is_admin
+        ? (Array.isArray(payload.admin_permissions) ? payload.admin_permissions : [])
+        : [];
+    }
+    emp.permissions_updated_by = adminId;
+    emp.permissions_updated_at = new Date().toISOString();
+    this.save();
+    return { success: true, employee: this.sanitizeEmployee(emp) };
   }
 
   getDocumentsForUser(employeeId, isAdminUser) {
