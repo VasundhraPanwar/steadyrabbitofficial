@@ -1699,6 +1699,16 @@ class DatabaseStore {
     const emp = this.data.employees.find(e => e.employee_id === employeeId);
     if (!emp) return { error: 'Employee not found.' };
 
+    if (payload.company !== undefined) {
+      emp.company = payload.company || emp.company;
+    }
+    if (payload.email !== undefined && String(payload.email).includes('@')) {
+      emp.email = String(payload.email).trim();
+    }
+    if (payload.send_bgv !== undefined) {
+      emp.send_bgv = !!payload.send_bgv;
+      if (emp.send_bgv && emp.bgv_status === 'Not Required') emp.bgv_status = 'Pending';
+    }
     if (payload.worker_type !== undefined) {
       emp.worker_type = payload.worker_type || 'Employee';
     }
@@ -1708,25 +1718,27 @@ class DatabaseStore {
         : '';
     }
 
-    const billableStatus = payload.billable_status === 'Billable' ? 'Billable' : 'Non Billable';
-    emp.billing_mapping = {
-      billable_status: billableStatus,
-      client_name: billableStatus === 'Billable' ? String(payload.client_name || '').trim() : '',
-      client_rate: billableStatus === 'Billable' ? (Number(payload.client_rate) || 0) : 0,
-      vendor_name: billableStatus === 'Billable' ? String(payload.vendor_name || emp.mapped_partner || '').trim() : '',
-      vendor_rate: billableStatus === 'Billable' ? (Number(payload.vendor_rate) || 0) : 0,
-      rate_frequency: billableStatus === 'Billable' ? String(payload.rate_frequency || 'Monthly') : '',
-      updated_by: adminId,
-      updated_at: new Date().toISOString()
-    };
+    if (payload.billable_status !== undefined) {
+      const billableStatus = payload.billable_status === 'Billable' ? 'Billable' : 'Non Billable';
+      emp.billing_mapping = {
+        billable_status: billableStatus,
+        client_name: billableStatus === 'Billable' ? String(payload.client_name || '').trim() : '',
+        client_rate: billableStatus === 'Billable' ? (Number(payload.client_rate) || 0) : 0,
+        vendor_name: billableStatus === 'Billable' ? String(payload.vendor_name || emp.mapped_partner || '').trim() : '',
+        vendor_rate: billableStatus === 'Billable' ? (Number(payload.vendor_rate) || 0) : 0,
+        rate_frequency: billableStatus === 'Billable' ? String(payload.rate_frequency || 'Monthly') : '',
+        updated_by: adminId,
+        updated_at: new Date().toISOString()
+      };
 
-    if (billableStatus === 'Non Billable' && payload.payroll) {
-      const pRes = this.updateEmployeePayrollData(employeeId, payload.payroll, adminId);
-      if (pRes.error) return pRes;
-    } else {
-      this.save();
+      if (billableStatus === 'Non Billable' && payload.payroll) {
+        const pRes = this.updateEmployeePayrollData(employeeId, payload.payroll, adminId);
+        if (pRes.error) return pRes;
+        return { success: true, employee: this.sanitizeEmployee(emp) };
+      }
     }
 
+    this.save();
     return { success: true, employee: this.sanitizeEmployee(emp) };
   }
 

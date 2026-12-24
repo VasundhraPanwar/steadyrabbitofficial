@@ -98,6 +98,8 @@ function AdminPortal() {
     ifscCode: ''
   };
   const [empForm, setEmpForm] = useState(initialEmpForm);
+  const [isExistingEmp, setIsExistingEmp] = useState(false);
+  const [selectedExistingEmpId, setSelectedExistingEmpId] = useState('');
 
   const addDaysToIso = (isoDate, daysCount) => {
     if (!isoDate) return '';
@@ -500,6 +502,10 @@ function AdminPortal() {
     e.preventDefault();
     setBannerMsg({ type: '', text: '' });
 
+    if (isExistingEmp && !selectedExistingEmpId) {
+      setBannerMsg({ type: 'error', text: 'Please select an existing employee.' });
+      return;
+    }
     if (!empForm.name.trim()) {
       setBannerMsg({ type: 'error', text: 'Full Name is required.' });
       return;
@@ -515,6 +521,37 @@ function AdminPortal() {
 
     setSavingEmp(true);
     try {
+      if (isExistingEmp) {
+        const res = await fetch(`/api/admin/employees/${selectedExistingEmpId}/mapping`, {
+          method: 'PUT',
+          headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            company: empForm.company || 'Steady Rabbit',
+            worker_type: empForm.workerType || 'Employee',
+            mapped_partner: empForm.mappedPartner || '',
+            email: empForm.email.trim(),
+            send_bgv: sendBgv
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          setBannerMsg({ type: 'error', text: data.error || 'Failed to update employee.' });
+          return;
+        }
+        setBannerMsg({
+          type: 'success',
+          text: `Existing employee ${data.employee.name} (#${data.employee.employee_id}) updated!`
+        });
+        setIsExistingEmp(false);
+        setSelectedExistingEmpId('');
+        setEmpForm(initialEmpForm);
+        setSendBgv(false);
+        fetchAllAdminData();
+        fetchPayrollData();
+        fetchDashboardCharts();
+        return;
+      }
+
       const res = await fetch('/api/admin/employees', {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
@@ -1358,6 +1395,21 @@ function AdminPortal() {
               </p>
 
               <form onSubmit={handleSaveEmployee} className="profile-edit-form-grid">
+                <label className="checkbox-opt" style={{ gridColumn: '1 / -1', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13.5px', fontWeight: 600, color: '#0f172a', background: '#f8fafc', padding: '10px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={isExistingEmp}
+                    onChange={(e) => {
+                      const checked = e.target.checked;
+                      setIsExistingEmp(checked);
+                      setSelectedExistingEmpId('');
+                      setEmpForm(initialEmpForm);
+                      setSendBgv(false);
+                    }}
+                  />
+                  <span>Existing Employee?</span>
+                </label>
+
                 <div className="edit-field">
                   <label>Company Name <span className="req">*</span></label>
                   <select
@@ -1410,13 +1462,50 @@ function AdminPortal() {
 
                 <div className="edit-field">
                   <label>Full Name <span className="req">*</span></label>
-                  <input
-                    type="text"
-                    placeholder="Enter full name"
-                    value={empForm.name}
-                    onChange={(e) => setEmpForm({ ...empForm, name: e.target.value })}
-                    required
-                  />
+                  {isExistingEmp ? (
+                    <select
+                      value={selectedExistingEmpId}
+                      onChange={(e) => {
+                        const empId = e.target.value;
+                        setSelectedExistingEmpId(empId);
+                        const found = employees.find(emp => emp.employee_id === empId);
+                        if (found) {
+                          setEmpForm({
+                            ...initialEmpForm,
+                            company: found.company || 'Steady Rabbit',
+                            workerType: found.worker_type || 'Employee',
+                            mappedPartner: found.mapped_partner || '',
+                            name: found.name || '',
+                            email: found.email || ''
+                          });
+                          setSendBgv(!!found.send_bgv);
+                        } else {
+                          setEmpForm(initialEmpForm);
+                          setSendBgv(false);
+                        }
+                      }}
+                      required
+                    >
+                      <option value="">-- Select Existing Employee --</option>
+                      {employees
+                        .filter(emp => emp.employment_status !== 'Separated')
+                        .slice()
+                        .sort((a, b) => a.name.localeCompare(b.name))
+                        .map(emp => (
+                          <option key={emp.employee_id} value={emp.employee_id}>
+                            {emp.name} (#{emp.employee_id})
+                          </option>
+                        ))}
+                    </select>
+                  ) : (
+                    <input
+                      type="text"
+                      placeholder="Enter full name"
+                      value={empForm.name}
+                      onChange={(e) => setEmpForm({ ...empForm, name: e.target.value })}
+                      required
+                    />
+                  )}
                 </div>
 
                 <div className="edit-field">
@@ -1432,9 +1521,13 @@ function AdminPortal() {
 
                 <div className="edit-field" style={{ gridColumn: '1 / -1' }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '10px 14px', fontSize: '12.5px' }}>
-                    <span style={{ color: '#475569' }}>Auto-Generated Employee No (Next in Sequence):</span>
+                    <span style={{ color: '#475569' }}>
+                      {isExistingEmp ? 'Existing Employee No:' : 'Auto-Generated Employee No (Next in Sequence):'}
+                    </span>
                     <strong style={{ color: '#162d4c', fontSize: '14px', fontFamily: 'monospace' }}>
-                      {computeNextEmployeeCode(empForm.company || 'Steady Rabbit', empForm.workerType || 'Employee')}
+                      {isExistingEmp
+                        ? (selectedExistingEmpId ? `#${selectedExistingEmpId}` : '--')
+                        : computeNextEmployeeCode(empForm.company || 'Steady Rabbit', empForm.workerType || 'Employee')}
                     </strong>
                   </div>
                 </div>
@@ -1452,7 +1545,7 @@ function AdminPortal() {
 
                 <div style={{ gridColumn: '1 / -1', display: 'flex', gap: '10px', marginTop: '8px' }}>
                   <button type="submit" className="greythr-blue-btn" disabled={savingEmp}>
-                    {savingEmp ? 'Adding...' : '✓ Add Employee'}
+                    {savingEmp ? (isExistingEmp ? 'Updating...' : 'Adding...') : (isExistingEmp ? '✓ Update Employee' : '✓ Add Employee')}
                   </button>
                   <button
                     type="button"
