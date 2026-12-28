@@ -269,7 +269,7 @@ function CandidateOnboardingModal({ isOpen, initialStep = 1, onClose }) {
 
   return (
     <div className="reject-modal-backdrop" style={{ zIndex: 2000 }}>
-      <div className="profile-edit-modal" style={{ maxWidth: '920px', maxHeight: '92vh', overflowY: 'auto' }}>
+      <div className="profile-edit-modal" style={{ width: '94vw', maxWidth: '900px', maxHeight: '92vh', overflowY: 'auto', overflowX: 'hidden', boxSizing: 'border-box' }}>
         <div className="profile-modal-header">
           <div>
             <h3>
@@ -289,11 +289,19 @@ function CandidateOnboardingModal({ isOpen, initialStep = 1, onClose }) {
 
         {/* Stepper */}
         <div className="wizard-stepper-bar" style={{ marginBottom: '16px' }}>
-          <div className={`stepper-node ${step === 1 ? 'current' : step > 1 ? 'completed' : ''}`}>
+          <div
+            className={`stepper-node ${step === 1 ? 'current' : step > 1 ? 'completed' : ''}`}
+            style={{ cursor: step > 1 ? 'pointer' : 'default' }}
+            onClick={() => { if (step > 1) setStep(1); }}
+          >
             <span className="step-dot">{step > 1 ? '✓' : '1'}</span>
             <span className="step-label">BASIC INFORMATION</span>
           </div>
-          <div className={`stepper-node ${step === 2 ? 'current' : step > 2 ? 'completed' : ''}`}>
+          <div
+            className={`stepper-node ${step === 2 ? 'current' : step > 2 ? 'completed' : ''}`}
+            style={{ cursor: step > 2 ? 'pointer' : 'default' }}
+            onClick={() => { if (step > 2) setStep(2); }}
+          >
             <span className="step-dot">{step > 2 ? '✓' : '2'}</span>
             <span className="step-label">EMPLOYEE POSITION</span>
           </div>
@@ -574,7 +582,8 @@ function CandidateOnboardingModal({ isOpen, initialStep = 1, onClose }) {
               {renderUploadField('12c. Salary Slip (Month 3)', 'salarySlip3')}
             </div>
 
-            <div className="profile-modal-actions" style={{ marginTop: '20px', justifyContent: 'flex-end' }}>
+            <div className="profile-modal-actions" style={{ marginTop: '20px', justifyContent: 'space-between' }}>
+              <button type="button" className="btn-cancel-reg" onClick={() => setStep(2)}>← Previous</button>
               <button type="button" className="greythr-blue-btn" disabled={saving} onClick={() => handleBgvAction('submit')}>
                 {saving ? 'Submitting...' : 'Submit Docs ✓'}
               </button>
