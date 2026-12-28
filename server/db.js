@@ -1005,8 +1005,10 @@ class DatabaseStore {
         date: dateStr,
         sign_in: timeStr,
         sign_in_iso: isoTimestamp,
+        current_sign_in_iso: isoTimestamp,
         sign_out: null,
         sign_out_iso: null,
+        accumulated_work_seconds: 0,
         total_work_seconds: 0,
         status: isLate ? 'Present (Late)' : 'Present',
         requires_regularization: isLate,
@@ -1014,14 +1016,29 @@ class DatabaseStore {
       };
       this.data.attendance.push(rec);
     } else {
-      rec.sign_in = timeStr;
-      rec.sign_in_iso = isoTimestamp;
+      const prevOut = rec.sign_out_iso
+        ? new Date(rec.sign_out_iso)
+        : (rec.sign_out ? new Date(`${dateStr}T${rec.sign_out}+05:30`) : actualSign);
+      const gapSeconds = Math.max(0, Math.floor((actualSign - prevOut) / 1000));
+
+      rec.current_sign_in_iso = isoTimestamp;
       rec.sign_out = null;
       rec.sign_out_iso = null;
-      if (isLate) {
-        rec.requires_regularization = true;
-        rec.regularization_reason = 'Late in after 10:00 AM';
+
+      const reasons = String(rec.regularization_reason || '')
+        .split(';')
+        .map(s => s.trim())
+        .filter(s => s && s !== 'Early sign-out before 7:00 PM');
+
+      if (gapSeconds > 3600) {
+        rec.gap_over_1hr = true;
+        if (!reasons.includes('Logged out for more than 1 hour before 7:00 PM')) {
+          reasons.push('Logged out for more than 1 hour before 7:00 PM');
+        }
       }
+
+      rec.regularization_reason = reasons.length > 0 ? reasons.join('; ') : null;
+      rec.requires_regularization = reasons.length > 0;
     }
 
     this.save();
@@ -1036,15 +1053,25 @@ class DatabaseStore {
     rec.sign_out = timeStr;
     rec.sign_out_iso = isoTimestamp;
 
-    const inTime = rec.sign_in_iso ? new Date(rec.sign_in_iso) : new Date(`${dateStr}T${rec.sign_in}`);
+    const inTime = rec.current_sign_in_iso
+      ? new Date(rec.current_sign_in_iso)
+      : (rec.sign_in_iso ? new Date(rec.sign_in_iso) : new Date(`${dateStr}T${rec.sign_in}+05:30`));
     const outTime = new Date(isoTimestamp);
-    const seconds = Math.max(0, Math.floor((outTime - inTime) / 1000));
-    rec.total_work_seconds = seconds;
+    const sessionSeconds = Math.max(0, Math.floor((outTime - inTime) / 1000));
+    rec.accumulated_work_seconds = (Number(rec.accumulated_work_seconds) || 0) + sessionSeconds;
+    rec.total_work_seconds = rec.accumulated_work_seconds;
 
     const shiftEnd = new Date(`${dateStr}T19:00:00+05:30`);
     if (outTime < shiftEnd) {
       rec.requires_regularization = true;
-      rec.regularization_reason = (rec.regularization_reason ? rec.regularization_reason + '; ' : '') + 'Early sign-out before 7:00 PM';
+      const reasons = String(rec.regularization_reason || '')
+        .split(';')
+        .map(s => s.trim())
+        .filter(Boolean);
+      if (!reasons.includes('Early sign-out before 7:00 PM')) {
+        reasons.push('Early sign-out before 7:00 PM');
+      }
+      rec.regularization_reason = reasons.join('; ');
     }
 
     this.save();
