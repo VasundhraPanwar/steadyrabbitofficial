@@ -7,6 +7,21 @@ const HR_EMAIL = 'hr@steadyrabbit.in';
  */
 export async function sendHrNotificationEmail({ to, eventType, employeeId, employeeName, subject, body, triggeredBy }) {
   const recipient = (to || HR_EMAIL).trim();
+  const ALLOWED_EVENT_TYPES = ['CANDIDATE_LOGIN', 'ONBOARDING'];
+  if (!ALLOWED_EVENT_TYPES.includes(eventType)) {
+    return {
+      to: recipient,
+      eventType,
+      employeeId,
+      employeeName,
+      subject,
+      body,
+      triggeredBy,
+      smtpSent: false,
+      smtpError: 'Email paused (only new employee emails are enabled)'
+    };
+  }
+
   let smtpSent = false;
   let smtpError = null;
 
