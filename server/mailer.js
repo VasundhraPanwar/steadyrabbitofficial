@@ -7,7 +7,7 @@ const HR_EMAIL = 'hr@steadyrabbit.in';
  */
 export async function sendHrNotificationEmail({ to, eventType, employeeId, employeeName, subject, body, triggeredBy }) {
   const recipient = (to || HR_EMAIL).trim();
-  const ALLOWED_EVENT_TYPES = ['CANDIDATE_LOGIN', 'ONBOARDING'];
+  const ALLOWED_EVENT_TYPES = ['CANDIDATE_LOGIN'];
   if (!ALLOWED_EVENT_TYPES.includes(eventType)) {
     return {
       to: recipient,
