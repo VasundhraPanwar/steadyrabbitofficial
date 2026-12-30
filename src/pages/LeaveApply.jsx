@@ -11,7 +11,11 @@ function LeaveApply() {
   const [balances, setBalances] = useState([]);
   const [requests, setRequests] = useState([]);
   const [pendingApprovals, setPendingApprovals] = useState([]);
-  const [applyingTo, setApplyingTo] = useState('Navya Rastogi (#TN-0011) - HR Manager');
+  const managerOptions = Array.from(new Set([
+    user?.reporting_manager_label || 'Navya Rastogi (#TN-0011) - HR Manager',
+    'Sachin Bansal (#SR-0032) - Engineering Manager'
+  ].filter(Boolean)));
+  const [applyingTo, setApplyingTo] = useState(managerOptions[0]);
   const [ccList, setCcList] = useState([]);
   const [showCcInput, setShowCcInput] = useState(false);
   const [ccInput, setCcInput] = useState('');
@@ -339,9 +343,9 @@ function LeaveApply() {
                       onChange={(e) => setApplyingTo(e.target.value)}
                       className="applying-dropdown"
                     >
-                      <option>Navya Rastogi (#TN-0011) - HR Manager</option>
-                      <option>Sachin Bansal (#SR-0032) - Engineering Manager</option>
-                      <option>Vasundhra Panwar (#SR-0047) - Technical Lead</option>
+                      {managerOptions.map(opt => (
+                        <option key={opt} value={opt}>{opt}</option>
+                      ))}
                     </select>
                   </div>
                 </div>

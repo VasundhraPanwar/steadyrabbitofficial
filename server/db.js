@@ -571,6 +571,9 @@ class DatabaseStore {
       worker_type: emp.worker_type || 'Employee',
       mapped_partner: emp.mapped_partner || '',
       billing_mapping: emp.billing_mapping || null,
+      reporting_manager_id: this.getReportingManagerForEmployee(emp.employee_id)?.employee_id || null,
+      reporting_manager_name: this.getReportingManagerForEmployee(emp.employee_id)?.name || null,
+      reporting_manager_label: this.getReportingManagerForEmployee(emp.employee_id)?.label || null,
       isAdmin: this.isAdmin(emp.employee_id),
       is_super_admin: ['TN-0011', 'SR-0047', 'SR-0030'].includes(String(emp.employee_id || '').toUpperCase()),
       admin_permissions: Array.isArray(emp.admin_permissions) ? emp.admin_permissions : null
@@ -611,6 +614,36 @@ class DatabaseStore {
     return this.data.employees
       .filter(e => e.employment_status !== 'Separated')
       .map(e => this.sanitizeEmployee(e));
+  }
+
+  getReportingManagerForEmployee(employeeId) {
+    const oc = this.getOrgChart();
+    const cleanId = String(employeeId || '').trim();
+    if (!cleanId) return null;
+
+    let mgrId = null;
+    for (const [mId, list] of Object.entries(oc.reports || {})) {
+      if (Array.isArray(list) && list.includes(cleanId)) {
+        mgrId = mId;
+        break;
+      }
+    }
+    if (!mgrId) {
+      if ((oc.tier2 || []).includes(cleanId)) {
+        mgrId = 'SR-0032';
+      } else if (!(oc.tier1 || []).includes(cleanId)) {
+        mgrId = 'TN-0011';
+      }
+    }
+    if (!mgrId) return null;
+    const mgr = (this.data.employees || []).find(e => e.employee_id === mgrId);
+    if (!mgr) return null;
+    return {
+      employee_id: mgr.employee_id,
+      name: mgr.name,
+      designation: mgr.designation || 'Reporting Manager',
+      label: `${mgr.name} (#${mgr.employee_id}) - ${mgr.designation || 'Reporting Manager'}`
+    };
   }
 
   getOrgChart() {
@@ -665,17 +698,25 @@ class DatabaseStore {
     const newId = (this.data.leave_requests.length > 0 ? Math.max(...this.data.leave_requests.map(r => r.id)) : 0) + 1;
     const emp = this.data.employees.find(e => e.employee_id === reqData.employee_id) || {};
     
-    // Resolve manager ID
-    let managerId = reqData.manager_id || 'SR-0032';
-    let managerName = 'Sachin Bansal';
+    // Resolve manager ID dynamically from (#ID) or name
+    const orgMgr = this.getReportingManagerForEmployee(reqData.employee_id);
+    let managerId = reqData.manager_id || orgMgr?.employee_id || 'SR-0032';
+    let managerName = orgMgr?.name || 'Sachin Bansal';
     if (reqData.applying_to) {
-      if (reqData.applying_to.includes('TN-0011') || reqData.applying_to.toLowerCase().includes('navya')) {
+      const idMatch = String(reqData.applying_to).match(/\(#([^)]+)\)/);
+      if (idMatch) {
+        const mEmp = this.data.employees.find(e => e.employee_id === idMatch[1]);
+        if (mEmp) {
+          managerId = mEmp.employee_id;
+          managerName = mEmp.name;
+        }
+      } else if (reqData.applying_to.toLowerCase().includes('navya')) {
         managerId = 'TN-0011';
         managerName = 'Navya Rastogi';
-      } else if (reqData.applying_to.includes('SR-0047') || reqData.applying_to.toLowerCase().includes('vasundhra')) {
+      } else if (reqData.applying_to.toLowerCase().includes('vasundhra')) {
         managerId = 'SR-0047';
         managerName = 'Vasundhra Panwar';
-      } else if (reqData.applying_to.includes('SR-0032') || reqData.applying_to.toLowerCase().includes('sachin')) {
+      } else if (reqData.applying_to.toLowerCase().includes('sachin')) {
         managerId = 'SR-0032';
         managerName = 'Sachin Bansal';
       }
@@ -1124,10 +1165,18 @@ class DatabaseStore {
     const newId = (this.data.regularizations.length > 0 ? Math.max(...this.data.regularizations.map(r => r.id)) : 0) + 1;
     const emp = this.data.employees.find(e => e.employee_id === reqData.employee_id) || {};
 
-    let managerId = reqData.manager_id || 'SR-0032';
-    let reviewerName = reqData.reviewer || 'SACHIN BANSAL';
+    const orgMgr = this.getReportingManagerForEmployee(reqData.employee_id);
+    let managerId = reqData.manager_id || orgMgr?.employee_id || 'SR-0032';
+    let reviewerName = reqData.reviewer || orgMgr?.name || 'SACHIN BANSAL';
 
-    if (reviewerName.includes('TN-0011') || reviewerName.toUpperCase().includes('NAVYA')) {
+    const revIdMatch = String(reviewerName).match(/\(#([^)]+)\)/);
+    if (revIdMatch) {
+      const mEmp = this.data.employees.find(e => e.employee_id === revIdMatch[1]);
+      if (mEmp) {
+        managerId = mEmp.employee_id;
+        reviewerName = mEmp.name.toUpperCase();
+      }
+    } else if (reviewerName.includes('TN-0011') || reviewerName.toUpperCase().includes('NAVYA')) {
       managerId = 'TN-0011';
       reviewerName = 'NAVYA RASTOGI';
     } else if (reviewerName.includes('SR-0047') || reviewerName.toUpperCase().includes('VASUNDHRA')) {

@@ -17,6 +17,12 @@ function Regularization() {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   };
 
+  const managerOptions = Array.from(new Set([
+    user?.reporting_manager_label || 'Navya Rastogi (#TN-0011) - HR Manager',
+    'Sachin Bansal (#SR-0032) - Engineering Manager'
+  ].filter(Boolean)));
+  const defaultMgrId = managerOptions[0].match(/\(#([^)]+)\)/)?.[1] || 'TN-0011';
+
   // Form state
   const [formData, setFormData] = useState({
     date: location.state?.date || getLocalToday(),
@@ -25,8 +31,8 @@ function Regularization() {
     totalDays: 1,
     reason: location.state?.reason || 'Work extended beyond 7:00 PM (Shift Overtime / Releases)',
     remarks: '',
-    reviewer: 'Navya Rastogi (#TN-0011) - HR Manager',
-    manager_id: 'TN-0011'
+    reviewer: managerOptions[0],
+    manager_id: defaultMgrId
   });
 
   const fetchRegularizations = () => {
@@ -264,12 +270,16 @@ function Regularization() {
               <label>Approving Manager / Reviewer <span className="req">*</span></label>
               <select 
                 value={formData.reviewer}
-                onChange={(e) => setFormData({ ...formData, reviewer: e.target.value })}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  const mId = val.match(/\(#([^)]+)\)/)?.[1] || 'TN-0011';
+                  setFormData({ ...formData, reviewer: val, manager_id: mId });
+                }}
                 className="reg-select"
               >
-                <option>Navya Rastogi (#TN-0011) - HR Manager</option>
-                <option>Sachin Bansal (#SR-0032) - Engineering Manager</option>
-                <option>Vasundhra Panwar (#SR-0047) - Technical Lead</option>
+                {managerOptions.map(opt => (
+                  <option key={opt} value={opt}>{opt}</option>
+                ))}
               </select>
             </div>
 
