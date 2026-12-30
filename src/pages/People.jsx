@@ -14,11 +14,18 @@ function People() {
   const [savingEdit, setSavingEdit] = useState(false);
   const fileInputRef = useRef(null);
 
-  // Org chart expand/collapse states
+  // Org chart expand/collapse & drag-drop edit states
   const [showTier2, setShowTier2] = useState(true);
-  const [showJayaTeam, setShowJayaTeam] = useState(true);
-  const [showManaliTeam, setShowManaliTeam] = useState(false);
-  const [showNavyaTeam, setShowNavyaTeam] = useState(false);
+  const [orgChart, setOrgChart] = useState({
+    tier1: ['SR-0032', 'SR-0132', 'NM-0001'],
+    tier2: ['TN-0011', 'SR-0030'],
+    reports: {}
+  });
+  const [expandedManagers, setExpandedManagers] = useState({ 'TN-0011': false });
+  const [isEditingOrg, setIsEditingOrg] = useState(false);
+  const [draggedEmpId, setDraggedEmpId] = useState(null);
+  const [dragOverTarget, setDragOverTarget] = useState(null);
+  const [orgSaveMsg, setOrgSaveMsg] = useState('');
 
   const fetchEmployees = () => {
     fetch('/api/employees', { headers: { 'Authorization': `Bearer ${token}` } })
@@ -35,6 +42,12 @@ function People() {
 
   useEffect(() => {
     fetchEmployees();
+    fetch('/api/org-chart', { headers: { 'Authorization': `Bearer ${token}` } })
+      .then(r => r.json())
+      .then(d => {
+        if (d?.orgChart) setOrgChart(d.orgChart);
+      })
+      .catch(() => {});
   }, [token]);
 
   const filteredEmployees = employees.filter(e => {
@@ -176,32 +189,123 @@ function People() {
     }
   };
 
-  // Org Chart Hierarchy Mapping (Exact match: Top 3 Execs -> Navya + Shiv -> Everyone else under Navya)
+  // Org Chart Dynamic Hierarchy + Drag & Drop Helpers
   const findEmp = (id) => employees.find(e => e.employee_id === id);
 
-  const topExecIds = ['SR-0032', 'SR-0132', 'NM-0001']; // Sachin (CEO), Mudit (COO), Sonal (CTO)
-  const deptHeadIds = ['TN-0011', 'SR-0030']; // Navya (HR Head), Shiv (Accounts Head)
+  const topExecIds = (orgChart.tier1 || []).filter(id => findEmp(id));
+  const deptHeadIds = (orgChart.tier2 || []).filter(id => findEmp(id));
+  const explicitReports = orgChart.reports || {};
 
-  const assignedIds = new Set([...topExecIds, ...deptHeadIds]);
+  const assignedElsewhere = new Set([...topExecIds, ...deptHeadIds]);
+  for (const list of Object.values(explicitReports)) {
+    if (Array.isArray(list)) list.forEach(id => assignedElsewhere.add(id));
+  }
+
+  const getDirectReports = (managerId) => {
+    const explicit = Array.isArray(explicitReports[managerId])
+      ? explicitReports[managerId].map(findEmp).filter(Boolean)
+      : [];
+    if (managerId === 'TN-0011') {
+      const unassigned = employees.filter(e => !assignedElsewhere.has(e.employee_id));
+      const seen = new Set(explicit.map(e => e.employee_id));
+      return [...explicit, ...unassigned.filter(e => !seen.has(e.employee_id))];
+    }
+    return explicit;
+  };
 
   const topExecs = topExecIds.map(findEmp).filter(Boolean);
-  const navyaNode = findEmp('TN-0011');
-  const shivNode = findEmp('SR-0030');
-  const navyaDirects = employees.filter(e => !assignedIds.has(e.employee_id));
+  const deptHeads = deptHeadIds.map(findEmp).filter(Boolean);
+  const navyaDirects = getDirectReports('TN-0011');
+
+  const persistOrgChart = async (nextChart) => {
+    setOrgChart(nextChart);
+    setOrgSaveMsg('Saving...');
+    try {
+      const res = await fetch('/api/org-chart', {
+        method: 'PUT',
+        headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(nextChart)
+      });
+      if (res.ok) {
+        setOrgSaveMsg('✓ Org chart saved');
+        setTimeout(() => setOrgSaveMsg(''), 2500);
+      } else {
+        setOrgSaveMsg('Failed to save');
+      }
+    } catch {
+      setOrgSaveMsg('Server error');
+    }
+  };
+
+  const moveEmployeeTo = (empId, target) => {
+    if (!empId || empId === target) return;
+    const nextReports = {};
+    for (const [mgr, arr] of Object.entries(orgChart.reports || {})) {
+      if (Array.isArray(arr)) {
+        const filtered = arr.filter(id => id !== empId);
+        if (filtered.length > 0) nextReports[mgr] = filtered;
+      }
+    }
+    let nextTier1 = (orgChart.tier1 || []).filter(id => id !== empId);
+    let nextTier2 = (orgChart.tier2 || []).filter(id => id !== empId);
+
+    if (target === 'tier1') {
+      nextTier1 = [...nextTier1, empId];
+    } else if (target === 'tier2') {
+      nextTier2 = [...nextTier2, empId];
+    } else {
+      nextReports[target] = [...(nextReports[target] || []), empId];
+      setExpandedManagers(prev => ({ ...prev, [target]: true }));
+    }
+
+    persistOrgChart({ tier1: nextTier1, tier2: nextTier2, reports: nextReports });
+  };
 
   const openEmpInDirectory = (emp) => {
+    if (isEditingOrg) return;
     setSelectedEmp(emp);
     setViewMode('directory');
   };
 
-  const renderOrgNode = (emp, themeClass, fallbackTitle) => {
+  const renderOrgNode = (emp, themeClass, fallbackTitle, allowDropAsManager = false) => {
     if (!emp) return null;
+    const isDropTarget = isEditingOrg && allowDropAsManager && dragOverTarget === emp.employee_id;
     return (
       <div
         key={emp.employee_id}
         className={`org-node-card ${themeClass}`}
+        draggable={isEditingOrg && isAdmin}
+        onDragStart={(e) => {
+          if (!isEditingOrg) return;
+          setDraggedEmpId(emp.employee_id);
+          e.dataTransfer.setData('text/plain', emp.employee_id);
+        }}
+        onDragEnd={() => { setDraggedEmpId(null); setDragOverTarget(null); }}
+        onDragOver={(e) => {
+          if (!isEditingOrg || !allowDropAsManager || draggedEmpId === emp.employee_id) return;
+          e.preventDefault();
+          setDragOverTarget(emp.employee_id);
+        }}
+        onDragLeave={() => {
+          if (dragOverTarget === emp.employee_id) setDragOverTarget(null);
+        }}
+        onDrop={(e) => {
+          if (!isEditingOrg || !allowDropAsManager) return;
+          e.preventDefault();
+          e.stopPropagation();
+          const droppedId = e.dataTransfer.getData('text/plain') || draggedEmpId;
+          setDragOverTarget(null);
+          setDraggedEmpId(null);
+          moveEmployeeTo(droppedId, emp.employee_id);
+        }}
+        style={{
+          cursor: isEditingOrg ? 'grab' : 'pointer',
+          outline: isDropTarget ? '2.5px dashed #2563eb' : undefined,
+          background: isDropTarget ? '#eff6ff' : undefined,
+          opacity: draggedEmpId === emp.employee_id ? 0.55 : 1
+        }}
         onClick={() => openEmpInDirectory(emp)}
-        title={`Click to view ${emp.name}'s profile`}
+        title={isEditingOrg ? `Drag ${emp.name} or drop an employee here to report under ${emp.name}` : `Click to view ${emp.name}'s profile`}
       >
         <div className="org-node-avatar" style={{ backgroundColor: getAvatarColor(emp.name) }}>
           {emp.photo ? (
@@ -540,15 +644,72 @@ function People() {
       ) : (
         /* ORG CHART VIEW */
         <div className="orgchart-canvas">
-          <div className="orgchart-hint">
-            Click any employee card to view/edit their profile, or click a count badge (e.g. <strong>{navyaDirects.length}</strong> under Navya Rastogi) to expand/collapse teams.
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '10px' }}>
+            <div className="orgchart-hint" style={{ margin: 0, flex: 1 }}>
+              {isEditingOrg
+                ? 'Drag any employee card and drop it onto Level 1, Level 2, or directly onto any Manager card to change reporting.'
+                : `Click any employee card to view/edit their profile, or click a count badge (e.g. ${navyaDirects.length} under Navya Rastogi) to expand/collapse teams.`}
+            </div>
+            {isAdmin && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                {orgSaveMsg && (
+                  <span style={{ fontSize: '12px', fontWeight: 600, color: '#15803d' }}>{orgSaveMsg}</span>
+                )}
+                {isEditingOrg && (
+                  <button
+                    type="button"
+                    className="dir-btn"
+                    onClick={() => {
+                      persistOrgChart({
+                        tier1: ['SR-0032', 'SR-0132', 'NM-0001'],
+                        tier2: ['TN-0011', 'SR-0030'],
+                        reports: {}
+                      });
+                    }}
+                  >
+                    ↺ Reset Default
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className={isEditingOrg ? 'greythr-blue-btn' : 'dir-btn'}
+                  style={isEditingOrg ? { background: '#15803d', borderColor: '#15803d' } : { fontWeight: 600 }}
+                  onClick={() => setIsEditingOrg(prev => !prev)}
+                >
+                  {isEditingOrg ? '✓ Done Editing' : '✏️ Edit Org Chart (Drag & Drop)'}
+                </button>
+              </div>
+            )}
           </div>
 
           <div className="org-tree-container">
             {/* Level 1: Executive Leadership */}
-            <div className="org-level org-level-1">
+            <div
+              className="org-level org-level-1"
+              onDragOver={(e) => { if (isEditingOrg) { e.preventDefault(); setDragOverTarget('tier1'); } }}
+              onDragLeave={() => { if (dragOverTarget === 'tier1') setDragOverTarget(null); }}
+              onDrop={(e) => {
+                if (!isEditingOrg) return;
+                e.preventDefault();
+                const droppedId = e.dataTransfer.getData('text/plain') || draggedEmpId;
+                setDragOverTarget(null);
+                setDraggedEmpId(null);
+                moveEmployeeTo(droppedId, 'tier1');
+              }}
+              style={{
+                border: isEditingOrg ? (dragOverTarget === 'tier1' ? '2px dashed #2563eb' : '1px dashed #cbd5e1') : undefined,
+                borderRadius: isEditingOrg ? '10px' : undefined,
+                padding: isEditingOrg ? '10px' : undefined,
+                background: dragOverTarget === 'tier1' ? '#eff6ff' : undefined
+              }}
+            >
+              {isEditingOrg && (
+                <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', marginBottom: '6px', textAlign: 'center' }}>
+                  LEVEL 1 — EXECUTIVE LEADERSHIP (Drop here to place at top)
+                </div>
+              )}
               <div className="org-nodes-row">
-                {topExecs.map(emp => renderOrgNode(emp, 'node-blue', 'Executive'))}
+                {topExecs.map(emp => renderOrgNode(emp, 'node-blue', 'Executive', true))}
               </div>
               <div className="org-connector-down">
                 <div className="v-line"></div>
@@ -558,53 +719,101 @@ function People() {
                   onClick={() => setShowTier2(!showTier2)}
                   title={showTier2 ? 'Collapse' : 'Expand'}
                 >
-                  {showTier2 ? '−' : '3'}
+                  {showTier2 ? '−' : deptHeads.length}
                 </button>
               </div>
             </div>
 
-            {/* Level 2: Navya Rastogi & Shiv Kumar */}
+            {/* Level 2: Department Heads */}
             {showTier2 && (
-              <div className="org-level org-level-2">
+              <div
+                className="org-level org-level-2"
+                onDragOver={(e) => { if (isEditingOrg) { e.preventDefault(); setDragOverTarget('tier2'); } }}
+                onDragLeave={() => { if (dragOverTarget === 'tier2') setDragOverTarget(null); }}
+                onDrop={(e) => {
+                  if (!isEditingOrg) return;
+                  e.preventDefault();
+                  const droppedId = e.dataTransfer.getData('text/plain') || draggedEmpId;
+                  setDragOverTarget(null);
+                  setDraggedEmpId(null);
+                  moveEmployeeTo(droppedId, 'tier2');
+                }}
+                style={{
+                  border: isEditingOrg ? (dragOverTarget === 'tier2' ? '2px dashed #0d9488' : '1px dashed #cbd5e1') : undefined,
+                  borderRadius: isEditingOrg ? '10px' : undefined,
+                  padding: isEditingOrg ? '10px' : undefined,
+                  background: dragOverTarget === 'tier2' ? '#f0fdfa' : undefined
+                }}
+              >
+                {isEditingOrg && (
+                  <div style={{ fontSize: '11px', fontWeight: 700, color: '#0f766e', marginBottom: '6px', textAlign: 'center' }}>
+                    LEVEL 2 — DEPARTMENT HEADS (Drop here to place at Level 2, or drop onto a card to report to them)
+                  </div>
+                )}
                 <div className="org-branch-horizontal-bar tier2-bar-two"></div>
-                <div className="org-nodes-row tier2-row" style={{ gap: '32px' }}>
-                  {/* Branch A: Navya Rastogi */}
-                  <div className="org-branch-col">
-                    <div className="v-line-short"></div>
-                    {renderOrgNode(navyaNode, 'node-teal', 'HR Head')}
-                    <div className="org-connector-down">
-                      <div className="v-line"></div>
-                      <button
-                        type="button"
-                        className={`org-toggle-badge ${showNavyaTeam ? 'active-badge' : ''}`}
-                        onClick={() => setShowNavyaTeam(!showNavyaTeam)}
-                        title="Expand / Collapse all employees under Navya Rastogi"
-                      >
-                        {showNavyaTeam ? '−' : navyaDirects.length}
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Branch B: Shiv Kumar */}
-                  <div className="org-branch-col">
-                    <div className="v-line-short"></div>
-                    {renderOrgNode(shivNode, 'node-teal', 'Accounts Head')}
-                  </div>
+                <div className="org-nodes-row tier2-row" style={{ gap: '32px', flexWrap: 'wrap' }}>
+                  {deptHeads.map(head => {
+                    const headDirects = getDirectReports(head.employee_id);
+                    const isExpanded = Boolean(expandedManagers[head.employee_id]);
+                    return (
+                      <div className="org-branch-col" key={head.employee_id}>
+                        <div className="v-line-short"></div>
+                        {renderOrgNode(head, 'node-teal', head.designation || 'Department Head', true)}
+                        {(headDirects.length > 0 || isEditingOrg) && (
+                          <div className="org-connector-down">
+                            <div className="v-line"></div>
+                            <button
+                              type="button"
+                              className={`org-toggle-badge ${isExpanded ? 'active-badge' : ''}`}
+                              onClick={() => setExpandedManagers(prev => ({ ...prev, [head.employee_id]: !isExpanded }))}
+                              title={`Expand / Collapse team under ${head.name}`}
+                            >
+                              {isExpanded ? '−' : headDirects.length}
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             )}
 
-            {/* Level 3: Everyone else under Navya Rastogi */}
-            {showTier2 && showNavyaTeam && (
-              <div className="org-level org-level-navya">
-                <div className="org-section-label">
-                  Reporting to Navya Rastogi (#TN-0011 — {navyaDirects.length} Employees)
+            {/* Level 3: Expanded Teams under Level 2 Heads */}
+            {showTier2 && deptHeads.map(head => {
+              if (!expandedManagers[head.employee_id]) return null;
+              const headDirects = getDirectReports(head.employee_id);
+              const isDropTarget = isEditingOrg && dragOverTarget === head.employee_id;
+              return (
+                <div
+                  key={`team-${head.employee_id}`}
+                  className="org-level org-level-navya"
+                  onDragOver={(e) => { if (isEditingOrg) { e.preventDefault(); setDragOverTarget(head.employee_id); } }}
+                  onDragLeave={() => { if (dragOverTarget === head.employee_id) setDragOverTarget(null); }}
+                  onDrop={(e) => {
+                    if (!isEditingOrg) return;
+                    e.preventDefault();
+                    const droppedId = e.dataTransfer.getData('text/plain') || draggedEmpId;
+                    setDragOverTarget(null);
+                    setDraggedEmpId(null);
+                    moveEmployeeTo(droppedId, head.employee_id);
+                  }}
+                  style={{
+                    border: isEditingOrg ? (isDropTarget ? '2px dashed #2563eb' : '1px dashed #cbd5e1') : undefined,
+                    borderRadius: isEditingOrg ? '10px' : undefined,
+                    padding: isEditingOrg ? '12px' : undefined,
+                    background: isDropTarget ? '#eff6ff' : undefined
+                  }}
+                >
+                  <div className="org-section-label">
+                    Reporting to {head.name} (#{head.employee_id} — {headDirects.length} Employees)
+                  </div>
+                  <div className="org-nodes-row wrap-row">
+                    {headDirects.map(emp => renderOrgNode(emp, 'node-teal', emp.designation || 'Associate', true))}
+                  </div>
                 </div>
-                <div className="org-nodes-row wrap-row">
-                  {navyaDirects.map(emp => renderOrgNode(emp, 'node-teal', emp.designation || 'Associate'))}
-                </div>
-              </div>
-            )}
+              );
+            })}
           </div>
         </div>
       )}

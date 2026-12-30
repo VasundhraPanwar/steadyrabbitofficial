@@ -385,6 +385,13 @@ class DatabaseStore {
         if (!this.data.helpdesk_tickets) {
           this.data.helpdesk_tickets = [];
         }
+        if (!this.data.org_chart || typeof this.data.org_chart !== 'object') {
+          this.data.org_chart = {
+            tier1: ['SR-0032', 'SR-0132', 'NM-0001'],
+            tier2: ['TN-0011', 'SR-0030'],
+            reports: {}
+          };
+        }
         // Populate missing default fields ONLY (never overwrite user-saved changes!)
         for (const emp of this.data.employees) {
           const match = INITIAL_EMPLOYEES.find(e => e.id === emp.employee_id);
@@ -604,6 +611,33 @@ class DatabaseStore {
     return this.data.employees
       .filter(e => e.employment_status !== 'Separated')
       .map(e => this.sanitizeEmployee(e));
+  }
+
+  getOrgChart() {
+    if (!this.data.org_chart || typeof this.data.org_chart !== 'object') {
+      this.data.org_chart = {
+        tier1: ['SR-0032', 'SR-0132', 'NM-0001'],
+        tier2: ['TN-0011', 'SR-0030'],
+        reports: {}
+      };
+    }
+    return this.data.org_chart;
+  }
+
+  saveOrgChart(orgChartData, adminId) {
+    if (!this.isAdmin(adminId)) return { error: 'Admin access required.' };
+    const tier1 = Array.isArray(orgChartData?.tier1) ? orgChartData.tier1 : ['SR-0032', 'SR-0132', 'NM-0001'];
+    const tier2 = Array.isArray(orgChartData?.tier2) ? orgChartData.tier2 : ['TN-0011', 'SR-0030'];
+    const reports = orgChartData?.reports && typeof orgChartData.reports === 'object' ? orgChartData.reports : {};
+    this.data.org_chart = {
+      tier1,
+      tier2,
+      reports,
+      updated_by: adminId,
+      updated_at: new Date().toISOString()
+    };
+    this.save();
+    return { success: true, orgChart: this.data.org_chart };
   }
 
   // Leave

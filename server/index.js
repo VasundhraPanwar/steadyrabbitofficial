@@ -200,6 +200,16 @@ app.get('/api/employees', authenticate, (req, res) => {
   res.json(db.getAllEmployees());
 });
 
+app.get('/api/org-chart', authenticate, (req, res) => {
+  res.json({ orgChart: db.getOrgChart() });
+});
+
+app.put('/api/org-chart', authenticate, (req, res) => {
+  const result = db.saveOrgChart(req.body || {}, req.user.employeeId);
+  if (result.error) return res.status(403).json({ error: result.error });
+  res.json(result);
+});
+
 app.post('/api/employees/:id/photo', authenticate, (req, res) => {
   const { photo } = req.body;
   const empId = req.params.id;
